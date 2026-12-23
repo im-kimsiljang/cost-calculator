@@ -3161,6 +3161,7 @@
     <div class="onb-dots">
       <span class="onb-dot active"></span>
       <span class="onb-dot"></span>
+      <span class="onb-dot"></span>
     </div>
   </div>
 
@@ -3201,15 +3202,15 @@
     <div class="onb-panel" id="onb-panel-1">
       <div class="onboard-step">STEP 1 · 업종 선택</div>
       <div class="onboard-title">어떤 가게를 운영하세요?</div>
-      <div class="onboard-desc">업종마다 메뉴 원가율이 달라요. 사장님 가게 업종을 선택하세요.</div>
+      <div class="onboard-desc">고르면 목표 원가율과 자주 쓰는 메뉴 목록이 그 업종에 맞게 준비돼요. 나중에 설정에서 바꿀 수 있어요.</div>
       <div class="category-grid" id="category-grid"></div>
     </div>
 
     <!-- ── Panel 2: 목표 원가율 ── -->
     <div class="onb-panel" id="onb-panel-2">
       <div class="onboard-step">STEP 2 · 목표 설정</div>
-      <div class="onboard-title">목표하는 원가율을 설정해주세요.</div>
-      <div class="onboard-desc">나중에 언제든 설정에서 바꿀 수 있어요.</div>
+      <div class="onboard-title">목표 원가율을 정해 주세요</div>
+      <div class="onboard-desc" id="onboard-target-desc">판매가 중 재료비로 쓸 비율이에요. 나중에 언제든 설정에서 바꿀 수 있어요.</div>
       <div class="form-card">
         <div class="slider-head">
           <span class="slider-label">메뉴 원가율 설정</span>
@@ -5274,6 +5275,8 @@ function renderCategories() {
       state.target = cat.target;
       document.getElementById('onboard-target-slider').value = cat.target;
       document.getElementById('onboard-target-val').textContent = cat.target + '%';
+      const descEl = document.getElementById('onboard-target-desc');
+      if (descEl) descEl.textContent = `${cat.name} 기본값 ${cat.target}%로 맞췄어요 (보통 ${cat.min}~${cat.max}%). 판매가 중 재료비로 쓸 비율이에요. 나중에 설정에서 바꿀 수 있어요.`;
       document.getElementById('onboard-next').disabled = false;
       grid.querySelectorAll('.category-card').forEach(c => c.classList.remove('selected'));
       card.classList.add('selected');
@@ -5285,9 +5288,9 @@ document.getElementById('onboard-target-slider').addEventListener('input', e => 
   state.target = Number(e.target.value);
 });
 
-// ── 온보딩 단계 제어 ── (Panel 1 카테고리 선택 제거 — Panel 0 → Panel 2 → 완료)
+// ── 온보딩 단계 제어 ── Panel 0(소개) → Panel 1(업종) → Panel 2(목표) → 완료
 let _onbStep = 0;
-const _onbDotMap = { 0: 0, 2: 1 }; // panel 번호 → dot 인덱스
+const _onbDotMap = { 0: 0, 1: 1, 2: 2 }; // panel 번호 → dot 인덱스
 function onbGoPanel(n) {
   document.getElementById(`onb-panel-${_onbStep}`).classList.remove('active');
   document.getElementById(`onb-panel-${n}`).classList.add('active');
@@ -5297,8 +5300,14 @@ function onbGoPanel(n) {
 }
 function onbNext() {
   if (_onbStep === 0) {
-    onbGoPanel(2); // 카테고리 선택(Panel 1) 건너뜀
-    document.getElementById('onboard-next').textContent = '완료, 시작하기! 🎉';
+    onbGoPanel(1);
+    document.getElementById('onboard-next').textContent = '다음 →';
+    // 업종을 골라야 다음으로 (이미 고른 적 있으면 바로 가능)
+    document.getElementById('onboard-next').disabled = !state.category;
+  } else if (_onbStep === 1) {
+    if (!state.category) { showToast('가게 업종을 골라 주세요'); return; }
+    onbGoPanel(2);
+    document.getElementById('onboard-next').textContent = '완료, 시작하기';
     document.getElementById('onboard-next').disabled = false;
   } else {
     state.onboarded = true;
