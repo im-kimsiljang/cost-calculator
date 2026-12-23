@@ -136,7 +136,8 @@ FIREBASE_SERVICE_ACCOUNT={...JSON 한 줄...}
 - [ ] 테스트 빌링키로 등록된 구독(`billings/*`, `users/*.data.subscription`) 정리 — 라이브 cron 에서 청구 실패함
 - [ ] 본인 카드로 후원 5,000원 + 정기결제 4,900원 실결제 → 상점관리자에서 확인 후 취소
 - [ ] 환불 정책 / 약관 / 개인정보처리방침 노출 확인 (앱 설정·하단에 있음)
-- [ ] (권장) 웹훅 등록 — 결제 실패/취소 이벤트 수신
+- [ ] 웹훅 등록 — 개발자센터 → 웹훅 → `https://www.kimsiljang.com/api/billing/webhook`, 이벤트 `PAYMENT_STATUS_CHANGED`
+  (상점관리자에서 결제 취소·환불 시 구독 즉시 종료. 구독 상태는 서버만 쓰고 앱은 읽기만 함)
 
 ## 6. 다음 라운드 (옵션)
 

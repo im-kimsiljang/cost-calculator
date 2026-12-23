@@ -4983,8 +4983,12 @@ async function saveToFirestore() {
   if (!uid || !window.firebaseReady) return;
   try {
     const ref = window.fbDoc(window.fbDb, 'users', uid);
+    // 구독(subscription)은 서버(결제·취소·웹훅 API)가 관리한다.
+    // 클라이언트가 로컬 사본으로 덮어쓰면 환불로 종료된 구독이 되살아나므로 저장에서 제외.
+    // (merge: true 라 Firestore 의 data.subscription 은 그대로 유지됨)
+    const { subscription: _sub, ...data } = JSON.parse(JSON.stringify(state));
     await window.fbSetDoc(ref, {
-      data: JSON.parse(JSON.stringify(state)),
+      data,
       updatedAt: new Date().toISOString(),
     }, { merge: true });
   } catch (e) { console.warn('Firestore save error:', e); }
@@ -5000,8 +5004,11 @@ async function loadFromFirestore(uid) {
       if ((cloud.menus || []).length >= (state.menus || []).length) {
         Object.assign(state, cloud);
         state.user.uid = uid; // uid 유지
-        localStorage.setItem(STORE_KEY, JSON.stringify(state));
       }
+      // 구독 상태는 메뉴 수와 무관하게 항상 서버 값을 따른다 (환불·자동결제 결과 반영)
+      state.subscription = { ...DEFAULT_SUBSCRIPTION, ...(cloud.subscription || {}) };
+      localStorage.setItem(STORE_KEY, JSON.stringify(state));
+      if (typeof renderSubscriptionCard === 'function') renderSubscriptionCard();
     }
   } catch (e) { console.warn('Firestore load error:', e); }
   // 네이버 이미지 일괄 정리 (1회)
