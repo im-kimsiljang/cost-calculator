@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="원가 계산기">
 <meta name="format-detection" content="telephone=no, address=no">
-<link rel="manifest" href="/cost-calculator/manifest.json?v=1">
+<link rel="manifest" href="manifest.json?v=2">
 <link rel="icon" type="image/x-icon" href="/cost-calculator/icons/favicon.ico?v=5">
 <link rel="icon" type="image/png" sizes="32x32" href="/cost-calculator/icons/favicon-32.png?v=5">
 <link rel="icon" type="image/png" sizes="16x16" href="/cost-calculator/icons/favicon-16.png?v=5">
@@ -4905,6 +4905,20 @@ const TOSS_BILLING_CLIENT_KEY = 'live_ck_Ba5PzR0ArnwP6av5RA0G8vmYnNeD'; // 프�
 const TOSS_PAYMENT_CLIENT_KEY = 'test_ck_jExPeJWYVQOgpodKKMKp849R5gvN'; // 커피 후원(일반결제)
 // 무료 체험 토글 — 실제 오픈할 때 true 로 복구
 const ENABLE_FREE_TRIAL = false;
+
+// ── Android 앱(TWA) 모드 ──
+// 앱은 https://www.kimsiljang.com/cal/?source=twa 로 시작한다 (패키지: com.kimsiljang.cal).
+// Google Play 정책상 앱 안에서는 디지털 구독 결제를 받거나 외부 결제로 안내하지 않는다.
+// → 결제·업그레이드 UI 를 숨기고, 이미 구독한 사용자는 프리미엄 기능만 그대로 쓴다.
+// TWA 는 크롬과 localStorage 를 공유하므로, 웹에 영향이 없도록 sessionStorage 에만 기록.
+const IS_ANDROID_APP = (() => {
+  try {
+    const fromApp = new URLSearchParams(location.search).get('source') === 'twa'
+      || document.referrer.indexOf('android-app://com.kimsiljang.cal') === 0;
+    if (fromApp) sessionStorage.setItem('kimsiljangApp', 'android');
+    return sessionStorage.getItem('kimsiljangApp') === 'android';
+  } catch (_) { return false; }
+})();
 const DEFAULT_STATE = {
   onboarded: false,
   category: null,
@@ -9421,6 +9435,18 @@ function renderSubscriptionCard() {
     const trialUsed = !!(state.subscription && state.subscription.trialUsed);
     const showTrialCTA = ENABLE_FREE_TRIAL && !trialUsed;
     const ctaText = showTrialCTA ? '첫 달 무료 체험 시작 →' : '프리미엄 업그레이드 →';
+    if (IS_ANDROID_APP) {
+      card.innerHTML = `
+      <div class="sub-card sub-card-free">
+        <div class="sub-card-badge">🆓 무료 플랜</div>
+        <div class="sub-card-title">무료 플랜 이용 중</div>
+        <div class="sub-card-stats">
+          <span>식자재 <span class="sub-card-stat-val">${ingCnt} / ${FREE_ING_LIMIT}</span></span>
+          <span>메뉴 <span class="sub-card-stat-val">${menuCnt} / ${FREE_MENU_LIMIT}</span></span>
+        </div>
+      </div>`;
+      return;
+    }
     card.innerHTML = `
       <div class="sub-card sub-card-free" onclick="openPremiumSheet()">
         <div class="sub-card-badge">🆓 무료 플랜</div>
@@ -9438,6 +9464,8 @@ function renderSubscriptionCard() {
 function openPremiumSheet() {
   if (!state.user) { openLoginSheet(); return; }
   const sub = getSubscriptionState();
+  // 앱: 결제한 구독자(관리·취소)만 연다. 그 외에는 결제 UI 를 띄우지 않음
+  if (IS_ANDROID_APP && !(sub.plan === 'premium' && state.subscription && state.subscription.lastOrderId)) return;
   const trialUsed = !!(state.subscription && state.subscription.trialUsed);
   // 무료체험 비활성화 모드: 체험 상태(결제 X)는 신규 결제로 취급
   const isTrialOnly = !!(state.subscription && state.subscription.trialUsed && !state.subscription.lastOrderId);
@@ -9546,6 +9574,7 @@ function startFreeTrial() {
 }
 
 async function payPremium() {
+  if (IS_ANDROID_APP) return; // 앱 안에서는 결제하지 않음
   if (!state.user) { openLoginSheet(); return; }
   const btn = document.getElementById('premium-pay-btn');
   if (!btn) return;
@@ -9638,6 +9667,13 @@ function openLimitSheet(kind) {
   if (titleEl) titleEl.textContent = `${label} 등록 한도에 도달했어요`;
   if (descEl) descEl.innerHTML = `무료 플랜에서는 ${label}를 최대 <strong>${limit}개</strong>까지 등록할 수 있어요.<br>프리미엄으로 업그레이드하면 무제한으로 등록할 수 있어요.`;
   if (cntEl) cntEl.textContent = `${count} / ${limit}`;
+  const upgradeBtn = document.querySelector('#limit-sheet .limit-primary');
+  if (IS_ANDROID_APP) {
+    if (descEl) descEl.innerHTML = `무료 플랜에서는 ${label}를 최대 <strong>${limit}개</strong>까지 등록할 수 있어요.`;
+    if (upgradeBtn) upgradeBtn.style.display = 'none';
+  } else if (upgradeBtn) {
+    upgradeBtn.style.display = '';
+  }
   openSheet('limit-sheet');
 }
 
