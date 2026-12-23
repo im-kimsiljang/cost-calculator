@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>김실장 원가 계산기 | 고깃집 메뉴 원가·원가율 계산 앱</title>
+<meta name="description" content="고깃집 사장님을 위한 메뉴 원가 계산기. 영수증 사진 한 장이면 식자재 단가가 들어가고, 삼겹살 1인분 원가와 원가율이 바로 나와요. 무료로 시작하세요.">
+<link rel="canonical" href="https://www.kimsiljang.com/cal/landing.html">
+<meta property="og:title" content="김실장 원가 계산기 — 영수증 한 장이면 메뉴 원가율까지">
+<meta property="og:description" content="고깃집 사장님을 위한 메뉴 원가 계산기. 식자재 50개·메뉴 15개까지 무료.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://www.kimsiljang.com/cal/landing.html">
+<meta property="og:image" content="https://www.kimsiljang.com/cal/icons/icon-512.png">
+<link rel="icon" href="/cal/icons/icon-192.png">
+<link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"김실장 원가 계산기는 무료인가요?","acceptedAnswer":{"@type":"Answer","text":"식자재 50개, 메뉴 15개까지 무료예요. 더 많이 등록하려면 프리미엄(월 3,900원)을 이용하시면 돼요."}},
+{"@type":"Question","name":"영수증은 어떤 걸 찍으면 되나요?","acceptedAnswer":{"@type":"Answer","text":"정육점, 마트, 식자재 업체 종이 영수증이나 쿠팡 같은 온라인 주문 내역 화면을 찍으시면 돼요. AI가 품목과 수량, 금액을 읽고, 사장님이 확인한 뒤 저장해요."}},
+{"@type":"Question","name":"고깃집 말고 다른 업종도 쓸 수 있나요?","acceptedAnswer":{"@type":"Answer","text":"네. 처음에 업종을 고르면 목표 원가율이 업종에 맞게 들어가요. 미리 넣어 둔 메뉴 목록은 지금은 고깃집만 있어요."}}
+]}
+</script>
+<style>
+  :root {
+    --primary: #3b5fff; --primary-dark: #2f50e8; --primary-soft: #eef2ff;
+    --ink: #1a1a2e; --ink-soft: #464a5c; --ink-mute: #848898;
+    --bg: #f5f6fa; --surface: #fff; --rule: #e7e9f0;
+    --good: #16a34a; --good-soft: #ecfdf5; --warn: #e8590c; --warn-soft: #fff4ec;
+    --yellow: #f5c51d;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+  body { font-family: 'Pretendard', 'Noto Sans KR', -apple-system, sans-serif; color: var(--ink); background: var(--surface); line-height: 1.6; -webkit-font-smoothing: antialiased; word-break: keep-all; }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* header */
+  header { position: sticky; top: 0; z-index: 10; background: rgba(255,255,255,.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--rule); }
+  header .wrap { display: flex; align-items: center; gap: 24px; height: 60px; }
+  .logo { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 17px; }
+  .logo img { width: 26px; height: 26px; border-radius: 7px; }
+  header nav { display: flex; gap: 20px; font-size: 14px; color: var(--ink-soft); font-weight: 500; }
+  header nav a:hover { color: var(--primary); }
+  .spacer { flex: 1; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 48px; padding: 0 24px; border-radius: 999px; background: var(--primary); color: #fff; font-weight: 700; font-size: 16px; transition: background .15s, transform .15s; }
+  .btn:hover { background: var(--primary-dark); transform: translateY(-1px); }
+  .btn.sm { height: 38px; padding: 0 16px; font-size: 14px; }
+  .btn.ghost { background: var(--surface); color: var(--ink); border: 1px solid var(--rule); }
+  .btn.ghost:hover { background: var(--bg); }
+
+  /* hero */
+  .hero { padding: 72px 0 64px; background: linear-gradient(180deg, var(--primary-soft) 0%, var(--surface) 100%); }
+  .hero .wrap { display: grid; grid-template-columns: 1.05fr 1fr; gap: 48px; align-items: center; }
+  .eyebrow { display: inline-block; font-size: 14px; font-weight: 700; color: var(--primary); background: var(--surface); padding: 6px 14px; border-radius: 999px; margin-bottom: 18px; box-shadow: 0 1px 4px rgba(59,95,255,.12); }
+  h1 { font-size: clamp(32px, 4.6vw, 50px); line-height: 1.25; letter-spacing: -0.03em; font-weight: 800; }
+  h1 em { font-style: normal; color: var(--primary); }
+  .lead { font-size: 18px; color: var(--ink-soft); margin: 18px 0 28px; }
+  .cta-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .cta-note { font-size: 13px; color: var(--ink-mute); margin-top: 12px; }
+
+  /* demo card */
+  .demo { background: var(--surface); border-radius: 24px; box-shadow: 0 20px 50px rgba(26,26,46,.12); padding: 22px; position: relative; }
+  .demo-step { font-size: 12px; font-weight: 700; color: var(--ink-mute); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+  .demo-step b { display: inline-flex; width: 20px; height: 20px; border-radius: 50%; background: var(--primary); color: #fff; align-items: center; justify-content: center; font-size: 11px; }
+  .receipt { background: #fbfaf6; border: 1px dashed #d8d4c8; border-radius: 12px; padding: 14px 16px; font-size: 14px; margin-bottom: 16px; }
+  .receipt-row { display: flex; justify-content: space-between; padding: 3px 0; }
+  .receipt-row span:last-child { font-weight: 600; }
+  .receipt-row.dim { color: var(--ink-mute); text-decoration: line-through; }
+  .arrow { text-align: center; color: var(--primary); font-size: 13px; font-weight: 700; margin: -4px 0 12px; }
+  .result { border: 1px solid var(--rule); border-radius: 16px; padding: 16px; }
+  .result-head { display: flex; justify-content: space-between; align-items: baseline; }
+  .result-name { font-size: 16px; font-weight: 800; }
+  .pill { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+  .pill.good { background: var(--good-soft); color: var(--good); }
+  .pill.warn { background: var(--warn-soft); color: var(--warn); }
+  .big { font-size: 40px; font-weight: 800; letter-spacing: -0.03em; color: var(--good); line-height: 1.2; margin: 8px 0 2px; }
+  .result-sub { font-size: 13px; color: var(--ink-mute); }
+  .breakdown { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+  .breakdown div { background: var(--bg); border-radius: 10px; padding: 10px; }
+  .breakdown small { display: block; font-size: 11px; color: var(--ink-mute); }
+  .breakdown strong { font-size: 15px; }
+  .demo-foot { font-size: 11px; color: var(--ink-mute); text-align: right; margin-top: 10px; }
+
+  /* sections */
+  section { padding: 88px 0; }
+  section.alt { background: var(--bg); }
+  .kicker { font-size: 14px; font-weight: 700; color: var(--primary); margin-bottom: 10px; }
+  h2 { font-size: clamp(26px, 3.4vw, 36px); line-height: 1.3; letter-spacing: -0.02em; font-weight: 800; }
+  .sec-lead { font-size: 17px; color: var(--ink-soft); margin-top: 14px; max-width: 560px; }
+  .center { text-align: center; }
+  .center .sec-lead { margin-left: auto; margin-right: auto; }
+
+  /* worries */
+  .worries { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 36px; }
+  .worry { background: var(--surface); border-radius: 18px; padding: 22px 24px; font-size: 17px; font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.04); }
+  .worry::before { content: '“'; color: var(--primary); font-weight: 800; margin-right: 2px; }
+  .worry::after { content: '”'; color: var(--primary); font-weight: 800; margin-left: 2px; }
+  .worries-end { margin-top: 28px; font-size: 18px; font-weight: 700; }
+
+  /* compare */
+  .compare { margin-top: 36px; border: 1px solid var(--rule); border-radius: 20px; overflow: hidden; }
+  .compare-row { display: grid; grid-template-columns: 120px 1fr 1fr; border-top: 1px solid var(--rule); }
+  .compare-row:first-child { border-top: none; background: var(--bg); font-weight: 700; font-size: 14px; color: var(--ink-mute); }
+  .compare-row > div { padding: 18px 20px; font-size: 15px; }
+  .compare-row > div:first-child { font-weight: 700; }
+  .compare-row > div:last-child { color: var(--primary); font-weight: 600; background: rgba(238,242,255,.5); }
+
+  /* feature */
+  .feature { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; }
+  .feature.rev .feature-text { order: 2; }
+  .feature-example { font-size: 15px; color: var(--ink-soft); background: var(--surface); border-left: 3px solid var(--primary); padding: 12px 16px; border-radius: 0 10px 10px 0; margin-top: 22px; }
+  section.alt .feature-example { background: var(--surface); }
+  .panel { background: var(--surface); border-radius: 22px; box-shadow: 0 12px 36px rgba(26,26,46,.09); padding: 20px; }
+  section:not(.alt) .panel { border: 1px solid var(--rule); box-shadow: 0 12px 36px rgba(26,26,46,.06); }
+  .panel-title { font-size: 13px; font-weight: 700; color: var(--ink-mute); margin-bottom: 12px; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--rule); font-size: 15px; }
+  .row:first-of-type { border-top: none; }
+  .row .grow { flex: 1; min-width: 0; }
+  .row small { display: block; font-size: 12px; color: var(--ink-mute); }
+  .row .val { font-weight: 700; white-space: nowrap; }
+  .up { color: var(--warn); font-size: 12px; font-weight: 700; }
+  .down { color: var(--good); font-size: 12px; font-weight: 700; }
+  .search { border: 1px solid var(--rule); border-radius: 12px; padding: 11px 14px; color: var(--ink-mute); font-size: 14px; margin-bottom: 8px; }
+  .chip { font-size: 12px; font-weight: 600; background: var(--primary-soft); color: var(--primary); padding: 3px 8px; border-radius: 8px; white-space: nowrap; }
+  .chip.gray { background: var(--bg); color: var(--ink-mute); }
+
+  /* steps */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 40px; }
+  .step { background: var(--surface); border-radius: 20px; padding: 26px 24px; }
+  .step-no { font-size: 14px; font-weight: 800; color: var(--primary); }
+  .step h3 { font-size: 20px; margin: 8px 0 8px; }
+  .step p { font-size: 15px; color: var(--ink-soft); }
+  .step .tag { display: inline-block; margin-top: 14px; font-size: 12px; font-weight: 700; background: var(--bg); color: var(--ink-soft); padding: 4px 10px; border-radius: 999px; }
+
+  /* pricing */
+  .plans { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 40px; max-width: 760px; margin-left: auto; margin-right: auto; text-align: left; }
+  .plan { border: 1px solid var(--rule); border-radius: 22px; padding: 28px; }
+  .plan.pro { border: 2px solid var(--primary); position: relative; }
+  .plan-badge { position: absolute; top: -12px; left: 24px; background: var(--primary); color: #fff; font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 999px; }
+  .plan h3 { font-size: 18px; }
+  .price { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; margin: 10px 0 2px; }
+  .price small { font-size: 15px; font-weight: 600; color: var(--ink-mute); }
+  .plan-desc { font-size: 14px; color: var(--ink-mute); margin-bottom: 16px; }
+  .plan ul { list-style: none; font-size: 15px; }
+  .plan li { padding: 6px 0; padding-left: 22px; position: relative; }
+  .plan li::before { content: '✓'; position: absolute; left: 0; color: var(--primary); font-weight: 800; }
+
+  /* faq */
+  .faq { max-width: 760px; margin: 36px auto 0; }
+  details { border-bottom: 1px solid var(--rule); }
+  summary { list-style: none; cursor: pointer; padding: 20px 4px; font-size: 17px; font-weight: 700; display: flex; justify-content: space-between; gap: 16px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: '+'; color: var(--ink-mute); font-weight: 400; font-size: 22px; line-height: 1; }
+  details[open] summary::after { content: '−'; }
+  details p { padding: 0 4px 22px; color: var(--ink-soft); font-size: 15px; }
+
+  /* final */
+  .final { background: var(--primary); color: #fff; text-align: center; }
+  .final h2 { color: #fff; }
+  .final p { color: rgba(255,255,255,.85); font-size: 17px; margin: 14px 0 28px; }
+  .final .btn { background: #fff; color: var(--primary); }
+  .final .btn:hover { background: var(--primary-soft); }
+
+  footer { padding: 36px 0 48px; font-size: 13px; color: var(--ink-mute); background: var(--bg); }
+  footer .links { display: flex; gap: 16px; margin-bottom: 12px; flex-wrap: wrap; }
+  footer .links a { color: var(--ink-soft); font-weight: 600; }
+
+  @media (max-width: 860px) {
+    header nav { display: none; }
+    .hero { padding: 44px 0 48px; }
+    .hero .wrap, .feature { grid-template-columns: 1fr; gap: 32px; }
+    .feature.rev .feature-text { order: 0; }
+    .worries, .steps, .plans { grid-template-columns: 1fr; }
+    .compare-row { grid-template-columns: 76px 1fr 1fr; }
+    .compare-row > div { padding: 14px 12px; font-size: 14px; }
+    section { padding: 64px 0; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="logo" href="#top"><img src="/cal/icons/icon-192.png" alt="">김실장 원가 계산기</a>
+    <nav aria-label="섹션 바로 가기">
+      <a href="#receipt">영수증</a>
+      <a href="#menu">메뉴 원가</a>
+      <a href="#how">시작하기</a>
+      <a href="#price">요금</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <div class="spacer"></div>
+    <a class="btn sm" href="/cal/">무료로 시작하기</a>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="wrap">
+      <div>
+        <span class="eyebrow">고깃집 사장님을 위한 원가 계산기</span>
+        <h1>영수증 사진 한 장이면<br><em>삼겹살 1인분 원가</em>까지<br>바로 나와요</h1>
+        <p class="lead">고기값이 오를 때마다 계산기 두드리지 마세요.<br>단가 정리와 원가율 계산은 김실장이 대신해요.</p>
+        <div class="cta-row">
+          <a class="btn" href="/cal/">무료로 시작하기</a>
+          <a class="btn ghost" href="#how">어떻게 쓰는지 보기</a>
+        </div>
+        <p class="cta-note">구글 계정으로 로그인 · 식자재 50개, 메뉴 15개까지 무료</p>
+      </div>
+
+      <div class="demo" role="img" aria-label="정육점 영수증을 찍으면 삼겹살 단가가 들어가고, 삼겹살 1인분 원가 6,170원, 원가율 38.6%가 나오는 예시 화면">
+        <div class="demo-step"><b>1</b> 정육점 영수증을 찍으면</div>
+        <div class="receipt num">
+          <div class="receipt-row"><span>삼겹살 3kg</span><span>70,500원</span></div>
+          <div class="receipt-row"><span>목살 2kg</span><span>46,000원</span></div>
+          <div class="receipt-row"><span>쌈장 2kg</span><span>9,000원</span></div>
+          <div class="receipt-row dim"><span>봉투</span><span>100원</span></div>
+        </div>
+        <div class="arrow">↓ 단가가 저절로 들어가고</div>
+        <div class="demo-step"><b>2</b> 메뉴 원가가 계산돼요</div>
+        <div class="result">
+          <div class="result-head">
+            <span class="result-name">삼겹살 1인분 · 180g</span>
+            <span class="pill good">목표 45% 안</span>
+          </div>
+          <div class="big num">38.6%</div>
+          <div class="result-sub num">원가율 · 판매가 16,000원 기준</div>
+          <div class="breakdown num">
+            <div><small>원가</small><strong>6,170원</strong></div>
+            <div><small>한 접시 남는 돈</small><strong>9,830원</strong></div>
+            <div><small>판매가</small><strong>16,000원</strong></div>
+          </div>
+        </div>
+        <div class="demo-foot">예시 화면이에요 · 금액은 예시예요</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WORRIES -->
+  <section class="alt">
+    <div class="wrap center">
+      <div class="kicker">고민</div>
+      <h2>고깃집 사장님들이<br>자주 하시는 고민이에요.</h2>
+      <div class="worries">
+        <div class="worry">삼겹살 값이 또 올랐는데, 1인분에 얼마 남는지 모르겠어요.</div>
+        <div class="worry">메뉴 가격을 올려야 하는지, 버텨야 하는지 감이 안 와요.</div>
+        <div class="worry">영수증은 쌓이는데 엑셀에 옮겨 적을 시간이 없어요.</div>
+        <div class="worry">쌈채소, 숯, 공기밥까지 따지면 계산이 끝이 없어요.</div>
+      </div>
+      <p class="worries-end">이런 계산은 이제 앱이 대신해요.</p>
+    </div>
+  </section>
+
+  <!-- COMPARE -->
+  <section>
+    <div class="wrap center">
+      <div class="kicker">달라지는 것</div>
+      <h2>장부 대신,<br>휴대폰 하나면 충분해요.</h2>
+      <div class="compare" style="text-align:left;">
+        <div class="compare-row"><div></div><div>지금까지</div><div>김실장 원가 계산기</div></div>
+        <div class="compare-row"><div>단가</div><div>영수증 보고 kg당 값을 계산기로 나눠요</div><div>영수증을 찍으면 품목과 값이 들어가요</div></div>
+        <div class="compare-row"><div>원가</div><div>메뉴마다 재료를 엑셀에 옮겨 적어요</div><div>메뉴를 고르면 재료와 원가가 나와요</div></div>
+        <div class="compare-row"><div>원가율</div><div>감으로 "이 정도면 남겠지" 해요</div><div>목표 원가율을 넘는 메뉴가 바로 보여요</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RECEIPT -->
+  <section class="alt" id="receipt">
+    <div class="wrap feature">
+      <div class="feature-text">
+        <div class="kicker">영수증</div>
+        <h2>사진만 찍으면<br>식자재 단가가 들어가요.</h2>
+        <p class="sec-lead">정육점·마트 종이 영수증도, 쿠팡 같은 온라인 주문 내역도 돼요. AI가 품목과 수량, 금액을 읽고, 사장님은 맞는지 보고 저장만 하시면 돼요.</p>
+        <p class="feature-example">봉투나 배달비처럼 재료가 아닌 줄은 빼고 저장할 수 있어요. 같은 재료를 다시 사면 새 단가로 바뀌어요.</p>
+      </div>
+      <div class="panel num" aria-label="영수증 인식 결과 예시">
+        <div class="panel-title">영수증 확인 · 예시</div>
+        <div class="row"><div class="grow">삼겹살<small>3kg · 70,500원</small></div><span class="val">23,500원/kg</span></div>
+        <div class="row"><div class="grow">목살<small>2kg · 46,000원</small></div><span class="val">23,000원/kg</span></div>
+        <div class="row"><div class="grow">상추<small>4kg · 32,000원</small></div><span class="val">8,000원/kg</span></div>
+        <div class="row"><div class="grow">대파<small>1단 · 3,500원</small></div><span class="chip gray">단위 확인</span></div>
+        <div class="row"><div class="grow" style="color:var(--ink-mute);text-decoration:line-through;">봉투<small>재료 아님</small></div><span class="chip gray">빼고 저장</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MENU -->
+  <section id="menu">
+    <div class="wrap feature rev">
+      <div class="feature-text">
+        <div class="kicker">메뉴 원가</div>
+        <h2>메뉴는 검색해서<br>고르기만 하세요.</h2>
+        <p class="sec-lead">삼겹살·목살·항정살부터 냉면, 된장찌개, 공기밥까지 고깃집 메뉴를 미리 넣어 뒀어요. 고르면 보통 들어가는 재료와 양이 함께 들어가고, 가게에 맞게 고치시면 돼요.</p>
+        <p class="feature-example">손질하면서 버리는 양(로스율)도 넣을 수 있어서, 실제로 접시에 올라가는 고기 기준으로 원가가 나와요.</p>
+      </div>
+      <div class="panel" aria-label="메뉴 검색 화면 예시">
+        <div class="panel-title">어떤 메뉴를 등록할까요?</div>
+        <div class="search">🔍 삼겹</div>
+        <div class="row"><div class="grow"><b>삼겹살 1인분</b><small>삼겹살 180g · 쌈장 30g · 상추 40g · 마늘 15g</small></div><span class="chip">내 재료 3/4</span></div>
+        <div class="row"><div class="grow"><b>목살 1인분</b><small>목살 180g · 쌈장 30g · 상추 40g · 마늘 15g</small></div><span class="chip gray">내 재료 2/4</span></div>
+        <div class="row"><div class="grow"><b>된장찌개</b><small>된장 · 두부 · 애호박 · 양파</small></div><span class="chip gray">내 재료 1/4</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RATE -->
+  <section class="alt">
+    <div class="wrap feature">
+      <div class="feature-text">
+        <div class="kicker">원가율</div>
+        <h2>목표를 넘는 메뉴가<br>한눈에 보여요.</h2>
+        <p class="sec-lead">처음에 업종을 고르면 목표 원가율이 들어가요. 고깃집은 45%로 시작하고, 사장님 가게에 맞게 바꾸시면 돼요. 메뉴마다 원가, 원가율, 한 접시 남는 돈이 나와요.</p>
+      </div>
+      <div class="panel num" aria-label="메뉴별 원가율 예시">
+        <div class="panel-title">내 메뉴 · 목표 원가율 45% · 예시</div>
+        <div class="row"><div class="grow"><b>삼겹살 1인분</b><small>판매가 16,000원 · 원가 6,170원</small></div><span class="pill good">38.6%</span></div>
+        <div class="row"><div class="grow"><b>항정살 1인분</b><small>판매가 18,000원 · 원가 7,400원</small></div><span class="pill good">41.1%</span></div>
+        <div class="row"><div class="grow"><b>목살 1인분</b><small>판매가 13,000원 · 원가 6,191원</small></div><span class="pill warn">47.6%</span></div>
+        <div class="row"><div class="grow"><b>물냉면</b><small>판매가 8,000원 · 원가 2,300원</small></div><span class="pill good">28.8%</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW -->
+  <section id="how">
+    <div class="wrap center">
+      <div class="kicker">시작하기</div>
+      <h2>세 가지만 하면<br>바로 시작할 수 있어요.</h2>
+      <p class="sec-lead">처음에 한 번씩만 하시면, 그다음은 영수증만 찍으시면 돼요.</p>
+      <div class="steps" style="text-align:left;">
+        <div class="step" style="background:var(--bg);">
+          <div class="step-no">01</div>
+          <h3>업종 고르기</h3>
+          <p>고깃집을 고르면 목표 원가율 45%와 고깃집 메뉴 목록이 준비돼요.</p>
+          <span class="tag">한 번만</span>
+        </div>
+        <div class="step" style="background:var(--bg);">
+          <div class="step-no">02</div>
+          <h3>영수증 찍기</h3>
+          <p>최근에 산 고기와 채소 영수증을 찍으면 식자재와 단가가 들어가요.</p>
+          <span class="tag">사진 한 장</span>
+        </div>
+        <div class="step" style="background:var(--bg);">
+          <div class="step-no">03</div>
+          <h3>메뉴 고르고 판매가 넣기</h3>
+          <p>목록에서 메뉴를 고르고 판매가만 넣으면 원가율이 나와요.</p>
+          <span class="tag">메뉴마다 한 번</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRICE -->
+  <section class="alt" id="price">
+    <div class="wrap center">
+      <div class="kicker">요금</div>
+      <h2>무료로 시작하고,<br>더 필요하면 커피 한 잔 값이에요.</h2>
+      <div class="plans">
+        <div class="plan" style="background:var(--surface);">
+          <h3>무료</h3>
+          <div class="price">0원</div>
+          <div class="plan-desc">작은 가게라면 무료로도 충분해요</div>
+          <ul>
+            <li>식자재 50개까지</li>
+            <li>메뉴 15개까지</li>
+            <li>영수증 인식, 원가율 계산</li>
+          </ul>
+        </div>
+        <div class="plan pro" style="background:var(--surface);">
+          <span class="plan-badge">커피 한 잔 값</span>
+          <h3>프리미엄</h3>
+          <div class="price num">3,900원 <small>/ 월</small></div>
+          <div class="plan-desc">부가세 포함 · 언제든 해지할 수 있어요</div>
+          <ul>
+            <li>식자재·메뉴 개수 제한 없음</li>
+            <li>영수증 사진 보관, 언제든 다시 보기</li>
+            <li>무료 기능 모두 포함</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq">
+    <div class="wrap">
+      <div class="center">
+        <div class="kicker">자주 묻는 질문</div>
+        <h2>FAQ</h2>
+      </div>
+      <div class="faq">
+        <details open>
+          <summary>김실장 원가 계산기는 어떤 앱인가요?</summary>
+          <p>식당 사장님이 메뉴마다 재료비가 얼마인지, 판매가에서 몇 %가 재료비인지(원가율) 보는 앱이에요. 영수증을 찍으면 식자재 단가가 들어가고, 메뉴에 들어가는 재료와 양을 정하면 원가와 원가율, 한 접시 남는 돈이 계산돼요.</p>
+        </details>
+        <details>
+          <summary>원가율은 어떻게 계산하나요?</summary>
+          <p>메뉴 한 접시에 들어가는 재료비를 판매가로 나눈 값이에요. 예를 들어 판매가 16,000원인 삼겹살 1인분에 재료비가 6,170원 들면 원가율은 38.6%예요. 손질하며 버리는 양(로스율)을 넣으면 그만큼 재료비에 더해져요.</p>
+        </details>
+        <details>
+          <summary>영수증은 어떤 걸 찍으면 되나요?</summary>
+          <p>정육점, 마트, 식자재 업체 종이 영수증이나 쿠팡 같은 온라인 주문 내역 화면을 찍으시면 돼요. AI가 읽은 결과라 틀릴 수 있어서, 저장하기 전에 품목과 금액을 확인하고 고칠 수 있어요.</p>
+        </details>
+        <details>
+          <summary>고깃집 말고 다른 업종도 쓸 수 있나요?</summary>
+          <p>네. 한식, 중식, 분식, 카페 등 업종을 고르면 목표 원가율이 업종에 맞게 들어가요. 미리 넣어 둔 메뉴 목록은 지금은 고깃집만 있고, 다른 업종은 직접 입력하시면 돼요.</p>
+        </details>
+        <details>
+          <summary>휴대폰을 바꾸면 데이터가 사라지나요?</summary>
+          <p>구글 계정으로 로그인해서 쓰기 때문에, 다른 휴대폰이나 컴퓨터에서 같은 계정으로 로그인하면 그대로 이어서 쓸 수 있어요.</p>
+        </details>
+        <details>
+          <summary>어떤 기기에서 쓸 수 있나요?</summary>
+          <p>휴대폰과 컴퓨터의 인터넷 브라우저에서 바로 쓸 수 있어요. 설치 없이 www.kimsiljang.com/cal 로 들어오시면 돼요.</p>
+        </details>
+        <details>
+          <summary>프리미엄은 어떻게 해지하나요?</summary>
+          <p>앱의 설정 → 프리미엄에서 언제든 해지할 수 있어요. 해지해도 이미 낸 기간이 끝날 때까지는 프리미엄으로 쓰실 수 있어요. 자세한 내용은 이용약관에 있어요.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- FINAL -->
+  <section class="final">
+    <div class="wrap">
+      <h2>오늘 받은 영수증 한 장만<br>찍어 보세요.</h2>
+      <p>삼겹살 1인분에 얼마 남는지, 1분이면 알 수 있어요.</p>
+      <a class="btn" href="/cal/">무료로 시작하기</a>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="links">
+      <a href="/cal/terms.html">이용약관</a>
+      <a href="/cal/privacy.html">개인정보처리방침</a>
+      <a href="/">김실장 홈</a>
+    </div>
+    <div>상호: 우공이산 · 대표: 김경임 · 사업자등록번호: 521-35-01599 · 통신판매업신고: 2025-서울송파-2294</div>
+    <div>사업장주소: 서울특별시 송파구 중대로 207, 2층 201-J465호 · 연락처: 010-4786-4755</div>
+    <div style="margin-top:8px;">© 2026 우공이산 · All rights reserved.</div>
+  </div>
+</footer>
+
+</body>
+</html>
