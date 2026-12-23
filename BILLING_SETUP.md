@@ -4,11 +4,17 @@
 
 Vercel 대시보드 → 프로젝트 → **Settings → Environment Variables**
 
-### TOSS_SECRET_KEY
-- **Name**: `TOSS_SECRET_KEY`
-- **Value (테스트)**: `test_sk_6BYq7GWPVvDBZR4QzMj58NE5vbo1`
-- **Value (라이브)**: 토스 콘솔에서 발급 → `live_sk_…`
-- **Environments**: Production / Preview / Development 모두 체크
+### 토스 시크릿 키 (MID별)
+토스는 MID(상점)마다 키가 다르다. 정기결제(빌링)와 후원(일반결제)은 서로 다른 MID의 키를 쓴다.
+
+| Name | 용도 | 값 |
+|---|---|---|
+| `TOSS_BILLING_SECRET_KEY` | 정기결제 issue / charge / cron | 빌링 MID(`bill_…`)의 API 개별 연동 시크릿 키 `live_sk_…` |
+| `TOSS_PAYMENT_SECRET_KEY` | 후원 결제 승인 `/api/billing/donation-confirm` | 일반결제 MID의 시크릿 키 `live_sk_…` |
+| `TOSS_SECRET_KEY` | 위 두 값이 없을 때 폴백 (테스트용) | 개발자센터 → API 키 → **테스트** 탭의 `test_sk_…` |
+
+- **Environments**: Production만 라이브 키, Preview / Development는 테스트 키 권장
+- 키 값은 개발자센터에서 복사해 Vercel 대시보드에 직접 입력. 문서·채팅·git에 적지 않는다.
 
 ### FIREBASE_SERVICE_ACCOUNT
 1. Firebase Console → 프로젝트 (`kimsiljang-1e06d`) → **프로젝트 설정 → 서비스 계정** 탭
@@ -35,7 +41,7 @@ vercel dev
 `.env.local` 파일을 프로젝트 루트에 만들고 (gitignore 처리됨):
 
 ```
-TOSS_SECRET_KEY=test_sk_6BYq7GWPVvDBZR4QzMj58NE5vbo1
+TOSS_SECRET_KEY=test_sk_...   # 개발자센터 테스트 탭에서 복사
 FIREBASE_SERVICE_ACCOUNT={...JSON 한 줄...}
 ```
 
@@ -104,6 +110,12 @@ FIREBASE_SERVICE_ACCOUNT={...JSON 한 줄...}
 - **동작**: authKey를 billingKey로 교환 → Firestore에 저장 → 즉시 첫달 4,900원 결제 → 구독 활성화
 - **Response (성공)**: `{ success: true, subscription: {...} }`
 
+### `POST /api/billing/donation-confirm`
+- **Auth**: 선택 (`Authorization: Bearer <firebase-id-token>` 있으면 uid 기록)
+- **Body**: `{ paymentKey, orderId, amount, message }`
+- **동작**: 후원 금액 화이트리스트(5,000 / 10,000) 검증 → 토스 `/v1/payments/confirm` 승인 → `payments/{paymentKey}` 저장
+- **주의**: successUrl 복귀 후 10분 안에 승인해야 청구됨. 승인 없이는 돈이 들어오지 않는다.
+
 ### `POST /api/billing/charge`
 - **Auth**: `Authorization: Bearer <firebase-id-token>`
 - **Body**: `{}` (Firestore에 저장된 본인 billingKey 사용)
@@ -113,16 +125,18 @@ FIREBASE_SERVICE_ACCOUNT={...JSON 한 줄...}
 
 ---
 
-## 5. 토스 심사 체크리스트
+## 5. 실결제(라이브) 전환 체크리스트
 
-- [ ] 라이브 가맹점 신청 (토스 사업자 페이지)
-- [ ] 라이브 클라이언트 키 발급 (`live_ck_...`) — index.html `TossPayments()` 인자 교체
-- [ ] 라이브 시크릿 키 발급 (`live_sk_...`) — Vercel 환경변수 교체
-- [ ] 결제 흐름 데모 동영상 (카드 등록 → 결제 → 구독 활성화)
-- [ ] 환불 정책 / 약관 / 개인정보처리방침 페이지 노출 확인
+- [x] 라이브 가맹점 계약 (우공이산 — 일반결제 + 빌링 MID `bill_…` 보유)
+- [ ] 토스 확인: 빌링 MID로 신 API(v2 SDK) 라이브 자동결제 가능 여부, 후원용 일반결제 MID
+- [ ] 토스 확인: kimsiljang.com 이 계약 사이트로 등록돼 있는지 (없으면 사이트 추가 / MID 추가)
+- [ ] **API 개별 연동 키** 사용 (결제위젯 키 `live_gck_` 는 `payment()` / `requestBillingAuth()` 에서 동작 안 함)
+- [ ] 클라이언트 키 교체 — `cost-calculator/index.html` 의 `TOSS_BILLING_CLIENT_KEY`, `TOSS_PAYMENT_CLIENT_KEY`
+- [ ] Vercel Production env 에 `TOSS_BILLING_SECRET_KEY`, `TOSS_PAYMENT_SECRET_KEY` 등록 후 재배포
+- [ ] 테스트 빌링키로 등록된 구독(`billings/*`, `users/*.data.subscription`) 정리 — 라이브 cron 에서 청구 실패함
+- [ ] 본인 카드로 후원 5,000원 + 정기결제 4,900원 실결제 → 상점관리자에서 확인 후 취소
+- [ ] 환불 정책 / 약관 / 개인정보처리방침 노출 확인 (앱 설정·하단에 있음)
 - [ ] (권장) 웹훅 등록 — 결제 실패/취소 이벤트 수신
-
----
 
 ## 6. 다음 라운드 (옵션)
 

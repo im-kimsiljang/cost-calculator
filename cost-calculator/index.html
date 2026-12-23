@@ -4897,6 +4897,12 @@ const FREE_MENU_LIMIT = 15;
 const FREE_ING_LIMIT = 50;
 const PREMIUM_MONTHLY_PRICE = 4900;
 const PREMIUM_MONTH_DAYS = 30;
+
+// ── 토스페이먼츠 클라이언트 키 (API 개별 연동 키, MID별) ──
+// 실결제 전환 시 여기 두 줄만 live_ck_… 로 교체. 시크릿 키는 Vercel env 에만 둔다.
+//   빌링: TOSS_BILLING_SECRET_KEY 와 같은 MID / 후원: TOSS_PAYMENT_SECRET_KEY 와 같은 MID
+const TOSS_BILLING_CLIENT_KEY = 'test_ck_6BYq7GWPVvPPZOWZ1nGG8NE5vbo1'; // 프리미엄 정기결제(빌링)
+const TOSS_PAYMENT_CLIENT_KEY = 'test_ck_jExPeJWYVQOgpodKKMKp849R5gvN'; // 커피 후원(일반결제)
 // 무료 체험 토글 — 실제 오픈할 때 true 로 복구
 const ENABLE_FREE_TRIAL = false;
 const DEFAULT_STATE = {
@@ -9287,12 +9293,13 @@ async function donateCoffee() {
   btn.innerHTML = '⏳ 결제 준비 중...';
 
   try {
-    const tossPayments = TossPayments('test_ck_jExPeJWYVQOgpodKKMKp849R5gvN');
+    const tossPayments = TossPayments(TOSS_PAYMENT_CLIENT_KEY);
     const payment = tossPayments.payment({ customerKey: state.user ? state.user.uid : 'guest_' + Date.now() });
     const orderId = 'coffee_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
     const message = (document.getElementById('coffee-message') || {}).value || '';
 
     closeSheet();
+    try { sessionStorage.setItem('coffeeMessage', message); } catch (_) {}
 
     await payment.requestPayment({
       method: 'CARD',
@@ -9301,8 +9308,9 @@ async function donateCoffee() {
       orderName: '김실장 후원 - ' + coffeeSelected.label,
       customerName: state.user ? state.user.name : '익명',
       customerEmail: state.user ? state.user.email : '',
-      successUrl: window.location.origin + '/cost-calculator/?payment=success&amount=' + coffeeSelected.amount + '&label=' + encodeURIComponent(coffeeSelected.label),
-      failUrl: window.location.origin + '/cost-calculator/?payment=fail',
+      // 토스가 paymentKey / orderId / amount 를 붙여서 돌려준다 → /api/billing/donation-confirm 에서 승인
+      successUrl: window.location.origin + window.location.pathname + '?payment=success',
+      failUrl: window.location.origin + window.location.pathname + '?payment=fail',
       metadata: { message: message },
     });
   } catch (e) {
@@ -9537,13 +9545,13 @@ async function payPremium() {
   btn.disabled = true;
   btn.innerHTML = '⏳ 결제 준비 중...';
   try {
-    const tossPayments = TossPayments('test_ck_6BYq7GWPVvPPZOWZ1nGG8NE5vbo1');
+    const tossPayments = TossPayments(TOSS_BILLING_CLIENT_KEY);
     const payment = tossPayments.payment({ customerKey: state.user.uid });
     closeSheet();
     await payment.requestBillingAuth({
       method: 'CARD',
-      successUrl: window.location.origin + '/cost-calculator/?billingAuth=success',
-      failUrl: window.location.origin + '/cost-calculator/?billingAuth=fail',
+      successUrl: window.location.origin + window.location.pathname + '?billingAuth=success',
+      failUrl: window.location.origin + window.location.pathname + '?billingAuth=fail',
       customerEmail: state.user.email || '',
       customerName: state.user.name || '',
     });
@@ -9610,24 +9618,6 @@ function confirmResumeSubscription() {
     '다음 결제일에 자동으로 4,900원이 청구되고 30일이 연장돼요.\n\n' +
     '계속하시겠어요?';
   callBillingAction('/api/billing/resume', msg, '🎉 정기결제가 다시 시작됐어요.');
-}
-
-function applyPremiumPayment(orderId, paymentKey, amount) {
-  const now = Date.now();
-  const prev = (state.subscription && state.subscription.expiresAt)
-    ? new Date(state.subscription.expiresAt).getTime() : 0;
-  const baseTime = Math.max(prev, now);
-  const newExpiry = new Date(baseTime + PREMIUM_MONTH_DAYS * 86400000).toISOString();
-  state.subscription = {
-    plan: 'premium',
-    expiresAt: newExpiry,
-    lastOrderId: orderId || '',
-    lastPaymentKey: paymentKey || '',
-    amount: Number(amount) || PREMIUM_MONTHLY_PRICE,
-    paidAt: new Date().toISOString(),
-  };
-  saveState();
-  renderSubscriptionCard();
 }
 
 function openLimitSheet(kind) {
@@ -9961,45 +9951,42 @@ renderAuthButton();
 
   const paymentStatus = params.get('payment');
   if (paymentStatus === 'success') {
-    const amount = params.get('amount') || '';
-    const type = params.get('type') || 'coffee';
-    const label = params.get('label') || (type === 'premium' ? '프리미엄 1개월' : '후원');
+    // 후원(일반결제) 승인 — 서버에서 토스 confirm 을 호출해야 실제 청구된다.
+    // (프리미엄은 빌링 흐름(billingAuth)만 사용. URL 파라미터로 구독을 부여하지 않는다.)
+    const amount = Number(params.get('amount') || 0);
     const orderId = params.get('orderId') || '';
     const paymentKey = params.get('paymentKey') || '';
-
-    if (type === 'premium') {
-      // 프리미엄 구독 처리
-      applyPremiumPayment(orderId, paymentKey, amount);
-      const sub = getSubscriptionState();
-      showToast('💎 프리미엄 구독 완료! ' + formatKoDate(sub.expiresAt) + '까지');
-    } else {
-      showToast('💛 ' + decodeURIComponent(label) + ' 감사합니다!');
-    }
-
-    // Firestore에 결제 내역 저장
-    (async function savePayment() {
-      if (!window.firebaseReady) await new Promise(r => { const c = setInterval(() => { if (window.firebaseReady) { clearInterval(c); r(); } }, 200); setTimeout(() => { clearInterval(c); r(); }, 5000); });
-      if (window.firebaseReady) {
+    let message = '';
+    try { message = sessionStorage.getItem('coffeeMessage') || ''; sessionStorage.removeItem('coffeeMessage'); } catch (_) {}
+    history.replaceState(null, '', location.pathname);
+    showToast('⏳ 결제 확인 중...');
+    (async () => {
+      try {
+        // 로그인 사용자면 uid 를 기록하도록 토큰 첨부 (Firebase 복원 최대 3초 대기, 없으면 비로그인 후원)
+        let idToken = '';
         try {
-          const pid = 'pay_' + Date.now();
-          const ref = window.fbDoc(window.fbDb, 'payments', pid);
-          await window.fbSetDoc(ref, {
-            uid: state.user ? state.user.uid : 'guest',
-            name: state.user ? state.user.name : '익명',
-            email: state.user ? state.user.email : '',
-            amount: Number(amount),
-            type: type,
-            label: decodeURIComponent(label),
-            orderId: orderId,
-            paymentKey: paymentKey,
-            status: 'success',
-            createdAt: new Date().toISOString(),
-          });
-        } catch (e) { console.warn('Payment save error:', e); }
+          const started = Date.now();
+          while (!(window.fbAuth && window.fbAuth.currentUser) && Date.now() - started < 3000) {
+            await new Promise(r => setTimeout(r, 150));
+          }
+          if (window.fbAuth && window.fbAuth.currentUser) idToken = await window.fbAuth.currentUser.getIdToken();
+        } catch (_) {}
+        const resp = await fetch('/api/billing/donation-confirm', {
+          method: 'POST',
+          headers: Object.assign(
+            { 'Content-Type': 'application/json' },
+            idToken ? { 'Authorization': 'Bearer ' + idToken } : {}
+          ),
+          body: JSON.stringify({ paymentKey, orderId, amount, message }),
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data.success) throw new Error(data.error || '결제 승인 실패');
+        showToast('💛 ' + data.label + ' 감사합니다!');
+      } catch (e) {
+        console.error('[Payment Confirm Error]', e);
+        showToast('❌ 결제가 완료되지 않았어요: ' + (e.message || '').slice(0, 100));
       }
     })();
-    // URL에서 결제 파라미터 제거
-    history.replaceState(null, '', location.pathname);
   } else if (paymentStatus === 'fail') {
     showToast('결제가 취소되었어요.');
     history.replaceState(null, '', location.pathname);
