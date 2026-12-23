@@ -10005,7 +10005,11 @@ renderAuthButton();
         };
         saveState();
         renderSubscriptionCard();
-        showToast('💎 프리미엄 구독 완료! ' + formatKoDate(data.subscription.expiresAt) + '까지');
+        if (data.charged === false) {
+          showToast('💳 카드가 바뀌었어요. 다음 자동결제부터 새 카드로 결제돼요.');
+        } else {
+          showToast('💎 프리미엄 구독 완료! ' + formatKoDate(data.subscription.expiresAt) + '까지');
+        }
       } catch (e) {
         console.error('[Billing Issue Error]', e);
         showToast('❌ 결제 실패: ' + (e.message || '알 수 없는 오류').slice(0, 120));

@@ -9,6 +9,7 @@
 
 const { getFirestore } = require('../../lib/firebase-admin');
 const { chargeBilling } = require('../../lib/toss');
+const { recordBillingError, saveChargeWithRetry } = require('../../lib/billing-save');
 
 const PREMIUM_AMOUNT = 4900;
 const PREMIUM_DAYS = 30;
@@ -98,9 +99,15 @@ module.exports = async function handler(req, res) {
       const billing = billingDoc.data();
 
       // 토스 청구
-      const orderId = `sub_${Date.now()}_${Math.random().toString(36).slice(2, 8)}_${uid.slice(0, 6)}`;
+      // orderId 를 "구독 기간 + 시도 횟수"로 고정한다.
+      //  - 같은 날 cron 이 두 번 돌거나, 청구 후 저장이 실패해 다음 날 다시 돌아도 같은 orderId → 같은 Idempotency-Key
+      //    → 토스가 첫 결과를 그대로 돌려줄 뿐 다시 청구하지 않는다.
+      //  - 카드 거절 등으로 실패하면 failCount 가 올라가 다음 시도는 새 orderId 로 청구한다.
+      const periodKey = (sub.expiresAt || '').slice(0, 10).replace(/-/g, '') || 'none';
+      const orderId = `sub_${uid}_${periodKey}_${failCount}`.slice(0, 64);
+      let charge;
       try {
-        const charge = await chargeBilling({
+        charge = await chargeBilling({
           billingKey: billing.billingKey,
           customerKey: billing.customerKey,
           amount: PREMIUM_AMOUNT,
@@ -109,38 +116,8 @@ module.exports = async function handler(req, res) {
           customerEmail: userData.user?.email || '',
           customerName: userData.user?.name || '',
         });
-
-        // 성공: expiresAt 을 max(현재 expiresAt, now) + 30일 로 연장
-        const baseTime = Math.max(expiresAt, now);
-        const newExpiresAt = new Date(baseTime + PREMIUM_DAYS * 24 * 60 * 60 * 1000).toISOString();
-
-        await userDoc.ref.update({
-          'data.subscription.plan': 'premium',
-          'data.subscription.expiresAt': newExpiresAt,
-          'data.subscription.lastOrderId': charge.orderId,
-          'data.subscription.lastPaymentKey': charge.paymentKey,
-          'data.subscription.amount': charge.totalAmount || PREMIUM_AMOUNT,
-          'data.subscription.paidAt': charge.approvedAt || new Date().toISOString(),
-          'data.subscription.failCount': 0,
-          updatedAt: new Date().toISOString(),
-        });
-
-        await db.collection('payments').doc(charge.paymentKey).set({
-          uid,
-          orderId: charge.orderId,
-          paymentKey: charge.paymentKey,
-          amount: charge.totalAmount || PREMIUM_AMOUNT,
-          type: 'subscription-cron',
-          status: charge.status || 'DONE',
-          method: charge.method || null,
-          approvedAt: charge.approvedAt || null,
-          createdAt: new Date().toISOString(),
-        });
-
-        summary.charged++;
-        summary.details.push({ uid, action: 'charged', newExpiresAt });
       } catch (chargeErr) {
-        // 실패: failCount 증가, expiresAt 유지
+        // 청구 실패: failCount 증가, expiresAt 유지
         const newFailCount = failCount + 1;
         await userDoc.ref.update({
           'data.subscription.failCount': newFailCount,
@@ -156,6 +133,73 @@ module.exports = async function handler(req, res) {
           code: chargeErr.code,
           message: (chargeErr.message || '').slice(0, 80),
         });
+        continue;
+      }
+
+      // 토스 응답 확인: 승인 완료 + 금액 일치가 아니면 구독을 늘리지 않고 기록만 남긴다
+      if (charge.status !== 'DONE' || Number(charge.totalAmount) !== PREMIUM_AMOUNT) {
+        await recordBillingError(db, {
+          uid, where: 'cron', reason: 'unexpected_charge_response',
+          orderId, paymentKey: charge.paymentKey || null,
+          status: charge.status || null, totalAmount: charge.totalAmount ?? null,
+        });
+        summary.failed++;
+        summary.details.push({ uid, action: 'unexpected_response', status: charge.status, totalAmount: charge.totalAmount });
+        continue;
+      }
+
+      // 저장: 트랜잭션 안에서 이미 같은 orderId 로 저장됐는지 확인 → 두 번 연장되지 않는다
+      try {
+        const newExpiresAt = await saveChargeWithRetry(() => db.runTransaction(async (tx) => {
+          const snap = await tx.get(userDoc.ref);
+          const cur = ((snap.data() || {}).data || {}).subscription || {};
+          if (cur.lastOrderId === charge.orderId) return null; // 이미 저장됨
+          const curExpiry = cur.expiresAt ? new Date(cur.expiresAt).getTime() : 0;
+          const baseTime = Math.max(curExpiry, now);
+          const nextExpiresAt = new Date(baseTime + PREMIUM_DAYS * 24 * 60 * 60 * 1000).toISOString();
+          const ts = new Date().toISOString();
+          tx.update(userDoc.ref, {
+            'data.subscription.plan': 'premium',
+            'data.subscription.expiresAt': nextExpiresAt,
+            'data.subscription.lastOrderId': charge.orderId,
+            'data.subscription.lastPaymentKey': charge.paymentKey,
+            'data.subscription.amount': charge.totalAmount,
+            'data.subscription.paidAt': charge.approvedAt || ts,
+            'data.subscription.failCount': 0,
+            updatedAt: ts,
+          });
+          tx.set(db.collection('payments').doc(charge.paymentKey), {
+            uid,
+            orderId: charge.orderId,
+            paymentKey: charge.paymentKey,
+            amount: charge.totalAmount,
+            type: 'subscription-cron',
+            status: charge.status,
+            method: charge.method || null,
+            approvedAt: charge.approvedAt || null,
+            createdAt: ts,
+          });
+          return nextExpiresAt;
+        }));
+
+        if (newExpiresAt) {
+          summary.charged++;
+          summary.details.push({ uid, action: 'charged', newExpiresAt });
+        } else {
+          summary.skipped++;
+          summary.details.push({ uid, action: 'skipped', reason: 'already_saved' });
+        }
+      } catch (saveErr) {
+        // 돈은 나갔는데 저장 실패: failCount 를 올리지 않는다 → 다음 실행이 같은 orderId 로
+        // 토스에 다시 물어 (재청구 없이) 같은 결과를 받고 저장을 마친다.
+        console.error('[billing/cron] CHARGED_BUT_NOT_SAVED', uid, charge.paymentKey, saveErr);
+        await recordBillingError(db, {
+          uid, where: 'cron', reason: 'charged_but_not_saved',
+          orderId: charge.orderId, paymentKey: charge.paymentKey, amount: charge.totalAmount,
+          message: String(saveErr && saveErr.message || saveErr).slice(0, 200),
+        });
+        summary.failed++;
+        summary.details.push({ uid, action: 'charged_but_not_saved', paymentKey: charge.paymentKey });
       }
     }
 

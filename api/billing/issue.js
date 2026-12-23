@@ -1,5 +1,6 @@
 const { verifyIdToken, getFirestore } = require('../../lib/firebase-admin');
 const { issueBillingKey, chargeBilling } = require('../../lib/toss');
+const { saveChargeWithRetry, recordBillingError } = require('../../lib/billing-save');
 
 const PREMIUM_AMOUNT = 4900;
 const PREMIUM_DAYS = 30;
@@ -39,7 +40,23 @@ module.exports = async function handler(req, res) {
       createdAt: new Date().toISOString(),
     });
 
-    const orderId = `sub_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const userRef = db.collection('users').doc(uid);
+    const userSnap = await userRef.get();
+    const prev = ((userSnap.exists && userSnap.data().data) || {}).subscription || {};
+    const prevExpiry = prev.expiresAt ? new Date(prev.expiresAt).getTime() : 0;
+
+    // 이미 이용 중인 프리미엄(만료 전)이면 다시 결제하지 않는다.
+    // 새 카드만 저장하고(다음 자동결제부터 이 카드로), 해지 예약했던 경우엔 다시 이어지게 한다.
+    if (prev.plan === 'premium' && prevExpiry > Date.now()) {
+      const subscription = { ...prev, cancelled: false };
+      await userRef.update({
+        'data.subscription.cancelled': false,
+        updatedAt: new Date().toISOString(),
+      });
+      return res.status(200).json({ success: true, charged: false, subscription });
+    }
+
+    const orderId = `sub_${uid}_init_${Date.now()}`.slice(0, 64);
     const charge = await chargeBilling({
       billingKey: billing.billingKey,
       customerKey,
@@ -50,45 +67,62 @@ module.exports = async function handler(req, res) {
       customerName: decoded.name || '',
     });
 
-    const now = new Date();
-    const expiresAt = new Date(now.getTime() + PREMIUM_DAYS * 86400000).toISOString();
-    const subscription = {
-      plan: 'premium',
-      expiresAt,
-      lastOrderId: charge.orderId,
-      lastPaymentKey: charge.paymentKey,
-      amount: charge.totalAmount || PREMIUM_AMOUNT,
-      paidAt: charge.approvedAt || now.toISOString(),
-    };
-
-    // 프론트는 users/{uid}.data.subscription 경로에서 읽으므로 동일한 경로에 저장
-    const userRef = db.collection('users').doc(uid);
-    const userSnap = await userRef.get();
-    if (userSnap.exists) {
-      await userRef.update({
-        'data.subscription': subscription,
-        updatedAt: new Date().toISOString(),
+    if (charge.status !== 'DONE' || Number(charge.totalAmount) !== PREMIUM_AMOUNT) {
+      await recordBillingError(db, {
+        uid, where: 'issue', reason: 'unexpected_charge_response',
+        orderId, paymentKey: charge.paymentKey || null,
+        status: charge.status || null, totalAmount: charge.totalAmount ?? null,
       });
-    } else {
-      await userRef.set({
-        data: { subscription },
-        updatedAt: new Date().toISOString(),
-      });
+      return res.status(502).json({ error: '결제 확인이 끝나지 않았어요. 잠시 후 다시 확인해 주세요.', code: 'UNEXPECTED_CHARGE_RESPONSE' });
     }
 
-    await db.collection('payments').doc(charge.paymentKey).set({
-      uid,
-      orderId: charge.orderId,
-      paymentKey: charge.paymentKey,
-      amount: charge.totalAmount || PREMIUM_AMOUNT,
-      type: 'subscription-initial',
-      status: charge.status || 'DONE',
-      method: charge.method || null,
-      approvedAt: charge.approvedAt || null,
-      createdAt: new Date().toISOString(),
-    });
+    const now = new Date();
+    const subscription = {
+      plan: 'premium',
+      expiresAt: new Date(now.getTime() + PREMIUM_DAYS * 86400000).toISOString(),
+      lastOrderId: charge.orderId,
+      lastPaymentKey: charge.paymentKey,
+      amount: charge.totalAmount,
+      paidAt: charge.approvedAt || now.toISOString(),
+      failCount: 0,
+      cancelled: false,
+    };
 
-    return res.status(200).json({ success: true, subscription });
+    // 여기서부터는 돈이 이미 나갔다. 저장이 실패해도 사용자에게 "결제 실패"라고 하지 않는다.
+    try {
+      await saveChargeWithRetry(async () => {
+        const batch = db.batch();
+        // 프론트는 users/{uid}.data.subscription 경로에서 읽는다
+        if (userSnap.exists) {
+          batch.update(userRef, { 'data.subscription': subscription, updatedAt: new Date().toISOString() });
+        } else {
+          batch.set(userRef, { data: { subscription }, updatedAt: new Date().toISOString() });
+        }
+        batch.set(db.collection('payments').doc(charge.paymentKey), {
+          uid,
+          orderId: charge.orderId,
+          paymentKey: charge.paymentKey,
+          amount: charge.totalAmount,
+          type: 'subscription-initial',
+          status: charge.status,
+          method: charge.method || null,
+          approvedAt: charge.approvedAt || null,
+          createdAt: new Date().toISOString(),
+        });
+        await batch.commit();
+      });
+    } catch (saveErr) {
+      console.error('[billing/issue] CHARGED_BUT_NOT_SAVED', uid, charge.paymentKey, saveErr);
+      await recordBillingError(db, {
+        uid, where: 'issue', reason: 'charged_but_not_saved',
+        orderId: charge.orderId, paymentKey: charge.paymentKey, amount: charge.totalAmount,
+        subscription,
+        message: String(saveErr && saveErr.message || saveErr).slice(0, 200),
+      });
+      return res.status(200).json({ success: true, charged: true, saveFailed: true, subscription });
+    }
+
+    return res.status(200).json({ success: true, charged: true, subscription });
   } catch (e) {
     console.error('[billing/issue] error:', e);
     return res.status(e.status || 500).json({
