@@ -17,3 +17,12 @@ DESIGN-SYSTEM-김실장.md
 02-PRD-*.md
 Icon
 *.xlsx
+
+# Android 앱 빌드 산출물·서명 정보 (키 파일은 절대 커밋 금지)
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/keystore.properties
+*.jks
+*.keystore

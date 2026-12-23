@@ -1,0 +1,48 @@
+plugins {
+    id 'com.android.application'
+}
+
+// 업로드 서명 키 정보는 git 에 올리지 않는 keystore.properties 에서 읽는다 (android/keystore.properties)
+def keystoreProps = new Properties()
+def keystoreFile = rootProject.file('keystore.properties')
+if (keystoreFile.exists()) keystoreProps.load(new FileInputStream(keystoreFile))
+
+android {
+    namespace 'com.kimsiljang.cal'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.kimsiljang.cal'   // 패키지 이름 — Play 등록 후 변경 불가
+        minSdk 23
+        targetSdk 36
+        versionCode 1                        // 업로드할 때마다 1씩 올린다
+        versionName '1.0'
+    }
+
+    signingConfigs {
+        release {
+            if (keystoreFile.exists()) {
+                storeFile file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (keystoreFile.exists()) signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.6.2'
+}

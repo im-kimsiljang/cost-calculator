@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="appName">김실장 원가계산기</string>
+    <string name="launcherName">김실장</string>
+    <!-- ?source=twa : 웹이 앱 모드를 감지해 결제 UI 를 숨긴다 (index.html IS_ANDROID_APP) -->
+    <string name="launchUrl">https://www.kimsiljang.com/cal/?source=twa</string>
+    <string name="providerAuthority">com.kimsiljang.cal.fileprovider</string>
+    <string name="assetStatements" translatable="false">
+        [{ \"relation\": [\"delegate_permission/common.handle_all_urls\"],
+           \"target\": {\"namespace\": \"web\", \"site\": \"https://www.kimsiljang.com\"}}]
+    </string>
+</resources>
