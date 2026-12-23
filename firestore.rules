@@ -1,0 +1,71 @@
+rules_version = '2';
+
+// 김실장 Firestore 보안 규칙 (프로젝트 kimsiljang-1e06d)
+// 적용: Firebase 콘솔 → Firestore Database → 규칙 탭에 전체 붙여넣기 → 게시
+// 서버(API, review-manager)는 관리자 키(Admin SDK)를 써서 이 규칙과 무관하다.
+// billings, payments 는 서버만 쓴다. 클라이언트 쓰기는 모두 막혀 있다.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // admins 컬렉션에 이메일(문서 ID)이 있는 Google 계정만 관리자
+    function isAdmin() {
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/admins/$(request.auth.token.email));
+    }
+
+    // ── 관리자 목록 ──
+    match /admins/{email} {
+      allow read, write: if isAdmin();
+      // 관리자 목록이 비었을 때 대표 계정 최초 등록용
+      allow create: if signedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'cony@yumyum.im'
+        && email == 'cony@yumyum.im';
+    }
+
+    // ── 사용자 데이터 (원가 계산기) ──
+    // 본인만 읽고 쓴다. 구독 정보(data.subscription)는 서버만 바꿀 수 있다.
+    match /users/{uid} {
+      function subOf(d) {
+        return d.get('data', {}).get('subscription', null);
+      }
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn() && request.auth.uid == uid
+        && subOf(request.resource.data) == null;
+      allow update: if signedIn() && request.auth.uid == uid
+        && subOf(request.resource.data) == subOf(resource.data);
+      allow read, write: if isAdmin();
+    }
+
+    // ── 탈퇴 기록: 본인이 탈퇴할 때 1회 작성 ──
+    match /deleted_users/{uid} {
+      allow create: if signedIn() && request.auth.uid == uid;
+      allow read, write: if isAdmin();
+    }
+
+    // ── 문의·의견: 비로그인(guest)도 작성 가능, 읽기는 관리자만 ──
+    match /feedbacks/{id} {
+      allow create: if request.resource.data.uid == (signedIn() ? request.auth.uid : 'guest');
+      allow read, write: if isAdmin();
+    }
+
+    // ── 공지·약관: 누구나 읽기, 관리자만 수정 ──
+    match /settings/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ── 결제 기록: 서버만 쓰고, 관리자는 읽기만 ──
+    match /payments/{id} {
+      allow read: if isAdmin();
+    }
+
+    // billings/{uid}(빌링키)는 규칙 없음 → 클라이언트 접근 전부 차단
+  }
+}
