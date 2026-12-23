@@ -49,7 +49,7 @@
 <script type="module">
   import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js';
   import { getAuth, signInWithCredential, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, signOut, deleteUser } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
-  import { getFirestore, doc, setDoc, getDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
+  import { getFirestore, doc, setDoc, getDoc, deleteDoc, collection, query, where, orderBy, limit, getDocs, updateDoc, arrayUnion, arrayRemove, increment } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
 
   // 데모 모드에서는 Firebase 스킵
   if (new URLSearchParams(location.search).get('demo') === '1') {
@@ -91,6 +91,8 @@
   window.fbDoc = doc;
   window.fbSetDoc = setDoc;
   window.fbGetDoc = getDoc;
+  // 커뮤니티용
+  window.fbFs = { collection, query, where, orderBy, limit, getDocs, updateDoc, arrayUnion, arrayRemove, increment };
   window.firebaseReady = true;
   } // end if not demo
 </script>
@@ -190,6 +192,8 @@
     font-size: 18px;
   }
   .appbar-icon-btn:active { background: var(--primary-soft); }
+  .appbar-settings { flex-shrink: 0; margin-right: -6px; }
+  .appbar-settings.active { color: var(--primary); background: var(--primary-soft); }
 
   /* ── AUTH BUTTON (top right) ── */
   .auth-btn {
@@ -2031,6 +2035,63 @@
   .mt-item .mt-have.full { background: var(--success-soft); color: #15803d; }
   .mt-empty { text-align: center; color: var(--ink-soft); font-size: 14px; padding: 24px 0 8px; }
   .mt-missing { margin: 8px 0 4px; padding: 12px 14px; border-radius: 12px; background: var(--warn-soft); color: var(--ink); font-size: 13px; line-height: 1.6; }
+  /* ── COMMUNITY ── */
+  .cm-head { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 18px; }
+  .cm-title { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+  .cm-seg { display: flex; background: var(--rule); border-radius: 999px; padding: 3px; }
+  .cm-seg button { padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--ink-mute); }
+  .cm-seg button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  .cm-section { font-size: 13px; font-weight: 700; color: var(--ink-soft); margin: 0 0 8px; display: flex; align-items: center; gap: 6px; }
+  .cm-notice { background: var(--primary-soft); border-radius: 16px; padding: 14px 16px; margin-bottom: 6px; cursor: pointer; }
+  .cm-notice-top { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-mute); margin-bottom: 6px; }
+  .cm-notice-badge { background: var(--primary); color: #fff; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+  .cm-notice-title { font-size: 15px; font-weight: 700; color: var(--ink); }
+  .cm-notice-body { font-size: 14px; line-height: 1.65; color: var(--ink-soft); white-space: pre-wrap; margin-top: 10px; }
+  .cm-more { display: block; width: 100%; text-align: center; font-size: 13px; font-weight: 600; color: var(--ink-soft); padding: 10px 0 14px; }
+  .cm-prompt { display: flex; align-items: center; gap: 12px; background: var(--surface); border: 1px solid var(--rule); border-radius: 16px; padding: 14px 14px 14px 16px; margin-bottom: 12px; cursor: pointer; }
+  .cm-prompt-icon { font-size: 22px; }
+  .cm-prompt-text { flex: 1; min-width: 0; }
+  .cm-prompt-title { font-size: 14px; font-weight: 700; }
+  .cm-prompt-sub { font-size: 12px; color: var(--ink-mute); margin-top: 2px; }
+  .cm-prompt-x { width: 30px; height: 30px; border-radius: 8px; color: var(--ink-mute); font-size: 16px; }
+  .cm-post { background: var(--surface); border: 1px solid var(--rule); border-radius: 16px; padding: 14px 16px; margin-bottom: 10px; }
+  .cm-post-meta { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-mute); flex-wrap: wrap; }
+  .cm-badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--bg); color: var(--ink-soft); }
+  .cm-badge.answered { background: var(--success-soft); color: var(--success); }
+  .cm-author { color: var(--ink-soft); max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cm-stats { margin-left: auto; display: flex; gap: 10px; white-space: nowrap; }
+  .cm-post-title { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .cm-post-title span { flex: 1; min-width: 0; }
+  .cm-chev { color: var(--ink-mute); transition: transform 0.2s; }
+  .cm-post.open .cm-chev { transform: rotate(180deg); }
+  .cm-detail { display: none; margin-top: 12px; border-top: 1px solid var(--rule); padding-top: 12px; }
+  .cm-post.open .cm-detail { display: block; }
+  .cm-body { font-size: 14px; line-height: 1.7; color: var(--ink-soft); white-space: pre-wrap; word-break: break-word; }
+  .cm-answer { background: var(--primary-soft); border-radius: 12px; padding: 12px 14px; margin-top: 12px; }
+  .cm-answer-head { font-size: 12px; font-weight: 700; color: var(--primary); margin-bottom: 6px; }
+  .cm-actions { display: flex; gap: 8px; margin-top: 12px; align-items: center; }
+  .cm-act { font-size: 13px; font-weight: 600; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--rule); color: var(--ink-soft); background: var(--surface); }
+  .cm-act.liked { color: #e11d48; border-color: #fecdd3; background: #fff1f2; }
+  .cm-act.quiet { border: none; padding: 7px 6px; color: var(--ink-mute); font-weight: 500; }
+  .cm-comments { margin-top: 12px; }
+  .cm-comment { padding: 10px 0; border-top: 1px solid var(--rule); font-size: 13px; }
+  .cm-comment-head { display: flex; gap: 8px; color: var(--ink-mute); font-size: 12px; margin-bottom: 3px; }
+  .cm-comment-head b { color: var(--ink-soft); }
+  .cm-comment-body { color: var(--ink); line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+  .cm-comment-form { display: flex; gap: 8px; margin-top: 10px; }
+  .cm-comment-form input { flex: 1; min-width: 0; border: 1px solid var(--rule); border-radius: 999px; padding: 10px 14px; font-size: 14px; font-family: inherit; background: var(--bg); }
+  .cm-comment-form button { padding: 0 16px; border-radius: 999px; background: var(--primary); color: #fff; font-weight: 700; font-size: 13px; }
+  .cm-empty { text-align: center; color: var(--ink-mute); font-size: 14px; padding: 36px 0; line-height: 1.7; }
+  .cm-fab { position: fixed; right: max(20px, calc(50% - 240px + 20px)); bottom: calc(84px + env(safe-area-inset-bottom)); width: 56px; height: 56px; border-radius: 50%; background: var(--primary); color: #fff; display: none; align-items: center; justify-content: center; box-shadow: 0 6px 18px rgba(59,95,255,0.35); z-index: 44; }
+  .cm-fab.show { display: flex; }
+  .cm-fab svg { width: 24px; height: 24px; }
+  .cm-cats { display: flex; gap: 8px; margin-bottom: 14px; }
+  .cm-cats button { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--rule); font-size: 13px; font-weight: 600; color: var(--ink-soft); background: var(--surface); }
+  .cm-cats button.on { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
+  .cm-field { width: 100%; box-sizing: border-box; border: 1px solid var(--rule); border-radius: 12px; padding: 12px 14px; font-size: 15px; font-family: inherit; background: var(--surface); margin-bottom: 10px; }
+  textarea.cm-field { min-height: 150px; resize: vertical; line-height: 1.6; }
+  .cm-label { font-size: 12px; font-weight: 600; color: var(--ink-mute); margin: 4px 0 6px; display: block; }
+  .cm-warn { font-size: 12px; color: var(--ink-mute); line-height: 1.6; background: var(--bg); border-radius: 10px; padding: 10px 12px; margin: 4px 0 14px; }
   .picker-item {
     display: flex;
     align-items: center;
@@ -3236,6 +3297,7 @@
   <div class="appbar-title" id="appbar-title" onclick="navTo('ingredients')" style="cursor:pointer;">원가 계산기</div>
   <div class="appbar-spacer"></div>
   <button class="auth-btn" id="auth-btn" onclick="handleAuthClick()"></button>
+  <button class="appbar-icon-btn appbar-settings" id="appbar-settings" onclick="navTo('settings')" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true" width="22" height="22"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" stroke="currentColor" stroke-width="2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
 </header>
 
 <!-- ── HOME PAGE ── -->
@@ -3687,6 +3749,10 @@
   <span class="fab-label" id="fab-label">영수증으로 등록</span>
 </button>
 
+<button class="cm-fab" id="cm-fab" onclick="openCommunityWrite()" aria-label="글쓰기">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+</button>
+
 <!-- ── BOTTOM NAV ── -->
 <nav class="bottom-nav">
   <button class="nav-item active" data-page="ingredients">
@@ -3701,9 +3767,9 @@
     <svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 20V10M12 20V4M6 20V14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <span>분석</span>
   </button>
-  <button class="nav-item" data-page="settings">
-    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M13.6763 4.31627C13.2488 2.56124 10.7512 2.56124 10.3237 4.31627C10.2599 4.57999 10.1347 4.82492 9.95831 5.03112C9.78194 5.23732 9.55938 5.39897 9.30874 5.50291C9.0581 5.60684 8.78646 5.65014 8.51592 5.62927C8.24538 5.60839 7.9836 5.52394 7.75187 5.38279C6.20832 4.44227 4.44201 6.20855 5.38254 7.75207C5.99006 8.74884 5.45117 10.0494 4.31713 10.325C2.56096 10.7514 2.56096 13.25 4.31713 13.6753C4.58093 13.7392 4.8259 13.8645 5.03211 14.041C5.23831 14.2175 5.39991 14.4402 5.50375 14.691C5.6076 14.9418 5.65074 15.2135 5.62968 15.4841C5.60862 15.7547 5.52394 16.0165 5.38254 16.2482C4.44201 17.7917 6.20832 19.558 7.75187 18.6175C7.98356 18.4761 8.24536 18.3914 8.51597 18.3704C8.78658 18.3493 9.05834 18.3924 9.30912 18.4963C9.5599 18.6001 9.7826 18.7617 9.95911 18.9679C10.1356 19.1741 10.2609 19.4191 10.3248 19.6829C10.7512 21.439 13.2499 21.439 13.6752 19.6829C13.7393 19.4192 13.8647 19.1744 14.0413 18.9684C14.2178 18.7623 14.4405 18.6008 14.6912 18.497C14.9419 18.3932 15.2135 18.35 15.4841 18.3709C15.7546 18.3919 16.0164 18.4764 16.2481 18.6175C17.7917 19.558 19.558 17.7917 18.6175 16.2482C18.4763 16.0165 18.3918 15.7547 18.3709 15.4842C18.35 15.2136 18.3932 14.942 18.497 14.6913C18.6008 14.4406 18.7623 14.2179 18.9683 14.0414C19.1744 13.8648 19.4192 13.7394 19.6829 13.6753C21.439 13.2489 21.439 10.7502 19.6829 10.325C19.4191 10.2611 19.1741 10.1358 18.9679 9.95928C18.7617 9.78278 18.6001 9.56007 18.4962 9.3093C18.3924 9.05853 18.3493 8.78677 18.3703 8.51617C18.3914 8.24556 18.4761 7.98376 18.6175 7.75207C19.558 6.20855 17.7917 4.44227 16.2481 5.38279C16.0164 5.52418 15.7546 5.60886 15.484 5.62992C15.2134 5.65098 14.9417 5.60784 14.6909 5.504C14.4401 5.40016 14.2174 5.23856 14.0409 5.03236C13.8644 4.82616 13.7391 4.58119 13.6752 4.3174L13.6763 4.31627Z" stroke="currentColor" stroke-width="2"/><path d="M14 12C14 13.1046 13.1046 14 12 14C10.8954 14 10 13.1046 10 12C10 10.8954 10.8954 10 12 10C13.1046 10 14 10.8954 14 12Z" stroke="currentColor" stroke-width="2"/></svg>
-    <span>설정</span>
+  <button class="nav-item" data-page="community">
+    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    <span>커뮤니티</span>
   </button>
 </nav>
 
@@ -4138,6 +4204,27 @@
 </div>
 
 <!-- ── INGREDIENT PICKER SHEET (메뉴 에디터에서 재료 선택) ── -->
+<div class="sheet" id="community-write-sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header">
+    <div class="sheet-title">글쓰기</div>
+    <button class="sheet-close" onclick="closeSheet()" aria-label="닫기">✕</button>
+  </div>
+  <div class="sheet-body" style="padding:0 20px 20px;overflow-y:auto;">
+    <div class="cm-cats" id="cm-write-cats">
+      <button data-cat="question" onclick="setCommunityWriteCat('question')">질문</button>
+      <button data-cat="tip" onclick="setCommunityWriteCat('tip')">정보 나눔</button>
+      <button data-cat="request" onclick="setCommunityWriteCat('request')">바라는 기능</button>
+    </div>
+    <input class="cm-field" id="cm-write-title" maxlength="60" placeholder="제목">
+    <textarea class="cm-field" id="cm-write-body" maxlength="2000" placeholder="내용을 써 주세요"></textarea>
+    <label class="cm-label" for="cm-write-nick">다른 사장님에게 보이는 이름</label>
+    <input class="cm-field" id="cm-write-nick" maxlength="16" placeholder="예: 한돈마당 사장님">
+    <div class="cm-warn">다른 사장님도 볼 수 있는 글이에요. 전화번호·주소 같은 개인정보는 쓰지 말아 주세요. 결제·환불처럼 나만 알아야 하는 문의는 설정 → 문의 및 의견 남기기를 이용해 주세요.</div>
+    <button class="cta-btn" id="cm-write-submit" onclick="submitCommunityPost()" style="width:100%;">올리기</button>
+  </div>
+</div>
+
 <div class="sheet" id="menu-template-sheet">
   <div class="sheet-handle"></div>
   <div class="sheet-header">
@@ -4270,10 +4357,32 @@
   </div>
 </div>
 
+<!-- ── COMMUNITY PAGE ── -->
+<main class="page" id="page-community">
+  <div class="cm-head">
+    <div class="cm-title">커뮤니티</div>
+    <div class="cm-seg">
+      <button id="cm-tab-all" class="on" onclick="setCommunityTab('all')">전체</button>
+      <button id="cm-tab-mine" onclick="setCommunityTab('mine')">내 글</button>
+    </div>
+  </div>
+  <div id="cm-notice-wrap"></div>
+  <div class="cm-prompt" id="cm-prompt" onclick="openCommunityWrite('request')">
+    <span class="cm-prompt-icon">💬</span>
+    <div class="cm-prompt-text">
+      <div class="cm-prompt-title">불편한 점이나 바라는 기능을 남겨 주세요</div>
+      <div class="cm-prompt-sub">하나하나 살펴보고 답변드릴게요</div>
+    </div>
+    <button class="cm-prompt-x" onclick="event.stopPropagation(); hideCommunityPrompt()" aria-label="닫기">✕</button>
+  </div>
+  <div id="cm-list"><div class="cm-empty">불러오는 중...</div></div>
+  <div style="height:80px;"></div>
+</main>
+
 <!-- ── NOTICES PAGE (공지사항) ── -->
 <main class="page" id="page-notices">
   <div class="sub-page-header">
-    <button class="back-btn" onclick="navTo('settings')">‹</button>
+    <button class="back-btn" onclick="navTo(window._noticesBack || 'settings')">‹</button>
     <div class="sub-page-title">공지사항</div>
   </div>
   <div style="padding:16px 20px;" id="notices-list">
@@ -5492,6 +5601,11 @@ function navTo(page) {
     navKey = page.startsWith('settings') ? 'settings' : page;
   }
   document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.page === navKey));
+  const cmFab = document.getElementById('cm-fab');
+  if (cmFab) cmFab.classList.toggle('show', page === 'community');
+  if (page === 'settings') window._noticesBack = 'settings';
+  const gearEl = document.getElementById('appbar-settings');
+  if (gearEl) gearEl.classList.toggle('active', navKey === 'settings');
   window.scrollTo(0, 0);
   const hasIngredients = (state.ingredients || []).length > 0;
   // 식자재 페이지에선 상단 "영수증 등록" 버튼이 이미 있으므로 FAB 숨김
@@ -10080,6 +10194,289 @@ function showNoticeDetail(idx) {
   navTo('notice-detail');
 }
 
+// ── COMMUNITY ──
+// posts/{pid}: { uid, author, cat, title, body, createdAt, likes:[uid], commentCount, answer?:{body,at}, hidden? }
+// posts/{pid}/comments/{cid}: { uid, author, body, createdAt }
+// answer·hidden 은 관리자 페이지에서만 바꾼다 (firestore.rules)
+const CM_CATS = { question: '질문', tip: '정보 나눔', request: '바라는 기능' };
+let _cmTab = 'all';
+let _cmPosts = [];
+let _cmOpen = new Set();
+let _cmComments = {};
+let _cmWriteCat = 'question';
+
+async function cmReady() {
+  if (!window.firebaseReady) {
+    await new Promise(r => { const c = setInterval(() => { if (window.firebaseReady) { clearInterval(c); r(); } }, 200); setTimeout(() => { clearInterval(c); r(); }, 5000); });
+  }
+  return !!(window.firebaseReady && window.fbFs);
+}
+function cmDate(ms) {
+  const d = new Date(ms || 0);
+  return `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.`;
+}
+function cmUid() { return state.user && state.user.uid; }
+function cmNeedLogin() {
+  if (cmUid()) return false;
+  showToast('로그인하면 글을 쓰고 댓글을 달 수 있어요');
+  setTimeout(() => openLoginSheet(), 500);
+  return true;
+}
+
+function setCommunityTab(tab) {
+  _cmTab = tab;
+  document.getElementById('cm-tab-all').classList.toggle('on', tab === 'all');
+  document.getElementById('cm-tab-mine').classList.toggle('on', tab === 'mine');
+  loadCommunityPosts();
+}
+function hideCommunityPrompt() {
+  state.hideCommunityPrompt = true;
+  saveState();
+  document.getElementById('cm-prompt').hidden = true;
+}
+
+function renderCommunity() {
+  document.getElementById('cm-prompt').hidden = !!state.hideCommunityPrompt;
+  loadCommunityNotice();
+  loadCommunityPosts();
+}
+
+async function loadCommunityNotice() {
+  const wrap = document.getElementById('cm-notice-wrap');
+  if (!(await cmReady())) { wrap.innerHTML = ''; return; }
+  try {
+    const snap = await window.fbGetDoc(window.fbDoc(window.fbDb, 'settings', 'notices'));
+    const items = (snap.exists() && Array.isArray(snap.data().items) ? snap.data().items : []).filter(n => n.published);
+    window._notices = items;
+    if (!items.length) { wrap.innerHTML = ''; return; }
+    const n = items[0];
+    wrap.innerHTML = `
+      <div class="cm-section">📢 김실장 소식</div>
+      <div class="cm-notice" onclick="this.querySelector('.cm-notice-body').hidden = !this.querySelector('.cm-notice-body').hidden">
+        <div class="cm-notice-top"><span class="cm-notice-badge">공지</span><span>${escapeHTML(n.date || '')}</span></div>
+        <div class="cm-notice-title">${escapeHTML(n.title || '')}</div>
+        <div class="cm-notice-body" hidden>${escapeHTML(n.content || '')}</div>
+      </div>
+      ${items.length > 1 ? `<button class="cm-more" onclick="openNoticesPage(); window._noticesBack='community';">지난 소식 ${items.length - 1}개 더보기</button>` : '<div style="height:10px;"></div>'}`;
+  } catch (e) { wrap.innerHTML = ''; }
+}
+
+async function loadCommunityPosts() {
+  const list = document.getElementById('cm-list');
+  if (_cmTab === 'mine' && !cmUid()) {
+    list.innerHTML = '<div class="cm-empty">로그인하면 내가 쓴 글을 모아 볼 수 있어요.</div>';
+    return;
+  }
+  if (!(await cmReady())) { list.innerHTML = '<div class="cm-empty">인터넷에 연결하면 볼 수 있어요.</div>'; return; }
+  const F = window.fbFs;
+  try {
+    const col = F.collection(window.fbDb, 'posts');
+    const q = _cmTab === 'mine'
+      ? F.query(col, F.where('uid', '==', cmUid()))
+      : F.query(col, F.orderBy('createdAt', 'desc'), F.limit(50));
+    const snap = await F.getDocs(q);
+    const posts = [];
+    snap.forEach(d => posts.push({ id: d.id, ...d.data() }));
+    posts.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    // 관리자가 숨긴 글은 글쓴이 본인에게만 보인다
+    _cmPosts = posts.filter(p => !p.hidden || p.uid === cmUid());
+    renderCommunityList();
+  } catch (e) {
+    console.warn('community load error:', e);
+    list.innerHTML = '<div class="cm-empty">글을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</div>';
+  }
+}
+
+function renderCommunityList() {
+  const list = document.getElementById('cm-list');
+  if (!_cmPosts.length) {
+    list.innerHTML = _cmTab === 'mine'
+      ? '<div class="cm-empty">아직 쓴 글이 없어요.<br>오른쪽 아래 연필 버튼으로 첫 글을 남겨 보세요.</div>'
+      : '<div class="cm-empty">아직 글이 없어요.<br>궁금한 점이나 원가 관리 노하우를 처음으로 나눠 주세요.</div>';
+    return;
+  }
+  const uid = cmUid();
+  list.innerHTML = _cmPosts.map(p => {
+    const likes = p.likes || [];
+    const liked = uid && likes.includes(uid);
+    const open = _cmOpen.has(p.id);
+    const badge = p.answer && p.answer.body
+      ? '<span class="cm-badge answered">✓ 답변 완료</span>'
+      : `<span class="cm-badge">${CM_CATS[p.cat] || '질문'}</span>`;
+    const comments = _cmComments[p.id];
+    return `
+    <div class="cm-post ${open ? 'open' : ''}" id="cm-post-${p.id}">
+      <div class="cm-post-meta">
+        ${badge}
+        ${p.hidden ? '<span class="cm-badge">숨겨진 글</span>' : ''}
+        <span class="cm-author">${escapeHTML(p.author || '사장님')}</span>
+        <span class="cm-stats"><span>♡ ${likes.length}</span><span>💬 ${p.commentCount || 0}</span><span>${cmDate(p.createdAt)}</span></span>
+      </div>
+      <div class="cm-post-title" onclick="toggleCommunityPost('${p.id}')"><span>${escapeHTML(p.title || '')}</span><span class="cm-chev">⌄</span></div>
+      <div class="cm-detail">
+        <div class="cm-body">${escapeHTML(p.body || '')}</div>
+        ${p.answer && p.answer.body ? `<div class="cm-answer"><div class="cm-answer-head">김실장 답변 · ${cmDate(p.answer.at)}</div><div class="cm-body">${escapeHTML(p.answer.body)}</div></div>` : ''}
+        <div class="cm-actions">
+          <button class="cm-act ${liked ? 'liked' : ''}" onclick="toggleCommunityLike('${p.id}')">${liked ? '♥' : '♡'} 도움돼요 ${likes.length}</button>
+          <span style="flex:1"></span>
+          ${uid && p.uid === uid
+            ? `<button class="cm-act quiet" onclick="deleteCommunityPost('${p.id}')">삭제</button>`
+            : `<button class="cm-act quiet" onclick="reportCommunityPost('${p.id}')">신고</button>`}
+        </div>
+        <div class="cm-comments">
+          ${comments === undefined ? '<div class="cm-comment" style="color:var(--ink-mute)">댓글 불러오는 중...</div>'
+            : comments.map(c => `
+              <div class="cm-comment">
+                <div class="cm-comment-head"><b>${escapeHTML(c.author || '사장님')}</b><span>${cmDate(c.createdAt)}</span>
+                  ${uid && c.uid === uid ? `<button class="cm-act quiet" style="padding:0 4px;font-size:12px;margin-left:auto" onclick="deleteCommunityComment('${p.id}','${c.id}')">삭제</button>` : ''}</div>
+                <div class="cm-comment-body">${escapeHTML(c.body || '')}</div>
+              </div>`).join('')}
+          <div class="cm-comment-form">
+            <input id="cm-cin-${p.id}" maxlength="500" placeholder="${uid ? '댓글을 남겨 주세요' : '로그인하면 댓글을 달 수 있어요'}" onkeydown="if(event.key==='Enter' && !event.isComposing) submitCommunityComment('${p.id}')">
+            <button onclick="submitCommunityComment('${p.id}')">등록</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function toggleCommunityPost(pid) {
+  if (_cmOpen.has(pid)) { _cmOpen.delete(pid); renderCommunityList(); return; }
+  _cmOpen.add(pid);
+  renderCommunityList();
+  loadCommunityComments(pid);
+}
+async function loadCommunityComments(pid) {
+  const F = window.fbFs;
+  try {
+    const snap = await F.getDocs(F.query(F.collection(window.fbDb, 'posts', pid, 'comments'), F.orderBy('createdAt', 'asc'), F.limit(100)));
+    const arr = [];
+    snap.forEach(d => arr.push({ id: d.id, ...d.data() }));
+    _cmComments[pid] = arr;
+  } catch (e) {
+    console.warn('comments load error:', e);
+    _cmComments[pid] = [];
+  }
+  renderCommunityList();
+}
+
+function communityNick() {
+  if (state.communityNick) return state.communityNick;
+  const cat = CATEGORIES.find(c => c.id === state.category);
+  return cat ? `${cat.shopName} 사장님` : '사장님';
+}
+function setCommunityWriteCat(cat) {
+  _cmWriteCat = cat;
+  document.querySelectorAll('#cm-write-cats button').forEach(b => b.classList.toggle('on', b.dataset.cat === cat));
+}
+function openCommunityWrite(cat) {
+  if (cmNeedLogin()) return;
+  setCommunityWriteCat(cat || 'question');
+  document.getElementById('cm-write-title').value = '';
+  document.getElementById('cm-write-body').value = '';
+  document.getElementById('cm-write-nick').value = communityNick();
+  const btn = document.getElementById('cm-write-submit');
+  btn.disabled = false; btn.textContent = '올리기';
+  openSheet('community-write-sheet');
+  setTimeout(() => document.getElementById('cm-write-title').focus(), 250);
+}
+async function submitCommunityPost() {
+  if (cmNeedLogin()) return;
+  const title = document.getElementById('cm-write-title').value.trim();
+  const body = document.getElementById('cm-write-body').value.trim();
+  const nick = document.getElementById('cm-write-nick').value.trim() || communityNick();
+  if (!title) { showToast('제목을 써 주세요'); return; }
+  if (!body) { showToast('내용을 써 주세요'); return; }
+  const btn = document.getElementById('cm-write-submit');
+  btn.disabled = true; btn.textContent = '올리는 중...';
+  try {
+    if (!(await cmReady())) throw new Error('offline');
+    const pid = 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+    await window.fbSetDoc(window.fbDoc(window.fbDb, 'posts', pid), {
+      uid: cmUid(), author: nick.slice(0, 16), cat: _cmWriteCat,
+      title: title.slice(0, 60), body: body.slice(0, 2000),
+      createdAt: Date.now(), likes: [], commentCount: 0,
+    });
+    if (nick !== state.communityNick) { state.communityNick = nick.slice(0, 16); saveState(); }
+    closeSheet();
+    showToast('글을 올렸어요');
+    _cmOpen = new Set([pid]);
+    _cmComments[pid] = [];
+    loadCommunityPosts();
+  } catch (e) {
+    console.warn('post error:', e);
+    showToast('글을 올리지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.');
+    btn.disabled = false; btn.textContent = '올리기';
+  }
+}
+async function toggleCommunityLike(pid) {
+  if (cmNeedLogin()) return;
+  const p = _cmPosts.find(x => x.id === pid); if (!p) return;
+  const uid = cmUid(), F = window.fbFs;
+  const liked = (p.likes || []).includes(uid);
+  p.likes = liked ? p.likes.filter(u => u !== uid) : [...(p.likes || []), uid];
+  renderCommunityList();
+  try {
+    await F.updateDoc(window.fbDoc(window.fbDb, 'posts', pid), { likes: liked ? F.arrayRemove(uid) : F.arrayUnion(uid) });
+  } catch (e) {
+    console.warn('like error:', e);
+    showToast('반영하지 못했어요. 다시 눌러 주세요.');
+    loadCommunityPosts();
+  }
+}
+async function submitCommunityComment(pid) {
+  if (cmNeedLogin()) return;
+  const input = document.getElementById('cm-cin-' + pid);
+  const body = (input.value || '').trim();
+  if (!body) return;
+  input.disabled = true;
+  const F = window.fbFs;
+  try {
+    const cid = 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+    const c = { uid: cmUid(), author: communityNick().slice(0, 16), body: body.slice(0, 500), createdAt: Date.now() };
+    await window.fbSetDoc(window.fbDoc(window.fbDb, 'posts', pid, 'comments', cid), c);
+    F.updateDoc(window.fbDoc(window.fbDb, 'posts', pid), { commentCount: F.increment(1) }).catch(() => {});
+    (_cmComments[pid] = _cmComments[pid] || []).push({ id: cid, ...c });
+    const p = _cmPosts.find(x => x.id === pid); if (p) p.commentCount = (p.commentCount || 0) + 1;
+    renderCommunityList();
+  } catch (e) {
+    console.warn('comment error:', e);
+    showToast('댓글을 올리지 못했어요. 다시 눌러 주세요.');
+    input.disabled = false;
+  }
+}
+async function deleteCommunityComment(pid, cid) {
+  if (!confirm('이 댓글을 지울까요?')) return;
+  const F = window.fbFs;
+  try {
+    await window.fbDeleteDoc(window.fbDoc(window.fbDb, 'posts', pid, 'comments', cid));
+    F.updateDoc(window.fbDoc(window.fbDb, 'posts', pid), { commentCount: F.increment(-1) }).catch(() => {});
+    _cmComments[pid] = (_cmComments[pid] || []).filter(c => c.id !== cid);
+    const p = _cmPosts.find(x => x.id === pid); if (p) p.commentCount = Math.max(0, (p.commentCount || 1) - 1);
+    renderCommunityList();
+  } catch (e) { showToast('지우지 못했어요. 다시 눌러 주세요.'); }
+}
+async function deleteCommunityPost(pid) {
+  if (!confirm('이 글을 지울까요? 지운 글은 되돌릴 수 없어요.')) return;
+  try {
+    await window.fbDeleteDoc(window.fbDoc(window.fbDb, 'posts', pid));
+    showToast('글을 지웠어요');
+    loadCommunityPosts();
+  } catch (e) { showToast('지우지 못했어요. 다시 눌러 주세요.'); }
+}
+async function reportCommunityPost(pid) {
+  if (cmNeedLogin()) return;
+  const reason = prompt('신고하는 이유를 짧게 적어 주세요 (광고, 욕설, 개인정보 등)');
+  if (reason === null) return;
+  try {
+    await window.fbSetDoc(window.fbDoc(window.fbDb, 'reports', pid + '__' + cmUid()), {
+      pid, uid: cmUid(), reason: String(reason).slice(0, 200), createdAt: Date.now(),
+    });
+    showToast('신고를 접수했어요. 확인 후 조치할게요.');
+  } catch (e) { showToast('신고를 보내지 못했어요. 다시 눌러 주세요.'); }
+}
+
 // ── FEEDBACK ──
 let _feedbackImages = [];
 
@@ -10208,6 +10605,7 @@ function renderPage(page) {
   }
   else if (page === 'stats') renderHomeAnalysis();
   else if (page === 'settings') renderSettings();
+  else if (page === 'community') renderCommunity();
   else if (page === 'settings-category') renderSettingsCategory();
   else if (page === 'settings-target') renderSettingsTarget();
   else if (page === 'settings-service') renderSettingsService();
