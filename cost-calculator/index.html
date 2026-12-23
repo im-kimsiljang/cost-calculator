@@ -2018,6 +2018,19 @@
   }
 
   /* ── INGREDIENT PICKER (in menu editor) ── */
+  .mt-search { width: 100%; box-sizing: border-box; height: 48px; border: 1.5px solid var(--rule); border-radius: 12px; padding: 0 14px; font-size: 16px; font-family: inherit; background: var(--surface); color: var(--ink); }
+  .mt-search:focus { outline: none; border-color: var(--primary); }
+  .mt-help { font-size: 13px; color: var(--ink-soft); margin: 10px 2px 6px; line-height: 1.5; }
+  .mt-group { font-size: 13px; font-weight: 700; color: var(--ink-soft); margin: 16px 2px 6px; }
+  .mt-item { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--surface); border: 1px solid var(--rule); border-radius: 14px; padding: 14px; margin-bottom: 8px; font-family: inherit; color: var(--ink); cursor: pointer; }
+  .mt-item:active { background: var(--primary-soft); }
+  .mt-item .mt-info { flex: 1; min-width: 0; }
+  .mt-item .mt-name { font-size: 16px; font-weight: 700; }
+  .mt-item .mt-ings { font-size: 13px; color: var(--ink-soft); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mt-item .mt-have { flex: none; font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 999px; background: var(--bg); color: var(--ink-soft); }
+  .mt-item .mt-have.full { background: var(--success-soft); color: #15803d; }
+  .mt-empty { text-align: center; color: var(--ink-soft); font-size: 14px; padding: 24px 0 8px; }
+  .mt-missing { margin: 8px 0 4px; padding: 12px 14px; border-radius: 12px; background: var(--warn-soft); color: var(--ink); font-size: 13px; line-height: 1.6; }
   .picker-item {
     display: flex;
     align-items: center;
@@ -3727,6 +3740,7 @@
       <div style="margin-top:20px;">
         <div class="form-label" style="margin-bottom:10px;">🥬 레시피 재료</div>
         <div id="recipe-items-list"></div>
+        <div id="template-missing-hint" class="mt-missing" hidden></div>
         <button class="add-ing-pick-btn" type="button" onclick="openPickerSheet()">+ 식자재 선택</button>
       </div>
 
@@ -4123,6 +4137,20 @@
 </div>
 
 <!-- ── INGREDIENT PICKER SHEET (메뉴 에디터에서 재료 선택) ── -->
+<div class="sheet" id="menu-template-sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header">
+    <div class="sheet-title">어떤 메뉴를 등록할까요?</div>
+    <button class="sheet-close" onclick="closeSheet()" aria-label="닫기">✕</button>
+  </div>
+  <div class="sheet-body">
+    <input class="mt-search" id="mt-search" type="search" placeholder="메뉴 이름 검색 (예: 삼겹살, 냉면)" autocomplete="off" oninput="renderMenuTemplates()">
+    <div class="mt-help">고르면 재료와 보통 양이 미리 들어가요. 판매가와 양은 가게에 맞게 고쳐 주세요.</div>
+    <div id="mt-list"></div>
+    <button class="add-ing-pick-btn" type="button" onclick="openMenuEditor(null, { blank: true })" style="margin-top:12px;">목록에 없어요 · 직접 입력할게요</button>
+  </div>
+</div>
+
 <div class="sheet" id="picker-sheet">
   <div class="sheet-handle"></div>
   <div class="sheet-header">
@@ -4879,6 +4907,36 @@ const CATEGORIES = [
   { id: 'burger',   name: '햄버거',     shopName: '버거집',       icon: '🍔', min: 30, max: 38, target: 34 },
   { id: 'hoe',      name: '회',         shopName: '횟집',         icon: '🐟', min: 45, max: 55, target: 50 },
 ];
+
+// ── 메뉴 목록 (검색해서 고르는 메뉴 틀) ──
+// 지금은 고깃집(cat: 'meat') 메뉴만 있어요. 다른 업종은 같은 모양으로 추가하면 돼요.
+// 양은 '보통 양' 예시값이에요. 고른 뒤 사장님이 가게에 맞게 고쳐요. 판매가는 넣지 않아요.
+// i: [재료 이름, 양, 단위(g|mL|개), 같은 재료로 볼 이름들(선택)]
+const SSAM = [['쌈장', 30, 'g'], ['상추', 40, 'g', ['상추', '쌈채소', '깻잎']], ['마늘', 15, 'g']];
+const MENU_LIBRARY = [
+  // 고깃집
+  { name: '삼겹살 1인분', cat: 'meat', i: [['삼겹살', 180, 'g', ['삼겹살', '오겹살']], ...SSAM] },
+  { name: '목살 1인분', cat: 'meat', i: [['목살', 180, 'g'], ...SSAM] },
+  { name: '항정살 1인분', cat: 'meat', i: [['항정살', 150, 'g'], ...SSAM] },
+  { name: '가브리살 1인분', cat: 'meat', i: [['가브리살', 150, 'g'], ...SSAM] },
+  { name: '갈매기살 1인분', cat: 'meat', i: [['갈매기살', 150, 'g'], ...SSAM] },
+  { name: '돼지갈비 1인분', cat: 'meat', i: [['돼지갈비', 250, 'g'], ['갈비양념', 50, 'g', ['갈비양념', '양념']], ...SSAM] },
+  { name: '소갈비살 1인분', cat: 'meat', i: [['갈비살', 150, 'g', ['갈비살', '소갈비']], ...SSAM] },
+  { name: '차돌박이 1인분', cat: 'meat', i: [['차돌박이', 150, 'g', ['차돌']], ...SSAM] },
+  { name: '소등심 1인분', cat: 'meat', i: [['등심', 150, 'g'], ...SSAM] },
+  { name: '막창 1인분', cat: 'meat', i: [['막창', 200, 'g'], ['막창소스', 30, 'g', ['막창소스', '된장소스']]] },
+  { name: '곱창 1인분', cat: 'meat', i: [['곱창', 200, 'g'], ['양파', 50, 'g'], ['부추', 20, 'g']] },
+  { name: '물냉면', cat: 'meat', i: [['냉면사리', 160, 'g', ['냉면']], ['냉면육수', 400, 'mL', ['육수']], ['계란', 0.5, '개', ['계란', '달걀']], ['오이', 20, 'g']] },
+  { name: '비빔냉면', cat: 'meat', i: [['냉면사리', 160, 'g', ['냉면']], ['비빔장', 50, 'g', ['비빔장', '고추장']], ['계란', 0.5, '개', ['계란', '달걀']], ['오이', 20, 'g']] },
+  { name: '된장찌개', cat: 'meat', i: [['된장', 30, 'g'], ['두부', 80, 'g'], ['애호박', 40, 'g'], ['양파', 30, 'g']] },
+  { name: '계란찜', cat: 'meat', i: [['계란', 2, '개', ['계란', '달걀']], ['대파', 5, 'g', ['대파', '파']]] },
+  { name: '공기밥', cat: 'meat', i: [['쌀', 110, 'g', ['쌀', '백미']]] },
+  { name: '김치찌개', cat: 'meat', i: [['김치', 150, 'g'], ['돼지고기', 60, 'g', ['돼지', '앞다리', '목살', '삼겹']], ['두부', 60, 'g'], ['대파', 10, 'g', ['대파', '파']]] },
+  { name: '돼지껍데기 1인분', cat: 'meat', i: [['돼지껍데기', 200, 'g', ['껍데기']], ['콩가루', 10, 'g']] },
+  { name: '육회', cat: 'meat', i: [['육회용 소고기', 150, 'g', ['육회', '우둔', '홍두깨']], ['배', 40, 'g'], ['계란', 1, '개', ['계란', '달걀']]] },
+  { name: '볶음밥', cat: 'meat', i: [['쌀', 110, 'g', ['쌀', '백미']], ['김치', 40, 'g'], ['김가루', 3, 'g', ['김가루', '김']], ['계란', 1, '개', ['계란', '달걀']]] },
+];
+
 
 // ── DEMO MODE (for gallery iframes) ──
 const URL_PARAMS = new URLSearchParams(location.search);
@@ -6919,16 +6977,117 @@ function setupPhotoInput(inputId, previewId, clearBtnId, boxId, onChange) {
   });
 }
 
+// ── 메뉴 목록에서 골라 등록 ──
+function normName(s) { return String(s || '').replace(/\s+/g, '').toLowerCase(); }
+function findIngredientForTemplate(item) {
+  const names = (item[3] || [item[0]]).map(normName);
+  const ings = (state.ingredients || []).filter(ing => ing.status !== 'done');
+  // 이름이 같은 재료 우선, 다음은 이름에 포함된 재료
+  for (const ing of ings) {
+    const n = normName(ing.shortName || ing.name);
+    if (names.includes(n) || n === normName(item[0])) return ing;
+  }
+  for (const ing of ings) {
+    const n1 = normName(ing.name), n2 = normName(ing.shortName);
+    if (names.some(a => a.length >= 1 && (n1.includes(a) || (n2 && n2.includes(a))))) return ing;
+  }
+  return null;
+}
+function templateQtyFor(ing, item) {
+  const base = getIngredientBaseUnit(ing);
+  const unit = item[2];
+  if (base === unit) return item[1];
+  // 소스·육수류는 g ↔ mL 를 1:1 로 본다 (대략값)
+  if ((base === 'g' && unit === 'mL') || (base === 'mL' && unit === 'g')) return item[1];
+  return 0; // 단위가 달라 바꿀 수 없으면 사장님이 넣게 둔다
+}
+function getMenuTemplatesForStore() {
+  return MENU_LIBRARY.filter(t => t.cat === state.category);
+}
+function openMenuTemplateSheet() {
+  const q = document.getElementById('mt-search');
+  if (q) q.value = '';
+  renderMenuTemplates();
+  openSheet('menu-template-sheet');
+}
+function renderMenuTemplates() {
+  const wrap = document.getElementById('mt-list');
+  if (!wrap) return;
+  const q = normName((document.getElementById('mt-search') || {}).value);
+  const myCat = state.category || '';
+  const existing = new Set((state.menus || []).map(m => normName(m.name)));
+  let list = getMenuTemplatesForStore().filter(t => !q || normName(t.name).includes(q) || t.i.some(it => normName(it[0]).includes(q)));
+  if (!list.length) {
+    wrap.innerHTML = `<div class="mt-empty">'${escapeHTML((document.getElementById('mt-search') || {}).value)}' 메뉴가 목록에 없어요.<br>아래 '직접 입력'으로 만들어 주세요.</div>`;
+    return;
+  }
+  const catName = id => (CATEGORIES.find(c => c.id === id) || {}).name || '기타';
+  // 내 업종 먼저, 나머지는 업종별로
+  const order = [myCat, ...CATEGORIES.map(c => c.id).filter(id => id !== myCat)];
+  let html = '';
+  order.forEach(cid => {
+    const group = list.filter(t => t.cat === cid);
+    if (!group.length) return;
+    html += `<div class="mt-group">${escapeHTML(catName(cid))}${cid === myCat ? ' · 우리 가게' : ''}</div>`;
+    html += group.map(t => {
+      const have = t.i.filter(it => findIngredientForTemplate(it)).length;
+      const ingsTxt = t.i.map(it => `${it[0]} ${it[1]}${it[2]}`).join(' · ');
+      const already = existing.has(normName(t.name));
+      return `<button type="button" class="mt-item" data-name="${escapeHTML(t.name)}">
+        <div class="mt-info">
+          <div class="mt-name">${escapeHTML(t.name)}${already ? ' <span style="font-size:12px;font-weight:500;color:var(--ink-soft);">· 이미 등록됨</span>' : ''}</div>
+          <div class="mt-ings">${escapeHTML(ingsTxt)}</div>
+        </div>
+        <span class="mt-have ${have === t.i.length ? 'full' : ''}">내 재료 ${have}/${t.i.length}</span>
+      </button>`;
+    }).join('');
+  });
+  wrap.innerHTML = html;
+  wrap.querySelectorAll('.mt-item').forEach(el => {
+    el.addEventListener('click', () => {
+      const t = MENU_LIBRARY.find(x => x.name === el.dataset.name);
+      if (t) applyMenuTemplate(t);
+    });
+  });
+}
+function applyMenuTemplate(t) {
+  openMenuEditor(null, { blank: true });
+  document.getElementById('in-name').value = t.name;
+  const items = [], missing = [];
+  t.i.forEach(it => {
+    const ing = findIngredientForTemplate(it);
+    if (ing && !items.some(r => r.ingredientId === ing.id)) items.push({ ingredientId: ing.id, qty: templateQtyFor(ing, it) });
+    else if (!ing) missing.push(it[0]);
+  });
+  draftRecipeItems = items;
+  setTemplateMissingHint(missing);
+  renderRecipeItems();
+  recalc();
+  setTimeout(() => { const p = document.getElementById('in-price'); if (p) p.focus(); }, 300);
+}
+function setTemplateMissingHint(missing) {
+  const el = document.getElementById('template-missing-hint');
+  if (!el) return;
+  if (!missing || !missing.length) { el.hidden = true; el.textContent = ''; return; }
+  el.hidden = false;
+  el.innerHTML = `아직 등록하지 않은 재료: <b>${missing.map(escapeHTML).join(', ')}</b><br>영수증으로 등록하면 '+ 식자재 선택'에서 넣을 수 있어요. 빼고 저장해도 돼요.`;
+}
+
 // ── MENU EDITOR (v2: recipe items + photos) ──
 const MAX_MENU_PHOTOS = 5;
 let draftRecipeItems = [];
 let draftTarget = 30;
 let draftMenuPhotos = [];
 
-function openMenuEditor(id) {
+function openMenuEditor(id, opts) {
+  opts = opts || {};
   if (!state.user) { openLoginSheet(); return; }
   // 무료 플랜 한도 검사 (신규 등록만, 기존 메뉴 수정은 허용)
   if (!id && !canAddMenu()) { openLimitSheet('menu'); return; }
+  // 새 메뉴는 먼저 메뉴 목록에서 검색해 고르게 한다
+  if (!id && !opts.blank && getMenuTemplatesForStore().length) { openMenuTemplateSheet(); return; }
+  closeSheetSoft();
+  setTemplateMissingHint([]);
   editing = id || null;
   const statusEl = document.getElementById('in-menu-status');
   if (id) {
