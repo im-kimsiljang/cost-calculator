@@ -10,7 +10,7 @@ Vercel 대시보드 → 프로젝트 → **Settings → Environment Variables**
 | Name | 용도 | 값 |
 |---|---|---|
 | `TOSS_BILLING_SECRET_KEY` | 정기결제 issue / charge / cron | 빌링 MID(`bill_…`)의 API 개별 연동 시크릿 키 `live_sk_…` |
-| `TOSS_PAYMENT_SECRET_KEY` | 후원 결제 승인 `/api/payment/confirm` | 일반결제 MID의 시크릿 키 `live_sk_…` |
+| `TOSS_PAYMENT_SECRET_KEY` | 후원 결제 승인 `/api/billing/donation-confirm` | 일반결제 MID의 시크릿 키 `live_sk_…` |
 | `TOSS_SECRET_KEY` | 위 두 값이 없을 때 폴백 (테스트용) | 개발자센터 → API 키 → **테스트** 탭의 `test_sk_…` |
 
 - **Environments**: Production만 라이브 키, Preview / Development는 테스트 키 권장
@@ -110,7 +110,7 @@ FIREBASE_SERVICE_ACCOUNT={...JSON 한 줄...}
 - **동작**: authKey를 billingKey로 교환 → Firestore에 저장 → 즉시 첫달 4,900원 결제 → 구독 활성화
 - **Response (성공)**: `{ success: true, subscription: {...} }`
 
-### `POST /api/payment/confirm`
+### `POST /api/billing/donation-confirm`
 - **Auth**: 선택 (`Authorization: Bearer <firebase-id-token>` 있으면 uid 기록)
 - **Body**: `{ paymentKey, orderId, amount, message }`
 - **동작**: 후원 금액 화이트리스트(5,000 / 10,000) 검증 → 토스 `/v1/payments/confirm` 승인 → `payments/{paymentKey}` 저장

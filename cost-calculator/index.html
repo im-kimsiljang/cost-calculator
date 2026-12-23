@@ -9308,9 +9308,9 @@ async function donateCoffee() {
       orderName: '김실장 후원 - ' + coffeeSelected.label,
       customerName: state.user ? state.user.name : '익명',
       customerEmail: state.user ? state.user.email : '',
-      // 토스가 paymentKey / orderId / amount 를 붙여서 돌려준다 → /api/payment/confirm 에서 승인
-      successUrl: window.location.origin + '/cost-calculator/?payment=success',
-      failUrl: window.location.origin + '/cost-calculator/?payment=fail',
+      // 토스가 paymentKey / orderId / amount 를 붙여서 돌려준다 → /api/billing/donation-confirm 에서 승인
+      successUrl: window.location.origin + window.location.pathname + '?payment=success',
+      failUrl: window.location.origin + window.location.pathname + '?payment=fail',
       metadata: { message: message },
     });
   } catch (e) {
@@ -9550,8 +9550,8 @@ async function payPremium() {
     closeSheet();
     await payment.requestBillingAuth({
       method: 'CARD',
-      successUrl: window.location.origin + '/cost-calculator/?billingAuth=success',
-      failUrl: window.location.origin + '/cost-calculator/?billingAuth=fail',
+      successUrl: window.location.origin + window.location.pathname + '?billingAuth=success',
+      failUrl: window.location.origin + window.location.pathname + '?billingAuth=fail',
       customerEmail: state.user.email || '',
       customerName: state.user.name || '',
     });
@@ -9971,7 +9971,7 @@ renderAuthButton();
           }
           if (window.fbAuth && window.fbAuth.currentUser) idToken = await window.fbAuth.currentUser.getIdToken();
         } catch (_) {}
-        const resp = await fetch('/api/payment/confirm', {
+        const resp = await fetch('/api/billing/donation-confirm', {
           method: 'POST',
           headers: Object.assign(
             { 'Content-Type': 'application/json' },

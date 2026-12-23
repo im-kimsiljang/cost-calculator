@@ -41,7 +41,7 @@ module.exports = async function handler(req, res) {
 
     if (payment.totalAmount !== amount || payment.orderId !== orderId) {
       // 토스 승인 결과가 요청과 다르면 기록하지 않고 오류 (정상 흐름에서는 발생하지 않음)
-      console.error('[payment/confirm] mismatch', { orderId, amount, got: payment.totalAmount });
+      console.error('[billing/donation-confirm] mismatch', { orderId, amount, got: payment.totalAmount });
       return res.status(400).json({ error: 'payment mismatch' });
     }
 
@@ -68,7 +68,7 @@ module.exports = async function handler(req, res) {
       label: DONATION_TIERS[amount],
     });
   } catch (e) {
-    console.error('[payment/confirm] error:', e);
+    console.error('[billing/donation-confirm] error:', e);
     return res.status(e.status || 500).json({
       error: e.message || 'Internal error',
       code: e.code || 'UNKNOWN',
