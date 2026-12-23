@@ -4521,7 +4521,7 @@
     </div>
 
     <div style="padding:14px 16px;background:var(--primary-soft);border-radius:12px;font-size:12px;color:var(--primary);line-height:1.6;">
-      💡 본 서비스는 <strong>우공이산</strong>에서 운영하는 <strong>김실장 식당 원가 계산기</strong>입니다. 모든 기능은 무료로 제공되며, 향후 "냠냠(yumyum)" 프로젝트로 확장될 예정이에요.
+      💡 본 서비스는 <strong>우공이산</strong>에서 운영하는 <strong>김실장 식당 원가 계산기</strong>입니다. 기본 기능은 무료이고, 더 많이 등록하려면 프리미엄(30일 4,900원)을 이용할 수 있어요. 향후 "냠냠(yumyum)" 프로젝트로 확장될 예정이에요.
     </div>
   </div>
 </div>
@@ -4592,7 +4592,7 @@
     <div class="premium-hero">
       <div class="premium-icon">💎</div>
       <div class="premium-title" id="premium-hero-title">첫 달은 무료로 써보세요</div>
-      <div class="premium-sub" id="premium-hero-sub">무료 플랜은 식자재 50개 · 메뉴 10개까지만 등록할 수 있어요.<br>프리미엄으로 업그레이드하면 제한 없이 쭉 쓸 수 있어요.</div>
+      <div class="premium-sub" id="premium-hero-sub">무료 플랜은 식자재 50개 · 메뉴 15개까지만 등록할 수 있어요.<br>프리미엄으로 업그레이드하면 제한 없이 쭉 쓸 수 있어요.</div>
     </div>
 
     <div class="premium-features">
@@ -5429,11 +5429,9 @@ async function loginWithGoogle() {
 }
 function logout() {
   const confirmMsg =
-    '로그아웃 하시겠어요?\n\n' +
-    '이 기기의 데이터는 삭제되지만,\n' +
-    '클라우드에 저장된 데이터는 유지됩니다.\n' +
-    '다시 로그인하면 복원돼요.\n\n' +
-    '계속하시겠어요?';
+    '로그아웃할까요?\n\n' +
+    '등록한 식자재와 메뉴는 안전하게 저장돼 있어서\n' +
+    '다시 로그인하면 그대로 볼 수 있어요.';
   if (!confirm(confirmMsg)) return;
 
   // Firebase 세션 해제 (비동기 처리)
@@ -5462,7 +5460,7 @@ function logout() {
   document.getElementById('onboard').classList.remove('hidden');
   window.scrollTo(0, 0);
 
-  showToast('👋 로그아웃 했어요. 모든 데이터가 삭제됐어요');
+  showToast('👋 로그아웃했어요. 다시 로그인하면 그대로 볼 수 있어요');
 }
 
 // ── 회원탈퇴 ──
@@ -7048,7 +7046,7 @@ function renderRecipeItems() {
           <div class="ri-meta">${riDispTxt} 원/${riDispUnit} · 라인 ${fmtWon(lineCost)}</div>
         </div>
         <div class="ri-qty-wrap">
-          <input data-i="${i}" type="text" inputmode="numeric" placeholder="0" value="${r.qty ? Number(r.qty).toLocaleString('ko-KR') : ''}" autocomplete="off">
+          <input data-i="${i}" type="text" inputmode="decimal" placeholder="0" value="${r.qty ? String(Number(r.qty)) : ''}" autocomplete="off">
           <span class="ri-unit">${baseUnit}</span>
         </div>
         <button class="ri-del" data-del="${i}">✕</button>
@@ -7057,8 +7055,12 @@ function renderRecipeItems() {
   wrap.querySelectorAll('input').forEach(el => {
     el.addEventListener('input', e => {
       const i = Number(e.target.dataset.i);
-      const raw = parseNum(e.target.value);
-      e.target.value = raw ? raw.toLocaleString('ko-KR') : '';
+      // 소수점 입력 허용 (예: 0.5개, 12.5g). 입력 중에는 쉼표를 넣지 않는다.
+      let txt = String(e.target.value).replace(/,/g, '.').replace(/[^0-9.]/g, '');
+      const dot = txt.indexOf('.');
+      if (dot !== -1) txt = txt.slice(0, dot + 1) + txt.slice(dot + 1).replace(/\./g, '').slice(0, 2);
+      if (txt !== e.target.value) e.target.value = txt;
+      const raw = parseFloat(txt) || 0;
       draftRecipeItems[i].qty = raw;
       // Update line cost display via render but keep focus on input
       recalc();
@@ -8354,7 +8356,7 @@ function recalcIngredient() {
 
 function getIngredientUsedInMenus(ingId) {
   if (!ingId) return [];
-  return (state.menus || []).filter(m => (m.recipe || []).some(r => r.ingredientId === ingId));
+  return (state.menus || []).filter(m => (m.recipeItems || m.recipe || []).some(r => r.ingredientId === ingId));
 }
 
 function renderIngUsedMenus() {
@@ -8404,7 +8406,7 @@ function deleteIngredient() {
   }
 
   // 사용중인 메뉴가 있으면 경고
-  const usedIn = (state.menus || []).filter(m => (m.recipe || []).some(r => r.ingredientId === editingIng));
+  const usedIn = (state.menus || []).filter(m => (m.recipeItems || m.recipe || []).some(r => r.ingredientId === editingIng));
   const msg = usedIn.length
     ? `"${ing.name}"을(를) 삭제할까요?\n\n이 식자재를 사용 중인 메뉴 ${usedIn.length}개에서도 함께 빠져요.`
     : `"${ing.name}"을(를) 삭제할까요?`;
@@ -8416,6 +8418,7 @@ function deleteIngredient() {
   });
   // 메뉴 레시피에서도 제거
   (state.menus || []).forEach(m => {
+    if (m.recipeItems) m.recipeItems = m.recipeItems.filter(r => r.ingredientId !== editingIng);
     if (m.recipe) m.recipe = m.recipe.filter(r => r.ingredientId !== editingIng);
   });
   editingIng = null;
@@ -9537,7 +9540,7 @@ function openPremiumSheet() {
     } else if (alreadyPaid) {
       heroSub.innerHTML = `다음 결제일 <strong>${formatKoDate(sub.expiresAt)}</strong> · ${sub.daysRemaining}일 남음<br>매월 자동으로 갱신됩니다.`;
     } else {
-      heroSub.innerHTML = '무료 플랜은 식자재 50개 · 메뉴 10개까지만 등록할 수 있어요.<br>프리미엄으로 업그레이드하면 제한 없이 쭉 쓸 수 있어요.';
+      heroSub.innerHTML = `무료 플랜은 식자재 ${FREE_ING_LIMIT}개 · 메뉴 ${FREE_MENU_LIMIT}개까지만 등록할 수 있어요.<br>프리미엄으로 업그레이드하면 제한 없이 쭉 쓸 수 있어요.`;
     }
   }
   if (billingRow) {
