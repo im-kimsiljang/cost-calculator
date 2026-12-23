@@ -2,7 +2,7 @@
 //
 // 동작:
 //  1. 만료 D-1 ~ 만료 후 7일 이내의 premium 구독을 모두 조회
-//  2. 각 구독에 대해 billingKey 로 4,900원 청구
+//  2. 각 구독에 대해 billingKey 로 3,900원 청구
 //  3. 성공: subscription.expiresAt 을 마지막 expiresAt + 30일로 연장
 //  4. 실패: subscription.failCount 증가, expiresAt 그대로 (자연 만료)
 //  5. failCount >= 7 도달 시 plan='free' 로 강제 만료 (재시도 중단)
@@ -11,7 +11,7 @@ const { getFirestore } = require('../../lib/firebase-admin');
 const { chargeBilling } = require('../../lib/toss');
 const { recordBillingError, saveChargeWithRetry } = require('../../lib/billing-save');
 
-const PREMIUM_AMOUNT = 4900;
+const PREMIUM_AMOUNT = 3900;
 const PREMIUM_DAYS = 30;
 const MAX_RETRY_DAYS = 7;
 const CHARGE_WINDOW_BEFORE_MS = 24 * 60 * 60 * 1000; // 만료 24시간 전부터 시도

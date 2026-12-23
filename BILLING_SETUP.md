@@ -78,7 +78,7 @@ FIREBASE_SERVICE_ACCOUNT={...JSON 한 줄...}
   "expiresAt": "2026-06-11T01:23:50.000Z",
   "lastOrderId": "sub_1715476430000_a1b2c3",
   "lastPaymentKey": "...",
-  "amount": 4900,
+  "amount": 3900,
   "paidAt": "2026-05-12T01:23:50.000Z"
 }
 ```
@@ -91,7 +91,7 @@ FIREBASE_SERVICE_ACCOUNT={...JSON 한 줄...}
   "uid": "abc123",
   "orderId": "sub_...",
   "paymentKey": "...",
-  "amount": 4900,
+  "amount": 3900,
   "type": "subscription-initial" | "subscription-renewal",
   "status": "DONE",
   "method": "카드",
@@ -107,7 +107,7 @@ FIREBASE_SERVICE_ACCOUNT={...JSON 한 줄...}
 ### `POST /api/billing/issue`
 - **Auth**: `Authorization: Bearer <firebase-id-token>`
 - **Body**: `{ authKey, customerKey }`
-- **동작**: authKey를 billingKey로 교환 → Firestore에 저장 → 즉시 첫달 4,900원 결제 → 구독 활성화
+- **동작**: authKey를 billingKey로 교환 → Firestore에 저장 → 즉시 첫달 3,900원 결제 → 구독 활성화
 - **Response (성공)**: `{ success: true, subscription: {...} }`
 
 ### `POST /api/billing/donation-confirm`
@@ -119,7 +119,7 @@ FIREBASE_SERVICE_ACCOUNT={...JSON 한 줄...}
 ### `POST /api/billing/charge`
 - **Auth**: `Authorization: Bearer <firebase-id-token>`
 - **Body**: `{}` (Firestore에 저장된 본인 billingKey 사용)
-- **동작**: 저장된 billingKey로 4,900원 결제 → 30일 연장
+- **동작**: 저장된 billingKey로 3,900원 결제 → 30일 연장
 - **Response (성공)**: `{ success: true, subscription: {...} }`
 - **용도**: 사용자가 수동으로 갱신 결제 / 추후 cron 자동 호출용
 
@@ -134,7 +134,7 @@ FIREBASE_SERVICE_ACCOUNT={...JSON 한 줄...}
 - [ ] 클라이언트 키 교체 — `cost-calculator/index.html` 의 `TOSS_BILLING_CLIENT_KEY`, `TOSS_PAYMENT_CLIENT_KEY`
 - [ ] Vercel Production env 에 `TOSS_BILLING_SECRET_KEY`, `TOSS_PAYMENT_SECRET_KEY` 등록 후 재배포
 - [ ] 테스트 빌링키로 등록된 구독(`billings/*`, `users/*.data.subscription`) 정리 — 라이브 cron 에서 청구 실패함
-- [ ] 본인 카드로 후원 5,000원 + 정기결제 4,900원 실결제 → 상점관리자에서 확인 후 취소
+- [ ] 본인 카드로 후원 5,000원 + 정기결제 3,900원 실결제 → 상점관리자에서 확인 후 취소
 - [ ] 환불 정책 / 약관 / 개인정보처리방침 노출 확인 (앱 설정·하단에 있음)
 - [ ] 웹훅 등록 — 개발자센터 → 웹훅 → `https://www.kimsiljang.com/api/billing/webhook`, 이벤트 `PAYMENT_STATUS_CHANGED`
   (상점관리자에서 결제 취소·환불 시 구독 즉시 종료. 구독 상태는 서버만 쓰고 앱은 읽기만 함)

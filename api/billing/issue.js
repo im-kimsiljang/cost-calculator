@@ -2,7 +2,7 @@ const { verifyIdToken, getFirestore } = require('../../lib/firebase-admin');
 const { issueBillingKey, chargeBilling } = require('../../lib/toss');
 const { saveChargeWithRetry, recordBillingError } = require('../../lib/billing-save');
 
-const PREMIUM_AMOUNT = 4900;
+const PREMIUM_AMOUNT = 3900;
 const PREMIUM_DAYS = 30;
 
 module.exports = async function handler(req, res) {
