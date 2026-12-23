@@ -48,6 +48,15 @@ service cloud.firestore {
       allow update: if signedIn() && request.auth.uid == uid
         && subOf(request.resource.data) == subOf(resource.data);
       allow read, write: if isAdmin();
+
+      // 영수증 사진: 영수증 1장 = 문서 1개 (사진 한 장, 1MiB 미만)
+      match /receipts/{rid} {
+        allow read, delete: if signedIn() && request.auth.uid == uid;
+        allow create, update: if signedIn() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['photo', 'createdAt', 'vendor', 'date'])
+          && request.resource.data.photo is string;
+        allow read, write: if isAdmin();
+      }
     }
 
     // ── 탈퇴 기록: 본인이 탈퇴할 때 1회 작성 ──

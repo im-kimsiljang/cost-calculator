@@ -5068,7 +5068,7 @@ function saveState() {
     localStorage.setItem(STORE_KEY, JSON.stringify(state));
   } catch (e) {
     console.warn('localStorage save failed (quota exceeded?):', e);
-    showToast('⚠️ 저장 용량 초과 — 오래된 사진 일부를 정리해주세요');
+    showToast('이 휴대폰 저장 공간이 부족해서 저장하지 못했어요. 로그인돼 있으면 서버에는 저장돼요.');
   }
   saveToFirestoreDebounced();
 }
@@ -5088,12 +5088,160 @@ async function saveToFirestore() {
     // 구독(subscription)은 서버(결제·취소·웹훅 API)가 관리한다.
     // 클라이언트가 로컬 사본으로 덮어쓰면 환불로 종료된 구독이 되살아나므로 저장에서 제외.
     // (merge: true 라 Firestore 의 data.subscription 은 그대로 유지됨)
-    const { subscription: _sub, ...data } = JSON.parse(JSON.stringify(state));
+    // 영수증 사진(receiptPhoto)은 users 문서에 넣지 않는다. 사진은 receipts 하위 문서에 따로 저장.
+    const { subscription: _sub, ...data } = JSON.parse(JSON.stringify(state, (k, v) => k === 'receiptPhoto' ? undefined : v));
     await window.fbSetDoc(ref, {
       data,
       updatedAt: new Date().toISOString(),
     }, { merge: true });
-  } catch (e) { console.warn('Firestore save error:', e); }
+    _cloudSaveFailNotified = 0;
+  } catch (e) {
+    console.warn('Firestore save error:', e);
+    notifyCloudSaveFailed();
+  }
+}
+let _cloudSaveFailNotified = 0;
+function notifyCloudSaveFailed() {
+  // 같은 안내를 5분에 한 번만
+  if (Date.now() - _cloudSaveFailNotified < 5 * 60000) return;
+  _cloudSaveFailNotified = Date.now();
+  showToast(navigator.onLine === false
+    ? '인터넷이 끊겨서 서버에 저장하지 못했어요. 이 휴대폰에는 저장돼 있어요.'
+    : '서버 저장에 실패했어요. 이 휴대폰에는 저장돼 있고, 다음에 다시 시도할게요.');
+}
+
+// ── 영수증 사진 저장소 ──
+// 사진은 영수증마다 한 번만 저장한다.
+//  - 이 기기: IndexedDB (localStorage 5MB 한도와 무관)
+//  - 서버: users/{uid}/receipts/{receiptId} 문서 하나에 사진 하나
+// 구매 품목(purchaseItems)에는 receiptId 만 남긴다.
+const RECEIPT_IDB = 'kimsiljang-receipts';
+function rpOpen() {
+  return new Promise((resolve, reject) => {
+    const r = indexedDB.open(RECEIPT_IDB, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('photos');
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+}
+async function rpTx(mode, fn) {
+  const db = await rpOpen();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('photos', mode);
+    const req = fn(tx.objectStore('photos'));
+    tx.oncomplete = () => resolve(req ? req.result : undefined);
+    tx.onerror = () => reject(tx.error);
+  });
+}
+const rpGet = id => rpTx('readonly', st => st.get(id));
+const rpPut = (id, v) => rpTx('readwrite', st => st.put(v, id));
+const rpDel = id => rpTx('readwrite', st => st.delete(id));
+const rpKeys = () => rpTx('readonly', st => st.getAllKeys());
+function newReceiptId() { return 'rc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7); }
+
+// 서버 문서 한도(1MiB) 안에 넉넉히 들어가도록 줄인다
+function shrinkDataUrl(dataUrl, maxSide = 1280, quality = 0.72) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      let q = quality, out = c.toDataURL('image/jpeg', q);
+      while (out.length > 700000 && q > 0.4) { q -= 0.1; out = c.toDataURL('image/jpeg', q); }
+      resolve(out);
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+function receiptDocRef(id) {
+  const uid = state.user && state.user.uid;
+  if (!uid || !window.firebaseReady || !window.fbDb || !window.fbDoc) return null;
+  return window.fbDoc(window.fbDb, 'users', uid, 'receipts', id);
+}
+async function uploadReceiptPhoto(id) {
+  const ref = receiptDocRef(id);
+  if (!ref || DEMO_MODE) return false;
+  const rec = await rpGet(id).catch(() => null);
+  if (!rec || !rec.photo) return false;
+  if (rec.synced) return true;
+  try {
+    await window.fbSetDoc(ref, { photo: rec.photo, createdAt: rec.createdAt || Date.now(), vendor: rec.vendor || '', date: rec.date || '' });
+    await rpPut(id, { ...rec, synced: true });
+    return true;
+  } catch (e) {
+    console.warn('receipt photo upload error:', e);
+    return false;
+  }
+}
+async function saveReceiptPhoto(id, dataUrl, meta) {
+  if (!id || !dataUrl) return;
+  try {
+    const photo = await shrinkDataUrl(dataUrl);
+    await rpPut(id, { photo, createdAt: Date.now(), vendor: (meta && meta.vendor) || '', date: (meta && meta.date) || '', synced: false });
+    const ok = await uploadReceiptPhoto(id);
+    if (!ok && state.user) notifyCloudSaveFailed();
+  } catch (e) {
+    console.warn('receipt photo save error:', e);
+  }
+}
+async function getReceiptPhoto(id) {
+  if (!id) return null;
+  const rec = await rpGet(id).catch(() => null);
+  if (rec && rec.photo) return rec.photo;
+  const ref = receiptDocRef(id);
+  if (!ref) return null;
+  try {
+    const snap = await window.fbGetDoc(ref);
+    if (snap.exists() && snap.data().photo) {
+      const photo = snap.data().photo;
+      rpPut(id, { photo, createdAt: snap.data().createdAt || Date.now(), synced: true }).catch(() => {});
+      return photo;
+    }
+  } catch (e) { console.warn('receipt photo load error:', e); }
+  return null;
+}
+async function deleteReceiptPhoto(id) {
+  if (!id) return;
+  await rpDel(id).catch(() => {});
+  const ref = receiptDocRef(id);
+  if (ref && window.fbDeleteDoc) { try { await window.fbDeleteDoc(ref); } catch (e) { console.warn('receipt photo delete error:', e); } }
+}
+// 서버에 못 올린 사진을 다시 올린다 (로그인·앱 시작 때)
+async function syncPendingReceiptPhotos() {
+  if (!state.user || DEMO_MODE) return;
+  try {
+    const ids = new Set((state.purchaseItems || []).map(pi => pi.receiptId).filter(Boolean));
+    for (const id of await rpKeys()) if (ids.has(id)) await uploadReceiptPhoto(id);
+  } catch (e) { console.warn('receipt photo sync error:', e); }
+}
+// 예전 방식(품목마다 사진 사본) → 영수증별 1장으로 옮긴다
+let _migratingReceiptPhotos = false;
+async function migrateReceiptPhotos() {
+  if (_migratingReceiptPhotos) return;
+  const withPhoto = (state.purchaseItems || []).filter(pi => pi.receiptPhoto);
+  if (!withPhoto.length) return;
+  _migratingReceiptPhotos = true;
+  try {
+    const byPhoto = new Map(); // 같은 사진 = 같은 영수증
+    withPhoto.forEach(pi => {
+      if (!byPhoto.has(pi.receiptPhoto)) byPhoto.set(pi.receiptPhoto, []);
+      byPhoto.get(pi.receiptPhoto).push(pi);
+    });
+    for (const [photo, items] of byPhoto) {
+      const id = items.find(pi => pi.receiptId)?.receiptId || newReceiptId();
+      await rpPut(id, { photo: await shrinkDataUrl(photo), createdAt: items[0].receiptPhotoAt || Date.now(), vendor: items[0].vendor || '', date: items[0].purchaseDate || '', synced: false });
+      items.forEach(pi => { pi.receiptId = id; delete pi.receiptPhoto; });
+    }
+    saveState();
+    syncPendingReceiptPhotos();
+  } catch (e) {
+    console.warn('receipt photo migration error:', e); // 실패하면 사진을 그대로 두고 다음에 다시
+  } finally {
+    _migratingReceiptPhotos = false;
+  }
 }
 async function loadFromFirestore(uid) {
   if (!uid || !window.firebaseReady) return;
@@ -5115,6 +5263,8 @@ async function loadFromFirestore(uid) {
   } catch (e) { console.warn('Firestore load error:', e); }
   // 네이버 이미지 일괄 정리 (1회)
   migrateOnce_clearNaverImages();
+  // 영수증 사진: 예전 방식 데이터 옮기기 + 못 올린 사진 다시 올리기
+  migrateReceiptPhotos().then(syncPendingReceiptPhotos);
 }
 
 // ── 네이버 이미지 일괄 정리 마이그레이션 (1회만 실행) ──
@@ -5577,8 +5727,14 @@ async function deleteAccount() {
     }
   }
 
-  // 2. Firestore 사용자 문서 삭제
+  // 2. Firestore 사용자 문서 삭제 (영수증 사진 문서 먼저)
   if (!DEMO_MODE && window.firebaseReady && uid && window.fbDb && window.fbDeleteDoc && window.fbDoc) {
+    const rids = new Set((state.purchaseItems || []).map(pi => pi.receiptId).filter(Boolean));
+    try { (await rpKeys()).forEach(k => rids.add(k)); } catch (e) {}
+    for (const rid of rids) {
+      try { await window.fbDeleteDoc(window.fbDoc(window.fbDb, 'users', uid, 'receipts', rid)); } catch (e) {}
+      rpDel(rid).catch(() => {});
+    }
     try {
       await window.fbDeleteDoc(window.fbDoc(window.fbDb, 'users', uid));
     } catch (e) {
@@ -7943,6 +8099,7 @@ function saveOcrItems() {
   // 일괄 등록 (각 품목을 state.purchaseItems에 push)
   if (!Array.isArray(state.purchaseItems)) state.purchaseItems = [];
   const now = Date.now();
+  const receiptId = ocrDraft.receiptPhoto ? newReceiptId() : null; // 영수증 1장 = 사진 1장
   const newPurchaseItems = [];
   let added = 0;
   picked.forEach((it, idx) => {
@@ -7961,7 +8118,7 @@ function saveOcrItems() {
       vendor,
       vendorType: ocrDraft.vendorType || guessVendorType(vendor), // 사용자 확정 유형 우선
       purchaseDate: ocrDraft.date || null,
-      receiptPhoto: ocrDraft.receiptPhoto || null, // 영수증 사진 (프리미엄만 조회 가능)
+      receiptId, // 영수증 사진은 receiptId 로 따로 저장 (프리미엄만 조회 가능)
       receiptPhotoAt: now, // 저장 시각 (무료 사용자 30일 후 삭제 기준)
       shortName: null,
       ingredientId: null,
@@ -7975,6 +8132,7 @@ function saveOcrItems() {
   });
 
   saveState();
+  if (receiptId) saveReceiptPhoto(receiptId, ocrDraft.receiptPhoto, { vendor, date: ocrDraft.date || '' });
   // 시트 닫기 전에 receiptPhoto/vendorType 따로 보관 (classifyPurchaseItems에서 사용)
   window._lastReceiptPhoto   = ocrDraft.receiptPhoto || null;
   window._lastReceiptVendorType = ocrDraft.vendorType || null;
@@ -8146,7 +8304,7 @@ function openIngredientEditor(id, fromPurchase = false) {
   } else {
     createdRow.hidden = true;
   }
-  if (receiptBtn) receiptBtn.hidden = !(linkedPI && linkedPI.receiptPhoto);
+  if (receiptBtn) receiptBtn.hidden = !(linkedPI && (linkedPI.receiptId || linkedPI.receiptPhoto));
 
   // ── 하단: 등록일 ──
   const bottomRow = document.getElementById('ing-bottom-dates-row');
@@ -9550,9 +9708,9 @@ async function donateCoffee() {
 // ── 영수증 뷰어 ──
 let _currentReceiptLinkedPI = null; // openIngredientEditor에서 세팅
 
-function openReceiptViewer() {
+async function openReceiptViewer() {
   const pi = _currentReceiptLinkedPI;
-  if (!pi || !pi.receiptPhoto) {
+  if (!pi || !(pi.receiptId || pi.receiptPhoto)) {
     showToast('저장된 영수증 사진이 없어요');
     return;
   }
@@ -9564,7 +9722,12 @@ function openReceiptViewer() {
   const lb = document.getElementById('receipt-lightbox');
   const img = document.getElementById('receipt-lightbox-img');
   if (!lb || !img) return;
-  img.src = pi.receiptPhoto; // resizeImageToBase64 반환값이 이미 완전한 dataURL
+  const photo = pi.receiptPhoto || await getReceiptPhoto(pi.receiptId);
+  if (!photo) {
+    showToast(navigator.onLine === false ? '인터넷에 연결하면 영수증 사진을 볼 수 있어요' : '영수증 사진을 찾지 못했어요');
+    return;
+  }
+  img.src = photo; // 완전한 dataURL
   lb.style.display = 'flex';
   document.body.style.overflow = 'hidden';
 }
@@ -9580,12 +9743,13 @@ function cleanupFreeUserReceiptPhotos() {
   if (isPremium()) return; // 프리미엄은 그대로 유지
   const cutoff = Date.now() - 30 * 86400000;
   let changed = false;
+  const expiredIds = new Set();
   (state.purchaseItems || []).forEach(pi => {
-    if (pi.receiptPhoto && pi.receiptPhotoAt && pi.receiptPhotoAt < cutoff) {
-      pi.receiptPhoto = null;
-      changed = true;
-    }
+    if (!pi.receiptPhotoAt || pi.receiptPhotoAt >= cutoff) return;
+    if (pi.receiptPhoto) { pi.receiptPhoto = null; changed = true; }
+    if (pi.receiptId) { expiredIds.add(pi.receiptId); pi.receiptId = null; changed = true; }
   });
+  expiredIds.forEach(id => deleteReceiptPhoto(id));
   if (changed) saveState();
 }
 
@@ -10269,6 +10433,7 @@ if (!state.onboarded) {
   document.getElementById('onboard').classList.remove('hidden');
 } else {
   document.getElementById('onboard').classList.add('hidden');
+  migrateReceiptPhotos(); // 예전 방식(품목마다 사진 사본) → 영수증별 1장
   cleanupFreeUserReceiptPhotos(); // 무료 사용자: 30일 이상 된 영수증 사진 삭제
   renderAll();
   navTo('ingredients'); // 홈 대신 식자재 관리를 기본 화면으로
