@@ -22,6 +22,11 @@
       "source": "/cost-calculator/list.html",
       "destination": "/cost-calculator/overview.html",
       "permanent": true
+    },
+    {
+      "source": "/cost-calculator/landing.html",
+      "destination": "https://www.kimsiljang.com/cal/intro",
+      "permanent": true
     }
   ],
   "rewrites": [
@@ -36,6 +41,10 @@
     {
       "source": "/naverfaa4d1d1b28cd9a7e737d757a509b0f7.html",
       "destination": "/SEO/naverfaa4d1d1b28cd9a7e737d757a509b0f7.html"
+    },
+    {
+      "source": "/cost-calculator/intro",
+      "destination": "/cost-calculator/intro.html"
     }
   ],
   "crons": [
