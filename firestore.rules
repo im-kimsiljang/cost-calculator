@@ -48,6 +48,61 @@ service cloud.firestore {
       allow update: if signedIn() && request.auth.uid == uid
         && subOf(request.resource.data) == subOf(resource.data);
       allow read, write: if isAdmin();
+
+      // 영수증 사진: 영수증 1장 = 문서 1개 (사진 한 장, 1MiB 미만)
+      match /receipts/{rid} {
+        allow read, delete: if signedIn() && request.auth.uid == uid;
+        allow create, update: if signedIn() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['photo', 'createdAt', 'vendor', 'date'])
+          && request.resource.data.photo is string;
+        allow read, write: if isAdmin();
+      }
+    }
+
+    // ── 커뮤니티 게시판: 누구나 읽기, 로그인한 사장님이 쓰기 ──
+    // answer(김실장 답변)·hidden(숨김)은 관리자만 바꾼다.
+    match /posts/{pid} {
+      function d() { return request.resource.data; }
+      function changed() { return d().diff(resource.data).affectedKeys(); }
+      allow read: if true;
+      allow create: if signedIn() && d().uid == request.auth.uid
+        && d().keys().hasOnly(['uid', 'author', 'cat', 'title', 'body', 'createdAt', 'likes', 'commentCount'])
+        && d().cat in ['question', 'tip', 'request']
+        && d().title is string && d().title.size() > 0 && d().title.size() <= 60
+        && d().body is string && d().body.size() > 0 && d().body.size() <= 2000
+        && d().author is string && d().author.size() <= 16
+        && d().createdAt is number
+        && d().likes == [] && d().commentCount == 0;
+      allow update: if signedIn() && (
+        // 도움돼요: 내 uid 하나만 넣거나 빼기
+        (changed().hasOnly(['likes']) && (
+          (!(request.auth.uid in resource.data.likes) && d().likes == resource.data.likes.concat([request.auth.uid]))
+          || ((request.auth.uid in resource.data.likes) && d().likes == resource.data.likes.removeAll([request.auth.uid]))
+        ))
+        // 댓글 수: 1씩만
+        || (changed().hasOnly(['commentCount']) && (
+          d().commentCount == resource.data.commentCount + 1 || d().commentCount == resource.data.commentCount - 1
+        ))
+      );
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+      allow read, write: if isAdmin();
+
+      match /comments/{cid} {
+        allow read: if true;
+        allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['uid', 'author', 'body', 'createdAt'])
+          && request.resource.data.body is string && request.resource.data.body.size() > 0
+          && request.resource.data.body.size() <= 500
+          && request.resource.data.author is string && request.resource.data.author.size() <= 16;
+        allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+        allow read, write: if isAdmin();
+      }
+    }
+
+    // ── 커뮤니티 신고: 로그인한 사장님이 작성, 관리자만 읽기 ──
+    match /reports/{rid} {
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow read, write: if isAdmin();
     }
 
     // ── 탈퇴 기록: 본인이 탈퇴할 때 1회 작성 ──
