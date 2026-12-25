@@ -4481,13 +4481,6 @@
     <div class="cm-title">커뮤니티</div>
   </div>
   <div id="cm-notice-wrap"></div>
-  <div class="cm-prompt" id="cm-prompt" onclick="openCommunityWrite('request')">
-    <span class="cm-prompt-icon">💬</span>
-    <div class="cm-prompt-text">
-      <div class="cm-prompt-title">불편한 점이나 바라는 기능을 남겨 주세요</div>
-      <div class="cm-prompt-sub">하나하나 살펴보고 답변드릴게요</div>
-    </div>
-  </div>
   <div id="cm-list"><div class="cm-empty">불러오는 중...</div></div>
   <div style="height:80px;"></div>
 </main>
@@ -11007,11 +11000,9 @@ function setCommunityTab(tab) {
 function hideCommunityPrompt() {
   state.hideCommunityPrompt = true;
   saveState();
-  document.getElementById('cm-prompt').hidden = true;
 }
 
 function renderCommunity() {
-  document.getElementById('cm-prompt').hidden = false; // 닫기 버튼 없이 항상 보인다
   loadCommunityNotice();
   loadCommunityPosts();
 }
