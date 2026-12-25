@@ -43,7 +43,7 @@
 <meta name="twitter:description" content="식당 사장님을 위한 무료 원가 계산기. 김실장이 메뉴 원가 계산 도와드려요.">
 <meta name="twitter:image" content="https://kimsiljang.com/icons/og-image.png?v=4">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"식당 원가 계산기","url":"https://kimsiljang.com/cost-calculator/","description":"김실장 - 식당 사장님을 위한 메뉴 원가율 계산기. 영수증 스캔 식자재 등록, 원가 절감 어드바이스.","applicationCategory":"BusinessApplication","operatingSystem":"Web","offers":[{"@type":"Offer","name":"무료 플랜","price":"0","priceCurrency":"KRW","description":"식자재 50개, 메뉴 15개까지 무료"},{"@type":"Offer","name":"프리미엄","price":"3900","priceCurrency":"KRW","description":"식자재·메뉴 무제한, 월 구독"}],"author":{"@type":"Organization","name":"김실장","url":"https://kimsiljang.com"}}
+{"@context":"https://schema.org","@type":"WebApplication","name":"식당 원가 계산기","url":"https://kimsiljang.com/cost-calculator/","description":"김실장 - 식당 사장님을 위한 메뉴 원가율 계산기. 영수증 스캔 식자재 등록, 원가 절감 어드바이스.","applicationCategory":"BusinessApplication","operatingSystem":"Web","offers":{"@type":"Offer","name":"무료","price":"0","priceCurrency":"KRW","description":"모든 기능 무료 (영수증 인식 월 30장)"},"author":{"@type":"Organization","name":"김실장","url":"https://kimsiljang.com"}}
 </script>
 <!-- Google Identity Services 제거됨 — Firebase Auth 사용 -->
 <script type="module">
@@ -4432,92 +4432,67 @@
       <p class="legal-updated">개시일: 2026년 12월 24일</p>
 
       <h3>제1조 (목적)</h3>
-      <p>본 약관은 우공이산(이하 "회사")이 제공하는 <strong>식당 원가 계산기</strong> 서비스(이하 "서비스")의 이용과 관련하여 회사와 이용자 간의 권리, 의무 및 책임사항, 유료 서비스의 결제·해지·환불 조건 등을 규정함을 목적으로 합니다.</p>
+      <p>본 약관은 우공이산(이하 "회사")이 제공하는 <strong>식당 원가 계산기</strong> 서비스(이하 "서비스")의 이용과 관련하여 회사와 이용자 간의 권리, 의무 및 책임사항 등을 규정함을 목적으로 합니다.</p>
 
       <h3>제2조 (정의)</h3>
       <p>① "서비스"란 회사가 웹(www.kimsiljang.com/cal) 및 Android 앱을 통해 제공하는 식당 메뉴 원가 계산 서비스를 말합니다.<br>
       ② "이용자"란 본 약관에 따라 서비스를 이용하는 자를 말합니다.<br>
-      ③ "회원"이란 구글 계정으로 서비스에 로그인한 이용자를 말합니다.<br>
-      ④ "프리미엄"이란 회원이 월 단위 요금을 내고 이용하는 유료 구독 서비스를 말합니다.<br>
-      ⑤ "정기결제"란 회원이 등록한 결제수단으로 이용 기간마다 요금이 자동으로 결제되는 방식을 말합니다.</p>
+      ③ "회원"이란 구글 계정으로 서비스에 로그인한 이용자를 말합니다.</p>
 
       <h3>제3조 (약관의 효력 및 변경)</h3>
       <p>① 본 약관은 서비스 화면에 게시함으로써 효력이 발생합니다.<br>
-      ② 회사는 관련 법령을 위배하지 않는 범위에서 본 약관을 개정할 수 있으며, 개정 시 적용일자와 개정 사유를 명시하여 적용일 7일 전부터 서비스 내에 공지합니다. 다만 이용자에게 불리한 변경은 적용일 30일 전부터 공지하고, 프리미엄 회원에게는 이메일 등으로 개별 안내합니다.<br>
-      ③ 이용자는 변경된 약관에 동의하지 않을 경우 서비스 이용을 중단하고 프리미엄을 해지할 수 있습니다.</p>
+      ② 회사는 관련 법령을 위배하지 않는 범위에서 본 약관을 개정할 수 있으며, 개정 시 적용일자와 개정 사유를 명시하여 적용일 7일 전부터 서비스 내에 공지합니다. 다만 이용자에게 불리한 변경은 적용일 30일 전부터 공지합니다.<br>
+      ③ 이용자는 변경된 약관에 동의하지 않을 경우 서비스 이용을 중단하고 탈퇴할 수 있습니다.</p>
 
-      <h3>제4조 (서비스의 내용)</h3>
+      <h3>제4조 (서비스의 내용 및 이용 요금)</h3>
       <p>① 회사는 다음 서비스를 제공합니다.
         <br>&nbsp;&nbsp;1. 메뉴별 식자재 원가 계산 및 원가율 분석
         <br>&nbsp;&nbsp;2. 식자재 관리 (로스율을 반영한 실효 원가 포함)
         <br>&nbsp;&nbsp;3. 영수증 스캔(OCR)을 통한 식자재 단가 자동 등록
         <br>&nbsp;&nbsp;4. 가게 정보 관리 및 기기 간 데이터 동기화(회원)
+        <br>&nbsp;&nbsp;5. 사장님 커뮤니티
         <br>
-      ② 서비스는 무료 플랜과 프리미엄으로 구분됩니다. 무료 플랜은 식자재 50개, 메뉴 15개까지 등록할 수 있습니다.<br>
-      ③ 회사는 서비스 향상을 위해 기능을 추가·변경할 수 있으며, 프리미엄 회원에게 불리한 주요 변경은 제3조 ②항에 따라 사전에 공지합니다.</p>
+      ② 서비스는 <strong>무료</strong>로 제공됩니다. 다만 영수증 스캔(OCR)은 이용자 1인당 <strong>한 달에 30장</strong>까지 이용할 수 있으며, 매월 1일에 다시 이용할 수 있습니다. 한도와 관계없이 식자재 단가는 직접 입력할 수 있습니다.<br>
+      ③ 회사는 서비스 향상을 위해 기능을 추가·변경할 수 있으며, 이용자에게 불리한 주요 변경은 제3조 ②항에 따라 사전에 공지합니다.<br>
+      ④ 회사가 앞으로 유료 서비스를 도입하는 경우 요금과 결제·해지·환불 조건을 약관에 정하여 적용일 30일 전까지 공지합니다. 이용자가 직접 신청하지 않으면 요금이 청구되지 않습니다.</p>
 
-      <h3>제5조 (프리미엄 요금 및 정기결제)</h3>
-      <p>① 프리미엄 요금은 <strong>월 3,900원(부가가치세 포함)</strong>이며, 1회 결제로 결제일로부터 30일간 이용할 수 있습니다.<br>
-      ② 회원이 결제수단(카드)을 등록하고 결제에 동의하면 첫 요금이 즉시 결제되고, 이후 <strong>30일마다 같은 금액이 자동으로 결제</strong>됩니다. 다음 결제 예정일은 설정 화면의 구독 정보에서 확인할 수 있습니다.<br>
-      ③ 결제는 전자지급결제대행사인 토스페이먼츠㈜를 통해 처리되며, 회사는 카드번호 등 결제수단 정보를 직접 보관하지 않습니다.<br>
-      ④ 정기결제가 실패한 경우(한도 초과, 카드 만료 등) 회사는 이후 최대 7일 동안 하루 1회 다시 결제를 시도합니다. 그 기간 안에 결제되지 않으면 프리미엄은 종료되고 무료 플랜으로 전환됩니다.<br>
-      ⑤ 요금을 변경하는 경우 회사는 적용일 30일 전까지 공지 및 개별 안내하며, 회원이 동의하지 않으면 다음 결제 전에 해지할 수 있습니다.<br>
-      ⑥ 프리미엄 결제는 웹에서만 할 수 있습니다. Android 앱에서는 결제 기능을 제공하지 않으며, 웹에서 결제한 프리미엄은 같은 계정으로 앱에서도 이용할 수 있습니다.</p>
-
-      <h3>제6조 (프리미엄 혜택)</h3>
-      <p>프리미엄 회원은 식자재·메뉴를 개수 제한 없이 등록할 수 있고, 영수증 사진을 구독 기간 동안 보관·조회할 수 있으며, 이후 추가되는 프리미엄 전용 기능을 이용할 수 있습니다.</p>
-
-      <h3>제7조 (해지)</h3>
-      <p>① 회원은 언제든지 <strong>설정 → 구독 정보 → 정기결제 취소하기</strong>에서 정기결제를 해지할 수 있습니다.<br>
-      ② 해지하면 다음 결제부터 자동결제가 중단되며, 이미 결제한 이용 기간이 끝날 때까지 프리미엄을 계속 이용할 수 있습니다. 이용 기간이 끝나면 무료 플랜으로 전환됩니다.<br>
-      ③ 해지만으로는 이미 결제된 요금이 환불되지 않습니다. 환불을 원하면 제8조에 따라 요청해 주세요.<br>
-      ④ 무료 플랜으로 전환되어도 등록된 데이터는 삭제되지 않습니다. 다만 무료 플랜 한도를 넘는 항목은 새로 추가할 수 없습니다.</p>
-
-      <h3>제8조 (청약철회 및 환불)</h3>
-      <p>① <strong>청약철회:</strong> 회원은 결제일로부터 7일 이내에 프리미엄 혜택(무료 플랜 한도를 넘는 등록, 영수증 사진 조회 등)을 이용하지 않았다면 결제 금액 전액을 환불받을 수 있습니다.<br>
-      ② <strong>일할 환불:</strong> ①항에 해당하지 않는 경우에도 회원은 이용 기간 중 언제든지 환불을 요청할 수 있으며, 남은 일수만큼 일할 계산하여 환불합니다.<br>
-      &nbsp;&nbsp;· 환불 금액 = 3,900원 ÷ 30일 × 남은 일수 (원 단위 미만 절사)<br>
-      &nbsp;&nbsp;· 예시: 결제 후 10일째 요청 시 → 3,900 ÷ 30 × 20 = 2,600원 환불<br>
-      ③ 환불 요청은 이메일(<a href="mailto:cony@yumyum.im" style="color:var(--primary);">cony@yumyum.im</a>) 또는 서비스 내 "문의 및 의견 남기기"로 접수하며, 회사는 접수일로부터 영업일 기준 3일 이내에 결제를 취소(환불)합니다. 카드사 사정에 따라 실제 환불 반영까지 3~7영업일이 걸릴 수 있습니다.<br>
-      ④ 환불(결제 취소)이 처리되면 프리미엄은 즉시 종료되고, 이후 자동결제도 중단되며 무료 플랜으로 전환됩니다.<br>
-      ⑤ 회사의 귀책사유로 서비스를 정상적으로 이용하지 못한 경우, 회사는 이용하지 못한 기간만큼 이용 기간을 연장하거나 해당 금액을 환불합니다.</p>
-
-      <h3>제9조 (회원 계정)</h3>
+      <h3>제5조 (회원 계정)</h3>
       <p>① 회원 가입과 로그인은 구글 계정(Google OAuth 2.0)으로 진행합니다.<br>
       ② 회원은 본인의 계정을 안전하게 관리할 책임이 있으며, 계정 관리 소홀로 생긴 손해는 회사가 책임지지 않습니다.<br>
       ③ 로그아웃하면 <strong>이용 중인 기기에 저장된 서비스 데이터는 삭제</strong>되며, 클라우드에 저장된 데이터는 다시 로그인하면 불러옵니다.<br>
-      ④ 회원은 언제든지 설정에서 탈퇴할 수 있습니다. 프리미엄 이용 중 탈퇴하는 경우 먼저 정기결제를 해지해 주세요. 탈퇴한 뒤에도 남은 기간에 대한 환불은 제8조에 따라 요청할 수 있습니다.</p>
+      ④ 회원은 언제든지 설정에서 탈퇴할 수 있습니다.</p>
 
-      <h3>제10조 (이용자의 의무)</h3>
+      <h3>제6조 (이용자의 의무)</h3>
       <p>이용자는 다음 행위를 하여서는 안 됩니다.<br>
-      &nbsp;&nbsp;1. 타인의 정보나 결제수단을 도용하는 행위<br>
+      &nbsp;&nbsp;1. 타인의 정보를 도용하는 행위<br>
       &nbsp;&nbsp;2. 회사의 지적재산권을 침해하는 행위<br>
-      &nbsp;&nbsp;3. 결제 시스템을 악용하거나 부정한 방법으로 유료 혜택을 얻는 행위<br>
-      &nbsp;&nbsp;4. 서비스의 안정적 운영을 방해하는 행위<br>
-      회사는 위 행위가 확인되면 사전 통지 후 서비스 이용을 제한할 수 있습니다.</p>
+      &nbsp;&nbsp;3. 자동화 프로그램 등 부정한 방법으로 영수증 스캔 한도를 피하거나 서비스를 과도하게 이용하는 행위<br>
+      &nbsp;&nbsp;4. 커뮤니티에 욕설·광고·불법 정보 등 다른 이용자에게 피해를 주는 글을 올리는 행위<br>
+      &nbsp;&nbsp;5. 서비스의 안정적 운영을 방해하는 행위<br>
+      회사는 위 행위가 확인되면 해당 글을 숨기거나 사전 통지 후 서비스 이용을 제한할 수 있습니다.</p>
 
-      <h3>제11조 (데이터 저장 및 관리)</h3>
+      <h3>제7조 (데이터 저장 및 관리)</h3>
       <p>① 비회원의 데이터는 이용 중인 브라우저(또는 앱)의 저장소에만 저장되며, 브라우저 데이터를 지우면 함께 삭제됩니다.<br>
       ② 회원의 데이터는 클라우드(Google Firebase)에 저장되어 기기 간 동기화됩니다.<br>
-      ③ 영수증 OCR로 스캔한 사진은 서버에 저장됩니다. 무료 플랜 회원의 사진은 저장일로부터 30일이 지나면 자동 삭제되며, 프리미엄 회원의 사진은 구독 기간 동안 보관됩니다.<br>
+      ③ 영수증 스캔(OCR)에 사용한 사진은 서버에 저장되며, 회원이 탈퇴할 때까지 보관됩니다.<br>
       ④ 회사는 이용자의 데이터를 서비스 제공 목적으로만 사용하며, 법령에 따른 경우를 제외하고 제3자에게 제공하지 않습니다. 개인정보 처리에 관한 자세한 사항은 개인정보처리방침을 따릅니다.<br>
-      ⑤ 회원이 탈퇴하면 클라우드에 저장된 데이터는 삭제됩니다. 다만 결제 기록은 전자상거래법에 따라 5년간 보관합니다.</p>
+      ⑤ 회원이 탈퇴하면 클라우드에 저장된 데이터는 삭제됩니다. 다만 관련 법령에 따라 보관해야 하는 기록은 정해진 기간 동안 보관합니다.</p>
 
-      <h3>제12조 (서비스의 중단)</h3>
+      <h3>제8조 (서비스의 중단)</h3>
       <p>① 회사는 시스템 점검·유지보수, 천재지변 등 불가항력, 기타 운영상 필요한 경우 서비스를 일시 중단할 수 있으며, 가능한 한 사전에 공지합니다.<br>
-      ② 회사가 서비스를 종료하는 경우 30일 전까지 공지하고, 프리미엄 회원에게는 남은 이용 기간에 해당하는 금액을 환불합니다.</p>
+      ② 회사가 서비스를 종료하는 경우 30일 전까지 공지하고, 이용자가 데이터를 확인할 수 있도록 안내합니다.</p>
 
-      <h3>제13조 (면책)</h3>
+      <h3>제9조 (면책)</h3>
       <p>① 서비스는 <strong>원가 계산 참고용</strong>이며, 계산 결과에 따른 경영 의사결정의 책임은 이용자에게 있습니다.<br>
       ② 회사는 이용자가 입력한 데이터와 영수증 인식(OCR) 결과의 정확성을 보증하지 않습니다.<br>
       ③ 회사는 천재지변 등 불가항력으로 인한 서비스 중단에 대해 책임지지 않습니다. 다만 회사의 고의 또는 과실로 인한 손해는 관련 법령에 따라 배상합니다.</p>
 
-      <h3>제14조 (분쟁 해결)</h3>
+      <h3>제10조 (분쟁 해결)</h3>
       <p>① 본 약관은 대한민국 법령에 따라 해석됩니다.<br>
       ② 서비스 이용과 관련한 분쟁은 회사와 이용자가 성실히 협의하여 해결하며, 이용자는 한국소비자원 등 분쟁조정기관에 조정을 신청할 수 있습니다.<br>
       ③ 소송이 제기되는 경우 민사소송법에 따른 관할 법원을 관할 법원으로 합니다.</p>
 
-      <h3>제15조 (사업자 정보 및 문의)</h3>
+      <h3>제11조 (사업자 정보 및 문의)</h3>
       <p>· 상호: 우공이산 · 대표: 김경임<br>
       · 사업자등록번호: 521-35-01599 · 통신판매업신고: 2025-서울송파-2294<br>
       · 문의: <a href="mailto:cony@yumyum.im" style="color:var(--primary);">cony@yumyum.im</a> 또는 서비스 내 "문의 및 의견 남기기"</p>
@@ -4542,18 +4517,17 @@
       &nbsp;&nbsp;· 이름(Google 계정명), 이메일 주소, Google 계정 고유 식별값<br>
       <strong>② 서비스 이용 중 입력·저장되는 정보</strong><br>
       &nbsp;&nbsp;· 업종, 식자재·메뉴·원가 등 이용자가 입력한 데이터(로그인한 경우 클라우드에 저장)<br>
-      <strong>③ 프리미엄 정기결제 시</strong><br>
-      &nbsp;&nbsp;· 결제수단 정보: 토스페이먼츠가 발급한 자동결제용 키(빌링키), 카드사, 일부가 가려진 카드번호<br>
-      &nbsp;&nbsp;· 결제 기록: 결제 금액, 결제 일시, 주문번호, 결제 상태<br>
-      &nbsp;&nbsp;· 카드번호 전체·유효기간·비밀번호 등은 토스페이먼츠가 직접 처리하며, 회사는 저장하지 않습니다.<br>
-      <strong>④ 의견 보내기 시</strong><br>
+      <strong>③ 영수증 스캔(OCR) 시</strong><br>
+      &nbsp;&nbsp;· 영수증 사진과 사진에서 읽은 거래처·품목·금액, 이번 달 스캔 횟수<br>
+      <strong>④ 커뮤니티·의견 보내기 시</strong><br>
+      &nbsp;&nbsp;· 커뮤니티 글·댓글 내용과 표시 이름<br>
       &nbsp;&nbsp;· 의견 내용, 첨부 이미지, 이름, 이메일<br>
       <strong>⑤ 자동 수집 정보</strong><br>
       &nbsp;&nbsp;· Google Analytics를 통한 방문·이용 기록, 기기·브라우저 정보, 쿠키</p>
 
       <h3>제2조 (이용 목적)</h3>
       <p>&nbsp;&nbsp;1. 로그인, 회원 식별, 기기 간 데이터 저장·불러오기<br>
-      &nbsp;&nbsp;2. 프리미엄 정기결제, 결제 실패 재시도, 해지·환불 처리<br>
+      &nbsp;&nbsp;2. 영수증 사진 인식(OCR)과 월 이용 한도 관리, 커뮤니티 운영<br>
       &nbsp;&nbsp;3. 문의·의견 응대 및 공지 전달<br>
       &nbsp;&nbsp;4. 서비스 이용 통계 분석과 개선<br>
       &nbsp;&nbsp;5. 부정 이용 방지 및 법령상 의무 이행</p>
@@ -4561,7 +4535,7 @@
       <h3>제3조 (보유 및 이용기간)</h3>
       <p>① 회원 정보와 입력 데이터는 <strong>탈퇴할 때까지</strong> 보관하며, 탈퇴하면 지체 없이 삭제합니다.<br>
       ② 다만 다음 정보는 아래 기간 동안 보관한 뒤 파기합니다.<br>
-      &nbsp;&nbsp;· 계약·청약철회, 대금결제 및 재화 등의 공급에 관한 기록: <strong>5년</strong> (전자상거래법)<br>
+      &nbsp;&nbsp;· (과거 결제 기록이 있는 경우) 계약·청약철회, 대금결제 및 재화 등의 공급에 관한 기록: <strong>5년</strong> (전자상거래법)<br>
       &nbsp;&nbsp;· 소비자 불만 또는 분쟁 처리에 관한 기록: <strong>3년</strong> (전자상거래법)<br>
       &nbsp;&nbsp;· 탈퇴 기록(이메일, 이름, 이용 현황): 부정 이용 방지와 문의 대응을 위해 <strong>탈퇴일로부터 1년</strong><br>
       ③ 로그인하지 않고 쓰는 경우 입력 데이터는 이용자의 기기(브라우저)에만 저장되며, 회사는 이를 받지 않습니다.</p>
@@ -4571,15 +4545,15 @@
 
       <h3>제5조 (처리 위탁)</h3>
       <p>회사는 서비스 운영을 위해 다음 업체에 개인정보 처리를 맡깁니다.<br>
-      · <strong>㈜비바리퍼블리카(토스페이먼츠)</strong> — 정기결제 처리, 결제수단 관리<br>
       · <strong>Google LLC</strong> — 로그인 인증(Firebase Authentication), 데이터 저장(Cloud Firestore, 서울 리전), 이용 통계(Google Analytics)<br>
-      · <strong>Vercel Inc.</strong> — 웹 서비스 호스팅 및 결제 서버 운영(서울 리전)</p>
+      · <strong>Vercel Inc.</strong> — 웹 서비스 호스팅 및 서버 운영(서울 리전)<br>
+      · <strong>Anthropic PBC</strong> — 영수증 사진 인식(OCR) 처리</p>
 
       <h3>제6조 (국외 이전)</h3>
-      <p>위 업체 중 Google LLC와 Vercel Inc.는 미국 법인으로, 서비스 이용 시 네트워크를 통해 개인정보가 이전·처리될 수 있습니다.<br>
+      <p>위 업체 중 Google LLC, Vercel Inc., Anthropic PBC는 미국 법인으로, 서비스 이용 시 네트워크를 통해 개인정보가 이전·처리될 수 있습니다.<br>
       &nbsp;&nbsp;· 이전 항목: 제1조의 항목 중 해당 서비스에 필요한 정보<br>
       &nbsp;&nbsp;· 이전 목적·기간: 제5조의 위탁 목적, 제3조의 보유기간 동안<br>
-      이전을 원하지 않으면 회원 탈퇴로 처리를 중단할 수 있으나, 이 경우 로그인·결제 기능을 쓸 수 없습니다.</p>
+      이전을 원하지 않으면 회원 탈퇴로 처리를 중단할 수 있으나, 이 경우 로그인·영수증 인식 기능을 쓸 수 없습니다.</p>
 
       <h3>제7조 (쿠키와 이용 통계)</h3>
       <p>회사는 이용 통계를 위해 Google Analytics 쿠키를 사용합니다. 브라우저 설정에서 쿠키 저장을 거부할 수 있으며, 거부해도 서비스 이용에는 지장이 없습니다.</p>
@@ -4661,7 +4635,7 @@
     </div>
 
     <div style="padding:14px 16px;background:var(--primary-soft);border-radius:12px;font-size:12px;color:var(--primary);line-height:1.6;">
-      💡 본 서비스는 <strong>우공이산</strong>에서 운영하는 <strong>식당 원가 계산기</strong>입니다. 기본 기능은 무료이고, 더 많이 등록하려면 프리미엄(30일 3,900원)을 이용할 수 있어요. 향후 "냠냠(yumyum)" 프로젝트로 확장될 예정이에요.
+      💡 본 서비스는 <strong>우공이산</strong>에서 운영하는 <strong>식당 원가 계산기</strong>입니다. 모든 기능을 무료로 쓸 수 있어요(영수증 인식은 한 달 30장까지). 향후 "냠냠(yumyum)" 프로젝트로 확장될 예정이에요.
     </div>
   </div>
 </div>
@@ -5094,6 +5068,11 @@ const DEFAULT_SUBSCRIPTION = { plan: 'free', expiresAt: null, lastOrderId: '', l
 // 무료 플랜 등록 한도
 const FREE_MENU_LIMIT = 15;
 const FREE_ING_LIMIT = 50;
+// 전체 무료 운영 (2026-12-25~). 유료 버전은 태그 paid-version-20261225 에 백업.
+// true 이면 모든 기능을 무료로 열고 결제·업그레이드 화면을 숨긴다.
+const FREE_FOR_ALL = true;
+// 영수증 인식(Claude API, 장당 비용 발생) 월 무료 한도
+const OCR_MONTHLY_LIMIT = 30;
 const PREMIUM_MONTHLY_PRICE = 3900;
 const PREMIUM_MONTH_DAYS = 30;
 
@@ -5458,7 +5437,7 @@ function getSubscriptionState() {
     daysRemaining: active ? Math.max(0, Math.ceil((expires - now) / 86400000)) : 0,
   };
 }
-function isPremium() { return getSubscriptionState().plan === 'premium'; }
+function isPremium() { return FREE_FOR_ALL || getSubscriptionState().plan === 'premium'; }
 function canAddMenu() {
   return isPremium() || (state.menus || []).length < FREE_MENU_LIMIT;
 }
@@ -7801,9 +7780,28 @@ function startReceiptOcr() {
   input.click();
 }
 
+// ── 영수증 인식 월 한도 ──
+function ocrMonthKey() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+}
+function getOcrUsedThisMonth() {
+  const u = state.ocrUsage;
+  return (u && u.month === ocrMonthKey()) ? (u.count || 0) : 0;
+}
+function addOcrUsage() {
+  state.ocrUsage = { month: ocrMonthKey(), count: getOcrUsedThisMonth() + 1 };
+  saveState();
+}
+
 async function handleReceiptFileSelected(event) {
   const file = event.target && event.target.files && event.target.files[0];
   if (!file) return;
+
+  if (getOcrUsedThisMonth() >= OCR_MONTHLY_LIMIT) {
+    showToast(`영수증 인식은 한 달에 ${OCR_MONTHLY_LIMIT}장까지 무료예요. 다음 달 1일에 다시 쓸 수 있어요. 직접 입력은 계속 할 수 있어요.`);
+    return;
+  }
 
   // 시트 오픈 (로딩 상태로)
   openSheet('receipt-sheet');
@@ -7823,7 +7821,8 @@ async function handleReceiptFileSelected(event) {
       showOcrError(errMsg);
       return;
     }
-    // 성공 — 드래프트에 저장 후 렌더
+    // 성공 — 이번 달 인식 횟수 +1, 드래프트에 저장 후 렌더
+    addOcrUsage();
     ocrDraft.vendor = json.vendor || '';
     ocrDraft.date = json.date || todayYmd();
     ocrDraft.receiptType = json.receiptType || 'unknown';
@@ -9751,6 +9750,7 @@ function updateCoffeePayBtn() {
 }
 
 function openCoffeeSheet() {
+  if (FREE_FOR_ALL) return;
   // Reset UI state
   const emoji = document.getElementById('coffee-emoji');
   if (emoji) {
@@ -9873,6 +9873,7 @@ function cleanupFreeUserReceiptPhotos() {
 function renderSubscriptionCard() {
   const card = document.getElementById('subscription-card');
   if (!card) return;
+  if (FREE_FOR_ALL) { card.innerHTML = ''; card.style.display = 'none'; return; }
   const sub = getSubscriptionState();
   const menuCnt = (state.menus || []).length;
   const ingCnt = (state.ingredients || []).length;
@@ -9942,6 +9943,7 @@ function renderSubscriptionCard() {
 }
 
 function openPremiumSheet() {
+  if (FREE_FOR_ALL) return;
   if (!state.user) { openLoginSheet(); return; }
   const sub = getSubscriptionState();
   // 앱: 결제한 구독자(관리·취소)만 연다. 그 외에는 결제 UI 를 띄우지 않음
@@ -10054,6 +10056,7 @@ function startFreeTrial() {
 }
 
 async function payPremium() {
+  if (FREE_FOR_ALL) return;
   if (IS_ANDROID_APP) return; // 앱 안에서는 결제하지 않음
   if (!state.user) { openLoginSheet(); return; }
   const btn = document.getElementById('premium-pay-btn');
