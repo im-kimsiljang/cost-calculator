@@ -4578,7 +4578,7 @@
       <h3>제2조 (이용 목적)</h3>
       <p>&nbsp;&nbsp;1. 로그인, 회원 식별, 기기 간 데이터 저장·불러오기<br>
       &nbsp;&nbsp;2. 영수증 사진 인식(OCR)과 월 이용 한도 관리, 커뮤니티 운영<br>
-      &nbsp;&nbsp;3. 문의·의견 응대 및 공지 전달<br>
+      &nbsp;&nbsp;3. 문의·의견 응대, 커뮤니티 글 답변 알림 메일 및 공지 전달<br>
       &nbsp;&nbsp;4. 서비스 이용 통계 분석과 개선<br>
       &nbsp;&nbsp;5. 부정 이용 방지 및 법령상 의무 이행</p>
 
@@ -4597,10 +4597,11 @@
       <p>회사는 서비스 운영을 위해 다음 업체에 개인정보 처리를 맡깁니다.<br>
       · <strong>Google LLC</strong> — 로그인 인증(Firebase Authentication), 데이터 저장(Cloud Firestore, 서울 리전), 이용 통계(Google Analytics)<br>
       · <strong>Vercel Inc.</strong> — 웹 서비스 호스팅 및 서버 운영(서울 리전)<br>
-      · <strong>Anthropic PBC</strong> — 영수증·사업자등록증 사진 인식(AI 모델 Claude), 식자재 이름 분류</p>
+      · <strong>Anthropic PBC</strong> — 영수증·사업자등록증 사진 인식(AI 모델 Claude), 식자재 이름 분류<br>
+      · <strong>Resend, Inc.</strong> — 커뮤니티 답변 알림 메일 발송(이메일 주소, 글 제목·답변 내용)</p>
 
       <h3>제6조 (국외 이전)</h3>
-      <p>위 업체 중 Google LLC, Vercel Inc., Anthropic PBC는 미국 법인으로, 서비스 이용 시 네트워크를 통해 개인정보가 이전·처리될 수 있습니다.<br>
+      <p>위 업체 중 Google LLC, Vercel Inc., Anthropic PBC, Resend, Inc.는 미국 법인으로, 서비스 이용 시 네트워크를 통해 개인정보가 이전·처리될 수 있습니다.<br>
       &nbsp;&nbsp;· 이전 항목: 제1조의 항목 중 해당 서비스에 필요한 정보<br>
       &nbsp;&nbsp;· 이전 목적·기간: 제5조의 위탁 목적, 제3조의 보유기간 동안<br>
       이전을 원하지 않으면 회원 탈퇴로 처리를 중단할 수 있으나, 이 경우 로그인·영수증 인식 기능을 쓸 수 없습니다.</p>
@@ -4632,7 +4633,7 @@
       <h3>제13조 (방침의 변경)</h3>
       <p>이 방침이 바뀌면 시행 7일 전부터 서비스 안에 공지합니다. 이용자 권리에 중요한 변경은 30일 전에 공지합니다.</p>
 
-      <p class="legal-footer"><strong>부칙</strong><br>본 방침은 서비스 개시일인 2026년 12월 24일부터 시행합니다.</p>
+      <p class="legal-footer"><strong>부칙</strong><br>본 방침은 서비스 개시일인 2026년 12월 24일부터 시행합니다.<br>2026년 12월 26일 개정: 커뮤니티 답변 알림 메일(이용 목적, 처리 위탁 Resend, Inc.) 추가</p>
   </div>
 </main>
 
@@ -5757,7 +5758,7 @@ async function handleFirebaseUser(u) {
   closeSheet();
   const onboardEl = document.getElementById('onboard');
   if (onboardEl && state.onboarded) onboardEl.classList.add('hidden');
-  if (state.onboarded) navTo('ingredients');
+  if (state.onboarded) { if (typeof navToStartPage === 'function') navToStartPage(); else navTo('ingredients'); window._startPage = null; }
   showToast('👋 ' + getDisplayName() + '님 환영합니다');
 }
 
@@ -10991,6 +10992,22 @@ if (DEMO_MODE) {
 renderCategories();
 renderAuthButton();
 
+// 답변 알림 메일의 "답변 보러 가기" 링크(?go=community) → 시작 화면을 커뮤니티로
+// (시작할 때와 로그인을 마친 뒤 식자재 관리 대신 이 화면을 연다. 한 번 쓰면 지운다)
+window._startPage = null;
+(function readStartPageFromLink() {
+  const params = new URLSearchParams(location.search);
+  if (params.get('go') !== 'community') return;
+  window._startPage = 'community';
+  params.delete('go');
+  const q = params.toString();
+  history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash);
+})();
+function navToStartPage() {
+  const page = window._startPage || 'ingredients';
+  navTo(page);
+}
+
 // 결제 결과 처리
 (function handlePaymentResult() {
   const params = new URLSearchParams(location.search);
@@ -11136,7 +11153,7 @@ if (!state.onboarded) {
   migrateReceiptPhotos(); // 예전 방식(품목마다 사진 사본) → 영수증별 1장
   cleanupFreeUserReceiptPhotos(); // 무료 사용자: 30일 이상 된 영수증 사진 삭제
   renderAll();
-  navTo('ingredients'); // 홈 대신 식자재 관리를 기본 화면으로
+  navToStartPage(); // 홈 대신 식자재 관리를 기본 화면으로 (메일 링크면 커뮤니티)
 }
 
 // demo 모드: URL에서 지정된 화면으로 이동 (renderAll 직후 즉시)
