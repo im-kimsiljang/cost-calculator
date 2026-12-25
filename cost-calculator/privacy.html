@@ -22,23 +22,28 @@ footer{text-align:center;color:#6b7280;font-size:13px;padding:20px}</style></hea
       <strong>③ 영수증 스캔(OCR) 시</strong><br>
       &nbsp;&nbsp;· 영수증 사진과 사진에서 읽은 거래처·품목·금액, 이번 달 스캔 횟수<br>
       &nbsp;&nbsp;· 사업자등록증으로 가게 정보를 입력하는 경우: 사업자등록증 사진과 읽은 상호·사업자등록번호 등<br>
-      <strong>④ 커뮤니티·의견 보내기 시</strong><br>
+      <strong>④ 프리미엄 정기결제 시</strong><br>
+      &nbsp;&nbsp;· 결제수단 정보: 토스페이먼츠가 발급한 자동결제용 키(빌링키), 카드사, 일부가 가려진 카드번호<br>
+      &nbsp;&nbsp;· 결제 기록: 결제 금액, 결제 일시, 주문번호, 결제 상태<br>
+      &nbsp;&nbsp;· 카드번호 전체·유효기간·비밀번호 등은 토스페이먼츠가 직접 처리하며, 회사는 저장하지 않습니다.<br>
+      <strong>⑤ 커뮤니티·의견 보내기 시</strong><br>
       &nbsp;&nbsp;· 커뮤니티 글·댓글 내용과 표시 이름<br>
       &nbsp;&nbsp;· 의견 내용, 첨부 이미지, 이름, 이메일<br>
-      <strong>⑤ 자동 수집 정보</strong><br>
+      <strong>⑥ 자동 수집 정보</strong><br>
       &nbsp;&nbsp;· Google Analytics를 통한 방문·이용 기록, 기기·브라우저 정보, 쿠키</p>
 
       <h3>제2조 (이용 목적)</h3>
       <p>&nbsp;&nbsp;1. 로그인, 회원 식별, 기기 간 데이터 저장·불러오기<br>
-      &nbsp;&nbsp;2. 영수증 사진 인식(OCR)과 월 이용 한도 관리, 커뮤니티 운영<br>
-      &nbsp;&nbsp;3. 문의·의견 응대, 커뮤니티 글 답변 알림 메일 및 공지 전달<br>
-      &nbsp;&nbsp;4. 서비스 이용 통계 분석과 개선<br>
-      &nbsp;&nbsp;5. 부정 이용 방지 및 법령상 의무 이행</p>
+      &nbsp;&nbsp;2. 프리미엄 정기결제, 결제 실패 재시도, 해지·환불 처리<br>
+      &nbsp;&nbsp;3. 영수증 사진 인식(OCR)과 월 이용 한도 관리, 커뮤니티 운영<br>
+      &nbsp;&nbsp;4. 문의·의견 응대, 커뮤니티 글 답변 알림 메일 및 공지 전달<br>
+      &nbsp;&nbsp;5. 서비스 이용 통계 분석과 개선<br>
+      &nbsp;&nbsp;6. 부정 이용 방지 및 법령상 의무 이행</p>
 
       <h3>제3조 (보유 및 이용기간)</h3>
       <p>① 회원 정보와 입력 데이터는 <strong>탈퇴할 때까지</strong> 보관하며, 탈퇴하면 지체 없이 삭제합니다.<br>
       ② 다만 다음 정보는 아래 기간 동안 보관한 뒤 파기합니다.<br>
-      &nbsp;&nbsp;· (과거 결제 기록이 있는 경우) 계약·청약철회, 대금결제 및 재화 등의 공급에 관한 기록: <strong>5년</strong> (전자상거래법)<br>
+      &nbsp;&nbsp;· 계약·청약철회, 대금결제 및 재화 등의 공급에 관한 기록: <strong>5년</strong> (전자상거래법)<br>
       &nbsp;&nbsp;· 소비자 불만 또는 분쟁 처리에 관한 기록: <strong>3년</strong> (전자상거래법)<br>
       &nbsp;&nbsp;· 탈퇴 기록(이메일, 이름, 이용 현황): 부정 이용 방지와 문의 대응을 위해 <strong>탈퇴일로부터 1년</strong><br>
       ③ 로그인하지 않고 쓰는 경우 입력 데이터는 이용자의 기기(브라우저)에만 저장되며, 회사는 이를 받지 않습니다.</p>
@@ -48,8 +53,9 @@ footer{text-align:center;color:#6b7280;font-size:13px;padding:20px}</style></hea
 
       <h3>제5조 (처리 위탁)</h3>
       <p>회사는 서비스 운영을 위해 다음 업체에 개인정보 처리를 맡깁니다.<br>
+      · <strong>㈜비바리퍼블리카(토스페이먼츠)</strong> — 정기결제 처리, 결제수단 관리<br>
       · <strong>Google LLC</strong> — 로그인 인증(Firebase Authentication), 데이터 저장(Cloud Firestore, 서울 리전), 이용 통계(Google Analytics)<br>
-      · <strong>Vercel Inc.</strong> — 웹 서비스 호스팅 및 서버 운영(서울 리전)<br>
+      · <strong>Vercel Inc.</strong> — 웹 서비스 호스팅 및 결제 서버 운영(서울 리전)<br>
       · <strong>Anthropic PBC</strong> — 영수증·사업자등록증 사진 인식(AI 모델 Claude), 식자재 이름 분류<br>
       · <strong>Resend, Inc.</strong> — 커뮤니티 답변 알림 메일 발송(이메일 주소, 글 제목·답변 내용)</p>
 
@@ -57,7 +63,7 @@ footer{text-align:center;color:#6b7280;font-size:13px;padding:20px}</style></hea
       <p>위 업체 중 Google LLC, Vercel Inc., Anthropic PBC, Resend, Inc.는 미국 법인으로, 서비스 이용 시 네트워크를 통해 개인정보가 이전·처리될 수 있습니다.<br>
       &nbsp;&nbsp;· 이전 항목: 제1조의 항목 중 해당 서비스에 필요한 정보<br>
       &nbsp;&nbsp;· 이전 목적·기간: 제5조의 위탁 목적, 제3조의 보유기간 동안<br>
-      이전을 원하지 않으면 회원 탈퇴로 처리를 중단할 수 있으나, 이 경우 로그인·영수증 인식 기능을 쓸 수 없습니다.</p>
+      이전을 원하지 않으면 회원 탈퇴로 처리를 중단할 수 있으나, 이 경우 로그인·영수증 인식·결제 기능을 쓸 수 없습니다.</p>
 
       <h3>제7조 (쿠키와 이용 통계)</h3>
       <p>회사는 이용 통계를 위해 Google Analytics 쿠키를 사용합니다. 브라우저 설정에서 쿠키 저장을 거부할 수 있으며, 거부해도 서비스 이용에는 지장이 없습니다.</p>
@@ -86,7 +92,7 @@ footer{text-align:center;color:#6b7280;font-size:13px;padding:20px}</style></hea
       <h3>제13조 (방침의 변경)</h3>
       <p>이 방침이 바뀌면 시행 7일 전부터 서비스 안에 공지합니다. 이용자 권리에 중요한 변경은 30일 전에 공지합니다.</p>
 
-      <p class="legal-footer"><strong>부칙</strong><br>본 방침은 서비스 개시일인 2026년 12월 24일부터 시행합니다.<br>2026년 12월 26일 개정: 커뮤니티 답변 알림 메일(이용 목적, 처리 위탁 Resend, Inc.) 추가</p>
+      <p class="legal-footer"><strong>부칙</strong><br>본 방침은 서비스 개시일인 2026년 12월 24일부터 시행합니다.<br>2026년 12월 26일 개정: 커뮤니티 답변 알림 메일(이용 목적, 처리 위탁 Resend, Inc.) 추가<br>2026년 12월 26일 개정: 프리미엄 정기결제(처리 항목, 이용 목적, 처리 위탁 토스페이먼츠) 추가</p>
   </div></main>
 <footer>우공이산 · 대표 김경임 · 사업자등록번호 521-35-01599 · cony@yumyum.im</footer>
 </body></html>

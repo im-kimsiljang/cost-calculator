@@ -46,5 +46,11 @@
       "source": "/cost-calculator/intro",
       "destination": "/cost-calculator/intro.html"
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/billing/cron",
+      "schedule": "0 18 * * *"
+    }
   ]
 }
