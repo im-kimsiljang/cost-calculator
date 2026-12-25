@@ -3437,10 +3437,13 @@
     </div>
     <!-- 2줄: 메뉴 등록 버튼 -->
     <div style="display:flex;justify-content:flex-end;margin-bottom:12px;">
-      <button type="button" class="ing-add-icon-btn" onclick="openMenuEditor()">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-        메뉴 등록
-      </button>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button type="button" class="ing-add-outline-btn" onclick="openMenuEditor()">직접 등록</button>
+        <button type="button" class="ing-add-icon-btn" onclick="startMenuBoardOcr()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          메뉴판 등록
+        </button>
+      </div>
     </div>
     <!-- 3줄: 검색 + 정렬 -->
     <div id="menus-sort-row" hidden class="toolbar-row" style="margin-bottom:8px;gap:8px;display:flex;align-items:center;">
@@ -4292,11 +4295,6 @@
     <button class="sheet-close" onclick="closeSheet()" aria-label="닫기">✕</button>
   </div>
   <div class="sheet-body">
-    <button type="button" class="mb-start-btn" onclick="startMenuBoardOcr()">
-      <span class="mb-start-icon">📷</span>
-      <span class="mb-start-text"><b>메뉴판 찍어서 한 번에 등록</b><span>메뉴 이름과 가격을 사진에서 읽어 와요</span></span>
-      <span class="mb-start-arrow">›</span>
-    </button>
     <input class="mt-search" id="mt-search" type="search" placeholder="메뉴 이름 검색 (예: 삼겹살, 냉면)" autocomplete="off" oninput="renderMenuTemplates()">
     <div class="mt-help">고르면 재료와 보통 양이 미리 들어가요. 판매가와 양은 가게에 맞게 고쳐 주세요.</div>
     <div id="mt-list"></div>
@@ -6025,7 +6023,8 @@ function renderHome() {
         <div class="emoji">🍱</div>
         <div class="title">아직 등록된 메뉴가 없어요</div>
         <div class="desc">메뉴를 등록하면 원가율이 자동으로 계산돼요</div>
-        <button class="cta-btn" onclick="openMenuEditor()">+ 첫 메뉴 등록하기</button>
+        <button class="cta-btn" onclick="startMenuBoardOcr()">📷 메뉴판 찍어서 한 번에 등록</button>
+        <button type="button" onclick="openMenuEditor()" style="display:block;margin:10px auto 0;background:none;border:none;color:var(--ink-soft);font-size:14px;font-family:inherit;text-decoration:underline;cursor:pointer;">하나씩 직접 등록할게요</button>
       </div>`;
     return;
   }
