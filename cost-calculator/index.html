@@ -7403,7 +7403,7 @@ function updateMenuPhotoUI() {
       <button type="button" class="photo-thumb-del" data-del="${i}">✕</button>
     </div>`).join('');
   const addTile = n < MAX_MENU_PHOTOS
-    ? `<label class="photo-add-tile" for="menu-photos-input"><span class="plus-icon">+</span><span>사진 추가</span></label>`
+    ? `<div class="photo-add-tile" role="button" tabindex="0" onclick="openPhotoSource('menu-photos-input', '메뉴 사진 가져오기')"><span class="plus-icon">+</span><span>사진 추가</span></div>`
     : '';
   grid.innerHTML = thumbs + addTile;
   grid.querySelectorAll('.photo-thumb').forEach(el => {
