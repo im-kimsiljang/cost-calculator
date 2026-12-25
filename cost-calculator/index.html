@@ -3520,7 +3520,6 @@
       <!-- 탭: 구매항목 / 식자재품목 -->
       <div class="ing-main-tabs" style="margin-bottom:6px;">
         <button type="button" class="ing-main-tab active" data-ing-main="ingredient" onclick="switchIngTab('ingredient')">식자재 품목</button>
-        <button type="button" class="ing-main-tab" data-ing-main="purchase" onclick="switchIngTab('purchase')">영수증 상품 목록</button>
         <button type="button" class="ing-main-tab" data-ing-main="receipt" onclick="switchIngTab('receipt')">영수증</button>
       </div>
 
@@ -7253,7 +7252,7 @@ function obActionReceipt() {
   obFinish();
   setTimeout(() => {
     navTo('ingredients');
-    setTimeout(() => switchIngTab && switchIngTab('purchase'), 100);
+    setTimeout(() => switchIngTab && switchIngTab('receipt'), 100);
     setTimeout(() => openReceiptSheet && openReceiptSheet(), 300);
   }, 350);
 }
@@ -8579,8 +8578,8 @@ function saveOcrItems() {
     piSelectedYear  = d.getFullYear();
     piSelectedMonth = d.getMonth();
   }
-  // 구매항목 탭으로 전환
-  switchIngTab('purchase');
+  // 영수증 탭으로 전환 (방금 등록한 영수증이 맨 위에 보인다)
+  switchIngTab('receipt');
   renderAll();
   showToast(`✅ ${added}개 구매 항목 등록 — AI 분류 중...`);
 
@@ -9295,9 +9294,9 @@ function renderIngredients() {
       <div class="empty-state">
         <div class="emoji">🥬</div>
         <div class="title">아직 분류된 식자재가 없어요</div>
-        <div class="desc">구매 항목 탭에서 영수증을 등록하면<br>AI가 자동으로 식자재를 분류해드려요.</div>
-        <button type="button" class="empty-cta-btn" onclick="switchIngTab('purchase')">
-          <span>← 구매 항목으로 이동</span>
+        <div class="desc">영수증을 등록하면<br>AI가 자동으로 식자재를 분류해드려요.</div>
+        <button type="button" class="empty-cta-btn" onclick="switchIngTab('receipt')">
+          <span>← 영수증으로 이동</span>
         </button>
       </div>`;
     return;
@@ -9423,6 +9422,8 @@ function updateMonthBar(monthItems) {
 // ── INGREDIENT SUB-TAB (구매항목 / 식자재) ──
 let ingSubTab = 'ingredient'; // 'purchase' | 'ingredient' | 'receipt'
 function switchIngTab(tab) {
+  // 2026-12: '영수증 상품 목록' 탭을 없앴다. 예전 호출은 영수증 탭으로 보낸다.
+  if (tab === 'purchase') tab = 'receipt';
   ingSubTab = tab;
   document.getElementById('purchase-items-view').hidden = tab !== 'purchase';
   document.getElementById('classified-ingredients-view').hidden = tab !== 'ingredient';
