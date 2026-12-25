@@ -145,6 +145,9 @@
   .plan ul { list-style: none; font-size: 15px; }
   .plan li { padding: 6px 0; padding-left: 22px; position: relative; }
   .plan li::before { content: '✓'; position: absolute; left: 0; color: var(--primary); font-weight: 800; }
+  .plan.quiet .price { font-size: 24px; color: var(--ink-soft); }
+  .plan.quiet li::before { color: var(--ink-mute); }
+  .plan.quiet h3, .plan.quiet li { color: var(--ink-soft); }
 
   /* faq */
   .faq { max-width: 760px; margin: 36px auto 0; }
@@ -358,9 +361,10 @@
   <section class="alt" id="price">
     <div class="wrap center">
       <div class="kicker">요금</div>
-      <h2>무료로 시작하고,<br>더 필요하면 커피 한 잔 값이에요.</h2>
+      <h2>무료로 시작하세요.<br>더 많이 쓸 때만 프리미엄이에요.</h2>
       <div class="plans">
-        <div class="plan" style="background:var(--surface);">
+        <div class="plan pro" style="background:var(--surface);">
+          <span class="plan-badge">여기서 시작하세요</span>
           <h3>무료</h3>
           <div class="price">0원</div>
           <div class="plan-desc">작은 가게라면 무료로도 충분해요</div>
@@ -371,11 +375,10 @@
             <li>사장님 커뮤니티</li>
           </ul>
         </div>
-        <div class="plan pro" style="background:var(--surface);">
-          <span class="plan-badge">커피 한 잔 값</span>
+        <div class="plan quiet" style="background:var(--surface);">
           <h3>프리미엄</h3>
           <div class="price num">3,900원 <small>/ 월</small></div>
-          <div class="plan-desc">부가세 포함 · 언제든 해지할 수 있어요</div>
+          <div class="plan-desc">더 많이 등록하고 싶을 때 · 부가세 포함 · 언제든 해지</div>
           <ul>
             <li>식자재·메뉴 개수 제한 없음</li>
             <li>영수증 사진 보관, 언제든 다시 보기</li>
