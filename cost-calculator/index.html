@@ -3913,6 +3913,15 @@
 
 <!-- ── OCR FILE INPUT (hidden) ── -->
 <input type="file" id="receipt-file-input" accept="image/*" style="display:none;" onchange="handleReceiptFileSelected(event)">
+<!-- 사진 가져오기 선택 (안드로이드 14+ 사진 선택기에는 카메라가 없어서 따로 묻는다) -->
+<div id="photo-source-overlay" onclick="if(event.target===this)closePhotoSource()" style="display:none;position:fixed;inset:0;z-index:2100;background:rgba(0,0,0,0.45);align-items:flex-end;justify-content:center;">
+  <div style="width:100%;max-width:480px;background:#fff;border-radius:20px 20px 0 0;padding:20px 16px calc(16px + env(safe-area-inset-bottom));box-sizing:border-box;">
+    <div id="photo-source-title" style="font-size:16px;font-weight:700;color:#111;margin:0 4px 14px;">사진 가져오기</div>
+    <button type="button" onclick="choosePhotoSource('camera')" style="width:100%;display:flex;align-items:center;gap:12px;padding:16px;border:1px solid #e5e7eb;border-radius:14px;background:#fff;font-size:16px;font-weight:600;color:#111;margin-bottom:10px;cursor:pointer;">📷 사진 찍기</button>
+    <button type="button" onclick="choosePhotoSource('album')" style="width:100%;display:flex;align-items:center;gap:12px;padding:16px;border:1px solid #e5e7eb;border-radius:14px;background:#fff;font-size:16px;font-weight:600;color:#111;margin-bottom:10px;cursor:pointer;">🖼️ 앨범에서 고르기</button>
+    <button type="button" onclick="closePhotoSource()" style="width:100%;padding:14px;border:none;background:none;font-size:15px;color:#6b7280;cursor:pointer;">취소</button>
+  </div>
+</div>
 
 <!-- ── RECEIPT OCR SHEET ── -->
 <div class="sheet" id="receipt-sheet">
@@ -4278,7 +4287,7 @@
     </div>
   </div>
   <div class="sheet-footer" style="display:flex;gap:10px;">
-    <button type="button" id="bizreg-ocr-btn" onclick="document.getElementById('bizreg-file-input').click()"
+    <button type="button" id="bizreg-ocr-btn" onclick="openPhotoSource('bizreg-file-input', '사업자등록증 가져오기')"
       style="flex:2;padding:15px 10px;border-radius:14px;border:1.5px solid var(--primary);background:#fff;color:var(--primary);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:6px;">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/></svg>
       <span id="bizreg-ocr-label">사업자등록증으로 입력</span>
@@ -7778,7 +7787,34 @@ function startReceiptOcr() {
   const input = document.getElementById('receipt-file-input');
   if (!input) return;
   input.value = ''; // 같은 파일 재선택 허용
-  input.click();
+  openPhotoSource('receipt-file-input', '영수증 가져오기');
+}
+
+// ── 사진 가져오기: 카메라 / 앨범 선택 ──
+// 안드로이드 14부터 accept="image/*" 는 카메라 없는 사진 선택기가 뜬다.
+// 휴대폰에서는 먼저 물어보고, 카메라를 고르면 capture 속성으로 카메라를 바로 연다.
+// PC(마우스)에서는 묻지 않고 바로 파일 창을 연다.
+let photoSourceInputId = null;
+function openPhotoSource(inputId, title) {
+  const input = document.getElementById(inputId);
+  if (!input) return;
+  const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  if (!isTouch) { input.removeAttribute('capture'); input.click(); return; }
+  photoSourceInputId = inputId;
+  document.getElementById('photo-source-title').textContent = title || '사진 가져오기';
+  document.getElementById('photo-source-overlay').style.display = 'flex';
+}
+function closePhotoSource() {
+  document.getElementById('photo-source-overlay').style.display = 'none';
+}
+function choosePhotoSource(kind) {
+  const input = photoSourceInputId && document.getElementById(photoSourceInputId);
+  closePhotoSource();
+  if (!input) return;
+  input.value = '';
+  if (kind === 'camera') input.setAttribute('capture', 'environment');
+  else input.removeAttribute('capture');
+  input.click(); // 버튼을 누른 그 순간에 열어야 브라우저가 막지 않는다
 }
 
 // ── 영수증 인식 월 한도 ──
