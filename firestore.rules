@@ -101,6 +101,11 @@ service cloud.firestore {
           (!(request.auth.uid in resource.data.likes) && d().likes == resource.data.likes.concat([request.auth.uid]))
           || ((request.auth.uid in resource.data.likes) && d().likes == resource.data.likes.removeAll([request.auth.uid]))
         ))
+        // 김실장 답변 하트: 내 uid 하나만 넣거나 빼기 (처음엔 필드가 없을 수 있음)
+        || (changed().hasOnly(['answerLikes']) && (
+          (!(request.auth.uid in resource.data.get('answerLikes', [])) && d().answerLikes == resource.data.get('answerLikes', []).concat([request.auth.uid]))
+          || ((request.auth.uid in resource.data.get('answerLikes', [])) && d().answerLikes == resource.data.get('answerLikes', []).removeAll([request.auth.uid]))
+        ))
         // 댓글 수: 1씩만
         || (changed().hasOnly(['commentCount']) && (
           d().commentCount == resource.data.commentCount + 1 || d().commentCount == resource.data.commentCount - 1
@@ -109,14 +114,9 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
       allow read, write: if isAdmin();
 
+      // 댓글은 운영자(관리자 화면)만 남긴다. 사장님 화면에서는 댓글 쓰기를 없앴다.
       match /comments/{cid} {
         allow read: if true;
-        allow create: if signedIn() && request.resource.data.uid == request.auth.uid
-          && request.resource.data.keys().hasOnly(['uid', 'author', 'body', 'createdAt'])
-          && request.resource.data.body is string && request.resource.data.body.size() > 0
-          && request.resource.data.body.size() <= 500
-          && request.resource.data.author is string && request.resource.data.author.size() <= 16;
-        allow delete: if signedIn() && resource.data.uid == request.auth.uid;
         allow read, write: if isAdmin();
       }
     }
