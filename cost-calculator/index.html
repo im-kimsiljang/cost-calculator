@@ -3486,7 +3486,7 @@
         </div>
         <!-- 2줄: 버튼 -->
         <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-bottom:12px;">
-          <button id="manual-add-btn" type="button" onclick="openIngredientManualAdd()" class="ing-add-outline-btn" style="display:none;">직접 등록</button>
+          <button id="manual-add-btn" type="button" onclick="openIngredientManualAdd()" class="ing-add-outline-btn" style="display:flex;">직접 등록</button>
           <button type="button" class="ing-add-icon-btn" onclick="openIngredientAddSheet()">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1z"/><line x1="9" y1="9" x2="15" y2="9"/><line x1="9" y1="13" x2="15" y2="13"/></svg>
             영수증 등록
@@ -3694,20 +3694,6 @@
   <div class="sub-page-header">
     <button class="back-btn" onclick="navTo('settings')">‹</button>
     <span class="sub-title">서비스 설정</span>
-  </div>
-
-  <div class="setting-group">
-    <div class="setting-row" style="cursor:default;">
-      <div class="setting-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1z"/><line x1="9" y1="9" x2="15" y2="9"/><line x1="9" y1="13" x2="15" y2="13"/></svg></div>
-      <div style="flex:1;">
-        <div class="setting-label" style="margin-bottom:2px;">식자재 개별 등록</div>
-        <div style="font-size:12px;color:var(--ink-mute);font-weight:400;line-height:1.4;">영수증 없이 항목을 직접 입력하는<br>버튼을 구매 항목 탭에 표시합니다</div>
-      </div>
-      <label class="toggle-switch" style="margin-left:12px;">
-        <input type="checkbox" id="toggle-manual-add" onchange="toggleManualAdd(this.checked)">
-        <span class="toggle-track"></span>
-      </label>
-    </div>
   </div>
 
   <div class="setting-group">
@@ -6448,7 +6434,10 @@ function toggleManualAdd(on) {
 
 function applyManualAddVisibility() {
   const btn = document.getElementById('manual-add-btn');
-  if (btn) btn.style.display = state.showManualAdd ? 'flex' : 'none';
+  // 2026-12: 메뉴 화면과 맞춰 [직접 등록]을 항상 보인다 (빈 화면에서는 renderIngredients 가 숨김)
+  const head = document.querySelector('#ing-month-bar .ing-add-icon-btn');
+  const emptyScreen = head && head.style.display === 'none';
+  if (btn) btn.style.display = emptyScreen ? 'none' : 'flex';
 }
 
 function getDisplayName() {
