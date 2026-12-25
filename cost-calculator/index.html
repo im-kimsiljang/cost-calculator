@@ -4519,6 +4519,7 @@
       &nbsp;&nbsp;· 업종, 식자재·메뉴·원가 등 이용자가 입력한 데이터(로그인한 경우 클라우드에 저장)<br>
       <strong>③ 영수증 스캔(OCR) 시</strong><br>
       &nbsp;&nbsp;· 영수증 사진과 사진에서 읽은 거래처·품목·금액, 이번 달 스캔 횟수<br>
+      &nbsp;&nbsp;· 사업자등록증으로 가게 정보를 입력하는 경우: 사업자등록증 사진과 읽은 상호·사업자등록번호 등<br>
       <strong>④ 커뮤니티·의견 보내기 시</strong><br>
       &nbsp;&nbsp;· 커뮤니티 글·댓글 내용과 표시 이름<br>
       &nbsp;&nbsp;· 의견 내용, 첨부 이미지, 이름, 이메일<br>
@@ -4547,7 +4548,8 @@
       <p>회사는 서비스 운영을 위해 다음 업체에 개인정보 처리를 맡깁니다.<br>
       · <strong>Google LLC</strong> — 로그인 인증(Firebase Authentication), 데이터 저장(Cloud Firestore, 서울 리전), 이용 통계(Google Analytics)<br>
       · <strong>Vercel Inc.</strong> — 웹 서비스 호스팅 및 서버 운영(서울 리전)<br>
-      · <strong>Anthropic PBC</strong> — 영수증 사진 인식(OCR) 처리</p>
+      · <strong>네이버클라우드㈜</strong> — 영수증 사진 인식(CLOVA OCR)<br>
+      · <strong>Anthropic PBC</strong> — 사업자등록증 사진 인식(가게 정보 자동 입력)</p>
 
       <h3>제6조 (국외 이전)</h3>
       <p>위 업체 중 Google LLC, Vercel Inc., Anthropic PBC는 미국 법인으로, 서비스 이용 시 네트워크를 통해 개인정보가 이전·처리될 수 있습니다.<br>
@@ -7803,6 +7805,20 @@ async function handleReceiptFileSelected(event) {
     return;
   }
 
+  // 영수증 인식은 로그인한 사용자만 (서버가 사용자별 월 한도를 센다)
+  let idToken = '';
+  try {
+    const started = Date.now();
+    while (!(window.fbAuth && window.fbAuth.currentUser) && state.user && Date.now() - started < 3000) {
+      await new Promise(r => setTimeout(r, 150));
+    }
+    if (window.fbAuth && window.fbAuth.currentUser) idToken = await window.fbAuth.currentUser.getIdToken();
+  } catch (_) {}
+  if (!idToken) {
+    showToast('영수증 인식은 로그인한 뒤에 쓸 수 있어요. 오른쪽 위 로그인을 눌러 주세요.');
+    return;
+  }
+
   // 시트 오픈 (로딩 상태로)
   openSheet('receipt-sheet');
   showOcrLoading();
@@ -7812,17 +7828,22 @@ async function handleReceiptFileSelected(event) {
     ocrDraft.receiptPhoto = base64; // 영수증 사진 보관 (모든 사용자)
     const res = await fetch('/api/ocr', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken },
       body: JSON.stringify({ imageBase64: base64, format: 'jpg' }),
     });
     const json = await res.json().catch(() => null);
+    if (json && typeof json.ocrUsed === 'number') {
+      // 서버가 센 이번 달 사용 횟수를 그대로 반영
+      state.ocrUsage = { month: ocrMonthKey(), count: json.ocrUsed };
+      saveState();
+    }
     if (!res.ok || !json || !json.ok) {
       const errMsg = (json && json.error) || '영수증 인식에 실패했어요.';
       showOcrError(errMsg);
       return;
     }
-    // 성공 — 이번 달 인식 횟수 +1, 드래프트에 저장 후 렌더
-    addOcrUsage();
+    // 성공 — 이번 달 인식 횟수는 위에서 서버 값으로 반영됨. 드래프트에 저장 후 렌더
+    if (typeof json.ocrUsed !== 'number') addOcrUsage();
     ocrDraft.vendor = json.vendor || '';
     ocrDraft.date = json.date || todayYmd();
     ocrDraft.receiptType = json.receiptType || 'unknown';

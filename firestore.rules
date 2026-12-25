@@ -36,6 +36,28 @@ service cloud.firestore {
         && email == 'cony@yumyum.im';
     }
 
+    // ── 영수증 인식(OCR) 월 사용 횟수 ──
+    // { m: YYYYMM(UTC), c: 횟수 }. /api/ocr 서버가 사용자 본인 토큰으로 인식 성공 때마다 1 올린다.
+    // 이번 달 값으로만, 1씩만 증가, 30 이하만 허용 → 사용자가 줄이거나 초기화할 수 없다. 삭제 불가.
+    match /ocrUsage/{uid} {
+      function monthNow() {
+        return request.time.year() * 100 + request.time.month();
+      }
+      function shapeOk() {
+        return request.resource.data.keys().hasOnly(['m', 'c'])
+          && request.resource.data.m == monthNow();
+      }
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn() && request.auth.uid == uid
+        && shapeOk() && request.resource.data.c == 1;
+      allow update: if signedIn() && request.auth.uid == uid && shapeOk()
+        && ((resource.data.m == monthNow()
+              && request.resource.data.c == resource.data.c + 1
+              && request.resource.data.c <= 30)
+            || (resource.data.m != monthNow() && request.resource.data.c == 1));
+      allow read: if isAdmin();
+    }
+
     // ── 사용자 데이터 (원가 계산기) ──
     // 본인만 읽고 쓴다. 구독 정보(data.subscription)는 서버만 바꿀 수 있다.
     match /users/{uid} {
