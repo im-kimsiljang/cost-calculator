@@ -3057,6 +3057,15 @@
     box-shadow: var(--shadow);
   }
   .analysis-card.span2 { grid-column: 1 / -1; }
+  /* 많이 오른 식자재 */
+  .price-rise-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--rule); }
+  .price-rise-row:first-of-type { border-top: none; padding-top: 2px; }
+  .price-rise-name { flex: 1; min-width: 0; }
+  .price-rise-name b { display: block; font-size: 14px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .price-rise-name small { display: block; font-size: 11px; color: var(--ink-mute); margin-top: 2px; font-family: 'JetBrains Mono', monospace; }
+  .price-rise-pct { flex-shrink: 0; font-size: 14px; font-weight: 700; color: #e5484d; font-family: 'JetBrains Mono', monospace; }
+  .price-rise-pct.down { color: #16a34a; }
+  .price-rise-note { font-size: 12px; color: var(--ink-mute); line-height: 1.5; }
   .analysis-card-label {
     font-size: 11px;
     font-weight: 600;
@@ -6281,7 +6290,7 @@ function renderAnalysisInto(targetId) {
 
   wrap.innerHTML = `
     <div class="analysis-grid">
-
+${priceRiseCardHTML()}
       <!-- 이번달 구매금액 -->
       <div class="analysis-card">
         <div class="analysis-card-label">이번달 구매금액</div>
@@ -6322,6 +6331,74 @@ function renderAnalysisInto(targetId) {
       </div>
 
     </div>`;
+}
+
+// ── 많이 오른 식자재: 같은 식자재의 가장 최근 구매 단가를 바로 전 구매와 비교 ──
+// 같은 식자재 = 연결된 식자재(ingredientId)가 같거나, 없으면 짧은 이름(shortName)·상품명이 같은 것.
+// 단가는 g·mL·개 당으로 바꿔 비교하고, 4배 이상 차이는 단위를 잘못 읽은 것으로 보고 뺀다.
+function piUnitPrice(pi) {
+  const u = UNITS.find(x => x.id === pi.purchaseUnit);
+  const amt = Number(pi.purchaseAmount) || 0;
+  const price = Number(pi.purchasePrice) || 0;
+  if (!u || amt <= 0 || price <= 0) return null;
+  return { perBase: price / (amt * u.baseMultiplier), baseUnit: u.baseUnit };
+}
+function piTime(pi) {
+  const t = pi.purchaseDate ? new Date(pi.purchaseDate).getTime() : NaN;
+  return isNaN(t) ? (pi.createdAt || 0) : t;
+}
+function computePriceChanges() {
+  const groups = {};
+  (state.purchaseItems || []).forEach(pi => {
+    if (pi.status === 'deleted') return;
+    const up = piUnitPrice(pi);
+    if (!up) return;
+    const ing = pi.ingredientId && (state.ingredients || []).find(i => i.id === pi.ingredientId);
+    const name = (ing && ing.name) || pi.shortName || pi.name;
+    if (!name) return;
+    const key = (ing ? 'i:' + ing.id : 'n:' + name) + '|' + up.baseUnit;
+    (groups[key] = groups[key] || { name, baseUnit: up.baseUnit, list: [] }).list.push({ t: piTime(pi), perBase: up.perBase });
+  });
+  const changes = [];
+  Object.values(groups).forEach(g => {
+    if (g.list.length < 2) return;
+    g.list.sort((a, b) => a.t - b.t);
+    const last = g.list[g.list.length - 1];
+    const prev = g.list[g.list.length - 2];
+    const ratio = last.perBase / prev.perBase;
+    if (!isFinite(ratio) || ratio >= 4 || ratio <= 0.25) return;
+    changes.push({ name: g.name, baseUnit: g.baseUnit, prev, last, pct: Math.round((ratio - 1) * 100) });
+  });
+  return changes;
+}
+function priceRiseCardHTML() {
+  const changes = computePriceChanges();
+  const fmtUnit = (perBase, baseUnit) => baseUnit === '개'
+    ? `개당 ${Math.round(perBase).toLocaleString('ko-KR')}원`
+    : `100${baseUnit} ${Math.round(perBase * 100).toLocaleString('ko-KR')}원`;
+  const fmtDay = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}`; };
+  const rises = changes.filter(c => c.pct >= 5).sort((a, b) => b.pct - a.pct).slice(0, 5);
+  const drops = changes.filter(c => c.pct <= -5).length;
+  let body;
+  if (!changes.length) {
+    body = `<div class="price-rise-note">같은 식자재를 두 번 이상 사면, 지난번보다 얼마나 올랐는지 여기서 알려드려요.</div>`;
+  } else if (!rises.length) {
+    body = `<div class="price-rise-note">지난번보다 5% 넘게 오른 식자재가 없어요.${drops ? ` 내린 식자재는 ${drops}개예요.` : ''}</div>`;
+  } else {
+    body = rises.map(c => `
+      <div class="price-rise-row">
+        <div class="price-rise-name">
+          <b>${escapeHTML(c.name)}</b>
+          <small>${fmtUnit(c.prev.perBase, c.baseUnit)} → ${fmtUnit(c.last.perBase, c.baseUnit)} · ${fmtDay(c.prev.t)} → ${fmtDay(c.last.t)}</small>
+        </div>
+        <div class="price-rise-pct">+${c.pct}%</div>
+      </div>`).join('') + (drops ? `<div class="price-rise-note" style="margin-top:8px;">내린 식자재도 ${drops}개 있어요.</div>` : '');
+  }
+  return `
+      <div class="analysis-card span2">
+        <div class="analysis-card-label">📈 지난번보다 오른 식자재</div>
+        ${body}
+      </div>`;
 }
 
 function makePieChart(segments, size = 88) {
