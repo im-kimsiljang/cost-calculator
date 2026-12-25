@@ -1771,6 +1771,21 @@
     background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,0.1);
   }
 
+  /* ── RECEIPT LIST (영수증 탭) ── */
+  .rc-card { display: flex; align-items: center; gap: 12px; padding: 14px; margin-bottom: 8px; background: var(--surface); border: 1px solid var(--rule); border-radius: 14px; cursor: pointer; }
+  .rc-card:active { background: var(--bg); }
+  .rc-icon { width: 40px; height: 40px; border-radius: 10px; background: #f0f1f5; display: flex; align-items: center; justify-content: center; font-size: 20px; flex: none; }
+  .rc-body { flex: 1; min-width: 0; }
+  .rc-vendor { font-size: 15px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rc-meta { font-size: 12px; color: var(--ink-mute); margin-top: 3px; }
+  .rc-total { font-size: 15px; font-weight: 700; color: var(--ink); flex: none; }
+  .rd-summary { font-size: 13px; color: var(--ink-soft); margin-bottom: 12px; }
+  .rd-photo { margin-bottom: 16px; }
+  .rd-photo img { width: 100%; max-height: 42vh; object-fit: contain; background: var(--bg); border-radius: 12px; border: 1px solid var(--rule); cursor: zoom-in; display: block; }
+  .rd-photo-hint { font-size: 12px; color: var(--ink-mute); text-align: center; margin-top: 6px; }
+  .rd-photo-empty { padding: 28px 12px; text-align: center; font-size: 13px; color: var(--ink-mute); background: var(--bg); border-radius: 12px; }
+  .rd-sub { font-size: 13px; font-weight: 700; color: var(--ink-soft); margin: 4px 0 8px; }
+
   /* ── PURCHASE ITEM CARD ── */
   .pi-card {
     display: flex; gap: 12px; align-items: center;
@@ -3505,6 +3520,7 @@
       <div class="ing-main-tabs" style="margin-bottom:6px;">
         <button type="button" class="ing-main-tab active" data-ing-main="ingredient" onclick="switchIngTab('ingredient')">식자재 품목</button>
         <button type="button" class="ing-main-tab" data-ing-main="purchase" onclick="switchIngTab('purchase')">영수증 상품 목록</button>
+        <button type="button" class="ing-main-tab" data-ing-main="receipt" onclick="switchIngTab('receipt')">영수증</button>
       </div>
 
 
@@ -3535,6 +3551,11 @@
         </div>
       </div>
       <div id="purchase-items-list"></div>
+    </div>
+
+    <!-- 영수증 묶음 목록 (사진으로 등록한 영수증만) -->
+    <div id="receipt-list-view" hidden>
+      <div id="receipt-list"></div>
     </div>
 
     <!-- 식자재 서브뷰 -->
@@ -4253,6 +4274,20 @@
 </div>
 
 <input type="file" id="menu-board-input" accept="image/*" style="display:none;" onchange="handleMenuBoardFile(event)">
+<div class="sheet" id="receipt-detail-sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header">
+    <div class="sheet-title" id="rd-title">영수증</div>
+    <button class="sheet-close" onclick="closeSheet()" aria-label="닫기">✕</button>
+  </div>
+  <div class="sheet-body">
+    <div id="rd-summary" class="rd-summary"></div>
+    <div id="rd-photo" class="rd-photo"></div>
+    <div class="rd-sub">이 영수증으로 등록한 품목</div>
+    <div id="rd-items"></div>
+  </div>
+</div>
+
 <div class="sheet" id="menu-board-sheet">
   <div class="sheet-handle"></div>
   <div class="sheet-header">
@@ -9364,7 +9399,12 @@ function updateMonthBar(monthItems) {
   label.textContent = `${String(piSelectedYear).slice(-2)}년 ${piSelectedMonth + 1}월`;
 
   const sum = monthItems.reduce((s, pi) => s + (Number(pi.purchasePrice) || 0), 0);
-  if (ingSubTab === 'ingredient') {
+  if (ingSubTab === 'receipt') {
+    // 영수증 탭: 사진으로 등록한 영수증 합계 + 장수
+    const groups = groupReceipts(monthItems);
+    const rsum = groups.reduce((t, g) => t + g.total, 0);
+    total.textContent = groups.length ? `${rsum.toLocaleString('ko-KR')}원 (${groups.length}장)` : '';
+  } else if (ingSubTab === 'ingredient') {
     // 식자재 품목 탭: 금액은 동일, 개수만 식자재 수로
     const ingCnt = (state.ingredients || []).length;
     total.textContent = sum > 0 ? `${sum.toLocaleString('ko-KR')}원 (${ingCnt}개)` : (ingCnt > 0 ? `(${ingCnt}개)` : '');
@@ -9380,17 +9420,18 @@ function updateMonthBar(monthItems) {
 }
 
 // ── INGREDIENT SUB-TAB (구매항목 / 식자재) ──
-let ingSubTab = 'ingredient'; // 'purchase' | 'ingredient'
+let ingSubTab = 'ingredient'; // 'purchase' | 'ingredient' | 'receipt'
 function switchIngTab(tab) {
   ingSubTab = tab;
   document.getElementById('purchase-items-view').hidden = tab !== 'purchase';
   document.getElementById('classified-ingredients-view').hidden = tab !== 'ingredient';
+  document.getElementById('receipt-list-view').hidden = tab !== 'receipt';
   document.querySelectorAll('.ing-main-tab').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.ingMain === tab);
   });
   // 월별 바: 두 탭 모두 표시 (4월 + 영수증 등록 버튼 공유)
-  if (tab === 'purchase') {
-    renderPurchaseItems();
+  if (tab === 'purchase' || tab === 'receipt') {
+    renderPurchaseItems(); // receipt 탭이면 안에서 영수증 목록으로 넘긴다
   } else {
     renderIngredients();
     // 식자재 탭으로 전환 시 월 바 카운트 업데이트 (금액은 구매항목 기준 유지)
@@ -9421,6 +9462,7 @@ function updateIngSortLabel() {
 
 // ── PURCHASE ITEMS RENDERING ──
 function renderPurchaseItems() {
+  if (ingSubTab === 'receipt') return renderReceiptList();
   const list = document.getElementById('purchase-items-list');
   if (!list) return;
   const allItems = state.purchaseItems || [];
@@ -9878,9 +9920,9 @@ function switchMenuTab(tab) {
     renderMenus();
   } else {
     // 식자재 탭 진입 시 현재 서브탭에 따라 렌더
-    if (ingSubTab === 'purchase') renderPurchaseItems(); else renderIngredients();
+    if (ingSubTab === 'ingredient') renderIngredients(); else renderPurchaseItems();
     // 이미지 없는 기존 식재료 자동 페치 (한 번만)
-    if (ingSubTab !== 'purchase') {
+    if (ingSubTab === 'ingredient') {
       const noImageIds = (state.ingredients || [])
         .filter(i => !i.autoImage && !(Array.isArray(i.photos) && i.photos[0]) && !i.photo)
         .map(i => i.id);
@@ -10104,6 +10146,97 @@ async function donateCoffee() {
     btn.innerHTML = `${coffeeSelected.amount.toLocaleString()} 원 후원하기`;
     showToast('에러: ' + (e.code || '') + ' ' + (e.message || '').slice(0, 100));
   }
+}
+
+// ── 영수증 탭: 사진으로 등록한 영수증을 한 장씩 묶어서 ──
+function groupReceipts(items) {
+  const map = new Map();
+  (items || []).forEach(pi => {
+    if (!pi.receiptId) return;
+    let g = map.get(pi.receiptId);
+    if (!g) {
+      g = { id: pi.receiptId, vendor: pi.vendor || '', date: pi.purchaseDate || '', createdAt: pi.createdAt || 0, items: [], total: 0 };
+      map.set(pi.receiptId, g);
+    }
+    g.items.push(pi);
+    g.total += Number(pi.purchasePrice) || 0;
+    if (!g.vendor && pi.vendor) g.vendor = pi.vendor;
+    if (!g.date && pi.purchaseDate) g.date = pi.purchaseDate;
+  });
+  return [...map.values()].sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.createdAt - a.createdAt);
+}
+
+function renderReceiptList() {
+  const list = document.getElementById('receipt-list');
+  if (!list) return;
+  const monthItems = getPiMonthItems();
+  updateMonthBar(monthItems);
+  const hasAny = (state.purchaseItems || []).some(pi => pi.receiptId);
+  const groups = groupReceipts(monthItems);
+  if (!hasAny) {
+    list.innerHTML = `
+      <div class="empty-state">
+        <div class="emoji">🧾</div>
+        <div class="title">사진으로 등록한 영수증이 없어요</div>
+        <div class="desc">영수증을 사진으로 등록하면<br>여기에 한 장씩 모아서 보여드려요.</div>
+        <button type="button" class="empty-cta-btn" onclick="openIngredientAddSheet()"><span>+ 영수증으로 등록</span></button>
+      </div>`;
+    return;
+  }
+  if (!groups.length) {
+    list.innerHTML = `
+      <div class="empty-state">
+        <div class="emoji">📭</div>
+        <div class="title">${piSelectedYear}년 ${piSelectedMonth + 1}월에 등록한 영수증이 없어요</div>
+        <div class="desc">다른 월을 확인해 보세요</div>
+      </div>`;
+    return;
+  }
+  list.innerHTML = groups.map(g => `
+    <div class="rc-card" onclick="openReceiptDetail('${g.id}')">
+      <div class="rc-icon">🧾</div>
+      <div class="rc-body">
+        <div class="rc-vendor">${escapeHTML(g.vendor || '구매처 없음')}</div>
+        <div class="rc-meta">${g.date ? fmtDate(g.date) + ' · ' : ''}품목 ${g.items.length}개</div>
+      </div>
+      <div class="rc-total">${fmtWon(g.total)}</div>
+    </div>`).join('');
+}
+
+async function openReceiptDetail(rid) {
+  const g = groupReceipts(state.purchaseItems || []).find(x => x.id === rid);
+  if (!g) return;
+  document.getElementById('rd-title').textContent = g.vendor || '영수증';
+  document.getElementById('rd-summary').textContent =
+    `${g.date ? fmtDate(g.date) + ' · ' : ''}품목 ${g.items.length}개 · 합계 ${fmtWon(g.total)}`;
+  document.getElementById('rd-items').innerHTML = g.items.map(pi => {
+    const unit = UNITS.find(u => u.id === pi.purchaseUnit)?.label || '';
+    return `
+      <div class="pi-card" onclick="closeSheet(); setTimeout(() => openPurchaseItem('${pi.id}'), 300);">
+        <div class="pi-card-body">
+          <div class="pi-card-top"><div class="pi-card-name">${escapeHTML(pi.name)}</div></div>
+          <div class="pi-card-meta">${Number(pi.purchaseAmount).toLocaleString('ko-KR')}${unit} · ${fmtWon(pi.purchasePrice)}</div>
+        </div>
+      </div>`;
+  }).join('');
+  const box = document.getElementById('rd-photo');
+  box.innerHTML = '<div class="rd-photo-empty">영수증 사진을 불러오는 중...</div>';
+  openSheet('receipt-detail-sheet');
+  const photo = await getReceiptPhoto(rid).catch(() => null);
+  if (!photo) {
+    box.innerHTML = `<div class="rd-photo-empty">${navigator.onLine === false ? '인터넷에 연결하면 영수증 사진을 볼 수 있어요' : '영수증 사진을 찾지 못했어요'}</div>`;
+    return;
+  }
+  box.innerHTML = '<img alt="영수증 사진"><div class="rd-photo-hint">사진을 누르면 크게 볼 수 있어요</div>';
+  const img = box.querySelector('img');
+  img.src = photo;
+  img.onclick = () => {
+    const lbImg = document.getElementById('receipt-lightbox-img');
+    const lb = document.getElementById('receipt-lightbox');
+    if (!lb || !lbImg) return;
+    lbImg.src = photo;
+    lb.style.display = 'flex';
+  };
 }
 
 // ── 영수증 뷰어 ──
@@ -10903,7 +11036,7 @@ function renderPage(page) {
     if (menuSubTab === 'menus') {
       renderMenus();
     } else {
-      if (ingSubTab === 'purchase') renderPurchaseItems(); else renderIngredients();
+      if (ingSubTab === 'ingredient') renderIngredients(); else renderPurchaseItems();
     }
   }
   else if (page === 'stats') renderHomeAnalysis();
