@@ -2062,7 +2062,7 @@
   .cm-stats { margin-left: auto; display: flex; gap: 10px; white-space: nowrap; }
   .cm-post-title { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 15px; font-weight: 700; cursor: pointer; }
   .cm-post-title span { flex: 1; min-width: 0; }
-  .cm-chev { color: var(--ink-mute); transition: transform 0.2s; }
+  .cm-post-title .cm-chev { flex: none; margin-left: auto; display: flex; align-items: center; color: var(--ink-mute); transition: transform 0.2s; }
   .cm-post.open .cm-chev { transform: rotate(180deg); }
   .cm-detail { display: none; margin-top: 12px; border-top: 1px solid var(--rule); padding-top: 12px; }
   .cm-post.open .cm-detail { display: block; }
@@ -10599,7 +10599,7 @@ function renderCommunityList() {
         <span class="cm-author">${escapeHTML(p.author || '사장님')}</span>
         <span class="cm-stats"><span>♡ ${likes.length}</span><span>💬 ${p.commentCount || 0}</span><span>${cmDate(p.createdAt)}</span></span>
       </div>
-      <div class="cm-post-title" onclick="toggleCommunityPost('${p.id}')"><span>${escapeHTML(p.title || '')}</span><span class="cm-chev">⌄</span></div>
+      <div class="cm-post-title" onclick="toggleCommunityPost('${p.id}')"><span>${escapeHTML(p.title || '')}</span><span class="cm-chev"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span></div>
       <div class="cm-detail">
         <div class="cm-body">${escapeHTML(p.body || '')}</div>
         ${p.answer && p.answer.body ? `<div class="cm-answer"><div class="cm-answer-head">김실장 답변 · ${cmDate(p.answer.at)}</div><div class="cm-body">${escapeHTML(p.answer.body)}</div></div>` : ''}
