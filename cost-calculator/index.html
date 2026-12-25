@@ -5133,13 +5133,106 @@ const INGREDIENT_CATEGORIES = [
   { id: 'mealkit',   name: '밀키트',    icon: '🥫', defaultLoss: 1 },
   { id: 'other',     name: '기타',      icon: '📦', defaultLoss: 5 },
 ];
+// ── 관리자 화면에서 정한 분류·업종 (Firestore settings/ingredientCategories, settings/storeCategories) ──
+// 앱은 위의 기본 목록으로 시작하고, 지난번에 받아 둔 목록(localStorage)을 바로 덮어쓴 뒤,
+// 시작할 때 최신 목록을 다시 받아 바뀌었으면 화면을 다시 그린다. 받지 못해도 기본/지난 목록으로 동작한다.
+const REMOTE_CATS_KEY = 'ksj-remote-cats-v1';
+const DEFAULT_STORE_CATS = CATEGORIES.slice(); // 관리자가 업종을 지워도 그 업종을 고른 가게는 계속 보이게
+function otherIngCat() {
+  return INGREDIENT_CATEGORIES.find(c => c.id === 'other') || INGREDIENT_CATEGORIES[INGREDIENT_CATEGORIES.length - 1];
+}
+function cleanIngCats(items) {
+  if (!Array.isArray(items)) return null;
+  const seen = new Set();
+  const out = [];
+  for (const c of items) {
+    if (!c || typeof c.id !== 'string' || !c.id || seen.has(c.id) || typeof c.name !== 'string' || !c.name.trim()) continue;
+    seen.add(c.id);
+    const loss = Number(c.defaultLoss);
+    out.push({ id: c.id, name: c.name.trim().slice(0, 12), icon: String(c.icon || '📦').slice(0, 4), defaultLoss: isFinite(loss) ? Math.min(90, Math.max(0, loss)) : 5 });
+  }
+  if (!out.length) return null;
+  // '기타'는 항상 있고 항상 마지막
+  const otherIdx = out.findIndex(c => c.id === 'other');
+  const other = otherIdx >= 0 ? out.splice(otherIdx, 1)[0] : { id: 'other', name: '기타', icon: '📦', defaultLoss: 5 };
+  out.push(other);
+  return out;
+}
+function cleanStoreCats(items) {
+  if (!Array.isArray(items)) return null;
+  const seen = new Set();
+  const out = [];
+  for (const c of items) {
+    if (!c || typeof c.id !== 'string' || !c.id || seen.has(c.id) || typeof c.name !== 'string' || !c.name.trim()) continue;
+    seen.add(c.id);
+    const n = (v, d) => { const x = Number(v); return isFinite(x) ? Math.min(100, Math.max(0, x)) : d; };
+    const min = n(c.min, 30), max = n(c.max, 40), target = n(c.target, Math.round((min + max) / 2));
+    out.push({ id: c.id, name: c.name.trim().slice(0, 12), shopName: String(c.shopName || c.name).trim().slice(0, 12), icon: String(c.icon || '🍽').slice(0, 4), min, max, target });
+  }
+  return out.length ? out : null;
+}
+function applyRemoteCategories(data) {
+  if (!data) return false;
+  let changed = false;
+  const ing = cleanIngCats(data.ing);
+  if (ing && JSON.stringify(ing) !== JSON.stringify(INGREDIENT_CATEGORIES)) {
+    INGREDIENT_CATEGORIES.splice(0, INGREDIENT_CATEGORIES.length, ...ing);
+    changed = true;
+  }
+  let store = cleanStoreCats(data.store);
+  if (store) {
+    // 내가 고른 업종이 새 목록에 없으면(관리자가 지운 경우) 지금 정의를 남겨 둔다
+    let mine = null;
+    try { mine = state && state.category; } catch (_) {}
+    if (mine && !store.some(c => c.id === mine)) {
+      const keep = CATEGORIES.find(c => c.id === mine) || DEFAULT_STORE_CATS.find(c => c.id === mine);
+      if (keep) store = [...store, keep];
+    }
+    if (JSON.stringify(store) !== JSON.stringify(CATEGORIES)) {
+      CATEGORIES.splice(0, CATEGORIES.length, ...store);
+      changed = true;
+    }
+  }
+  return changed;
+}
+// Firestore REST 값 → JS 값 (settings 문서는 누구나 읽을 수 있다)
+function fsValue(v) {
+  if (!v) return null;
+  if ('stringValue' in v) return v.stringValue;
+  if ('integerValue' in v) return Number(v.integerValue);
+  if ('doubleValue' in v) return v.doubleValue;
+  if ('booleanValue' in v) return v.booleanValue;
+  if ('arrayValue' in v) return (v.arrayValue.values || []).map(fsValue);
+  if ('mapValue' in v) { const o = {}; for (const [k, x] of Object.entries(v.mapValue.fields || {})) o[k] = fsValue(x); return o; }
+  return null;
+}
+async function refreshRemoteCategories() {
+  const base = 'https://firestore.googleapis.com/v1/projects/kimsiljang-1e06d/databases/(default)/documents/settings/';
+  const get = async id => {
+    try {
+      const r = await fetch(base + id);
+      if (!r.ok) return null;
+      const j = await r.json();
+      return fsValue(j.fields && j.fields.items);
+    } catch (_) { return null; }
+  };
+  const [ing, store] = await Promise.all([get('ingredientCategories'), get('storeCategories')]);
+  if (!ing && !store) return;
+  const data = { ing, store };
+  try { localStorage.setItem(REMOTE_CATS_KEY, JSON.stringify(data)); } catch (_) {}
+  if (applyRemoteCategories(data)) {
+    try { renderCategories(); } catch (_) {}
+    try { if (state.onboarded) renderAll(); } catch (_) {}
+  }
+}
+
 // 커스텀 포함 전체 분류 반환 (항상 기타는 마지막)
 function getAllIngCats() {
   const custom = (state.customCategories || []).map(c => ({
     id: c.id, name: c.name, icon: c.icon, defaultLoss: c.defaultLoss ?? 5,
   }));
-  const base = INGREDIENT_CATEGORIES.slice(0, -1); // '기타' 제외
-  const other = INGREDIENT_CATEGORIES[INGREDIENT_CATEGORIES.length - 1];
+  const other = otherIngCat();
+  const base = INGREDIENT_CATEGORIES.filter(c => c !== other); // '기타' 제외
   return [...base, ...custom, other];
 }
 const UNITS = [
@@ -5202,6 +5295,8 @@ const DEFAULT_STATE = {
 const GOOGLE_CLIENT_ID = '21663205593-s3v28juslde1kfo2kdlrhq21545ildpp.apps.googleusercontent.com';
 
 let state = loadState();
+// 지난번에 받아 둔 관리자 분류·업종 목록을 먼저 적용 (최신 목록은 시작할 때 다시 받는다)
+try { applyRemoteCategories(JSON.parse(localStorage.getItem(REMOTE_CATS_KEY) || 'null')); } catch (_) {}
 let editing = null; // menu id being edited, or null
 let currentFilter = 'active';
 let ingFilter = 'active'; // 식자재 필터: all | active | done (기본값은 사용중)
@@ -7537,7 +7632,7 @@ function renderRecipeItems() {
   wrap.innerHTML = draftRecipeItems.map((r, i) => {
     const ing = getIngredient(r.ingredientId);
     if (!ing) return '';
-    const cat = getAllIngCats().find(c => c.id === ing.category) || INGREDIENT_CATEGORIES[7];
+    const cat = getAllIngCats().find(c => c.id === ing.category) || otherIngCat();
     const baseUnit = getIngredientBaseUnit(ing);
     const unitCost = calcIngredientUnitCost(ing);
     const lineCost = unitCost * (Number(r.qty) || 0);
@@ -9958,7 +10053,7 @@ function renderPickerList() {
     return;
   }
   wrap.innerHTML = ings.map(ing => {
-    const cat = getAllIngCats().find(c => c.id === ing.category) || INGREDIENT_CATEGORIES[7];
+    const cat = getAllIngCats().find(c => c.id === ing.category) || otherIngCat();
     const unitCost = calcIngredientUnitCost(ing);
     const baseUnit = getIngredientBaseUnit(ing);
     const thumb = ing.photo ? `<img src="${ing.photo}">` : cat.icon;
@@ -11217,6 +11312,9 @@ renderAuthButton();
 
 // 답변 알림 메일의 "답변 보러 가기" 링크(?go=community) → 시작 화면을 커뮤니티로
 // (시작할 때와 로그인을 마친 뒤 식자재 관리 대신 이 화면을 연다. 한 번 쓰면 지운다)
+// 관리자 화면에서 바꾼 분류·업종 목록을 받아 온다 (못 받아도 기본/지난 목록으로 동작)
+refreshRemoteCategories();
+
 window._startPage = null;
 (function readStartPageFromLink() {
   const params = new URLSearchParams(location.search);
