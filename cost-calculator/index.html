@@ -3739,7 +3739,7 @@
       <div class="setting-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg></div>
       <div style="flex:1;">
         <div class="setting-label" style="margin-bottom:2px;">자동등록 제외 아이템</div>
-        <div style="font-size:12px;color:var(--ink-mute);font-weight:400;line-height:1.4;">영수증 인식 시 자동 제외할 항목 관리</div>
+        <div style="font-size:12px;color:var(--ink-mute);font-weight:400;line-height:1.4;">영수증에서 뺄 항목, 다시 등록하지 않을 식자재 관리</div>
       </div>
       <div style="color:var(--ink-mute);font-size:18px;margin-left:6px;">›</div>
     </div>
@@ -3959,6 +3959,17 @@
     <button type="button" onclick="choosePhotoSource('camera')" style="width:100%;display:flex;align-items:center;gap:12px;padding:16px;border:1px solid #e5e7eb;border-radius:14px;background:#fff;font-size:16px;font-weight:600;color:#111;margin-bottom:10px;cursor:pointer;">📷 사진 찍기</button>
     <button type="button" onclick="choosePhotoSource('album')" style="width:100%;display:flex;align-items:center;gap:12px;padding:16px;border:1px solid #e5e7eb;border-radius:14px;background:#fff;font-size:16px;font-weight:600;color:#111;margin-bottom:10px;cursor:pointer;">🖼️ 앨범에서 고르기</button>
     <button type="button" onclick="closePhotoSource()" style="width:100%;padding:14px;border:none;background:none;font-size:15px;color:#6b7280;cursor:pointer;">취소</button>
+  </div>
+</div>
+
+<!-- 식자재 삭제: 그냥 삭제 / 삭제하고 다시 등록하지 않기 -->
+<div id="ing-delete-overlay" onclick="if(event.target===this)closeIngDelete()" style="display:none;position:fixed;inset:0;z-index:2100;background:rgba(0,0,0,0.45);align-items:flex-end;justify-content:center;">
+  <div style="width:100%;max-width:480px;background:#fff;border-radius:20px 20px 0 0;padding:20px 16px calc(16px + env(safe-area-inset-bottom));box-sizing:border-box;">
+    <div id="ing-delete-title" style="font-size:16px;font-weight:700;color:#111;margin:0 4px 6px;">식자재를 삭제할까요?</div>
+    <div id="ing-delete-desc" style="font-size:13px;color:#6b7280;margin:0 4px 14px;line-height:1.5;"></div>
+    <button type="button" onclick="confirmIngDelete(false)" style="width:100%;padding:16px;border:1px solid #e5e7eb;border-radius:14px;background:#fff;font-size:16px;font-weight:600;color:#111;margin-bottom:10px;cursor:pointer;text-align:left;">🗑️ 삭제하기<small style="display:block;font-size:12px;font-weight:400;color:#6b7280;margin-top:3px;">영수증에 또 나오면 다시 식자재로 등록돼요</small></button>
+    <button type="button" onclick="confirmIngDelete(true)" style="width:100%;padding:16px;border:1px solid #e5e7eb;border-radius:14px;background:#fff;font-size:16px;font-weight:600;color:#e5484d;margin-bottom:10px;cursor:pointer;text-align:left;">🚫 삭제하고 다시 등록하지 않기<small style="display:block;font-size:12px;font-weight:400;color:#6b7280;margin-top:3px;">영수증 기록은 남고, 식자재로만 만들지 않아요. 서비스 설정 › 자동등록 제외 아이템에서 풀 수 있어요</small></button>
+    <button type="button" onclick="closeIngDelete()" style="width:100%;padding:14px;border:none;background:none;font-size:15px;color:#6b7280;cursor:pointer;">취소</button>
   </div>
 </div>
 
@@ -4936,7 +4947,7 @@
     <button class="sheet-close" onclick="closeSheet()">✕</button>
   </div>
   <div class="sheet-body">
-    <div style="font-size:12px;color:var(--ink-mute);margin-bottom:10px;line-height:1.5;">영수증 인식 시 아래 항목은 자동으로 목록에서 제외돼요.</div>
+    <div style="font-size:12px;color:var(--ink-mute);margin-bottom:10px;line-height:1.5;"><b>영수증에서 뺌</b>: 영수증 인식 결과에서 아예 빠져요.<br><b>식자재로 등록 안 함</b>: 영수증 기록은 남고 식자재로만 만들지 않아요.<br>해제하면 다음 영수증부터 다시 등록돼요.</div>
     <div class="vendor-list" id="ocr-excluded-list"></div>
     <div style="margin-top:12px;padding:12px 14px;background:var(--amber-soft);border-radius:10px;font-size:12px;color:var(--amber);line-height:1.5;">
       💡 영수증 항목 삭제 시 "제외할까요?" 질문에 동의하면 자동으로 추가돼요.
@@ -7090,18 +7101,19 @@ function renderOcrExcludedList() {
   list.innerHTML = items.map((e, i) => `
     <div class="vendor-item">
       <span class="vendor-name" style="flex:1;">${escapeHTML(e.key)}</span>
-      <span style="font-size:11px;color:var(--ink-mute);margin-right:8px;">${escapeHTML(e.originalName || e.key)}</span>
-      <button class="vendor-del" onclick="removeFromOcrExcluded(${i})">삭제</button>
+      <span style="font-size:11px;color:var(--ink-mute);margin-right:8px;">${e.type === 'ingredient' ? '식자재로 등록 안 함' : '영수증에서 뺌'}</span>
+      <button class="vendor-del" onclick="removeFromOcrExcluded(${i})">해제</button>
     </div>`).join('');
 }
 
 function removeFromOcrExcluded(idx) {
   if (!state.ocrExcluded) return;
-  const key = state.ocrExcluded[idx]?.key || '';
+  const item = state.ocrExcluded[idx] || {};
+  const key = item.key || '';
   state.ocrExcluded.splice(idx, 1);
   saveState();
   renderOcrExcludedList();
-  showToast(`"${key}" 제외 목록에서 해제했어요`);
+  showToast(item.type === 'ingredient' ? `"${key}" 해제했어요. 다음 영수증부터 다시 식자재로 등록돼요` : `"${key}" 제외 목록에서 해제했어요`);
 }
 
 // 사업자등록증 업종과 현재 카테고리 호환 여부 확인
@@ -8269,7 +8281,7 @@ async function handleReceiptFileSelected(event) {
       const before = ocrDraft.items.length;
       ocrDraft.items = ocrDraft.items.filter(it => {
         const n = (it.name || '').toLowerCase();
-        return !excluded.some(e => n.includes(e.key.toLowerCase()));
+        return !excluded.some(e => e.type !== 'ingredient' && n.includes(e.key.toLowerCase()));
       });
       ocrDraft._excludedCount = before - ocrDraft.items.length;
     } else {
@@ -9271,10 +9283,21 @@ function deleteIngredient() {
 
   // 사용중인 메뉴가 있으면 경고
   const usedIn = (state.menus || []).filter(m => (m.recipeItems || m.recipe || []).some(r => r.ingredientId === editingIng));
-  const msg = usedIn.length
-    ? `"${ing.name}"을(를) 삭제할까요?\n\n이 식자재를 사용 중인 메뉴 ${usedIn.length}개에서도 함께 빠져요.`
-    : `"${ing.name}"을(를) 삭제할까요?`;
-  if (!confirm(msg)) return;
+  document.getElementById('ing-delete-title').textContent = `"${ing.name}"을(를) 삭제할까요?`;
+  document.getElementById('ing-delete-desc').textContent = usedIn.length
+    ? `이 식자재를 쓰는 메뉴 ${usedIn.length}개에서도 함께 빠져요.`
+    : '';
+  document.getElementById('ing-delete-overlay').style.display = 'flex';
+}
+function closeIngDelete() {
+  document.getElementById('ing-delete-overlay').style.display = 'none';
+}
+function confirmIngDelete(neverAgain) {
+  closeIngDelete();
+  if (!editingIng) return;
+  const ing = state.ingredients.find(i => i.id === editingIng);
+  if (!ing) return;
+  if (neverAgain) addIngredientNeverAgain(ing.name);
   state.ingredients = state.ingredients.filter(i => i.id !== editingIng);
   // 구매항목 연결 참조도 정리
   (state.purchaseItems || []).forEach(pi => {
@@ -9289,7 +9312,21 @@ function deleteIngredient() {
   saveState();
   closeSheet();
   renderAll();
-  showToast('🗑️ 삭제했어요');
+  showToast(neverAgain ? `🚫 삭제했어요. "${ing.name}"은(는) 다시 등록하지 않을게요` : '🗑️ 삭제했어요');
+}
+
+// "다시 등록하지 않기" — 자동등록 제외 목록에 type:'ingredient' 로 넣는다.
+// type:'ingredient' 는 영수증 줄은 그대로 두고, 식자재로만 만들지 않는다 (classifyPurchaseItems 에서 확인).
+function addIngredientNeverAgain(name) {
+  const key = String(name || '').trim().slice(0, 20);
+  if (!key) return;
+  if (!state.ocrExcluded) state.ocrExcluded = [];
+  if (state.ocrExcluded.some(e => e.type === 'ingredient' && e.key === key)) return;
+  state.ocrExcluded.push({ key, originalName: key, type: 'ingredient', addedAt: Date.now() });
+}
+function isIngredientNeverAgain(name) {
+  const n = String(name || '').trim().toLowerCase();
+  return !!n && (state.ocrExcluded || []).some(e => e.type === 'ingredient' && String(e.key).toLowerCase() === n);
 }
 
 function saveIngredient() {
@@ -9795,6 +9832,9 @@ async function classifyPurchaseItems(newItems) {
       // 구매항목에 shortName 저장
       pi.shortName = result.shortName;
       pi.category = result.category;
+
+      // "다시 등록하지 않기"로 지운 식자재는 영수증 기록만 남기고 식자재로 만들지 않는다
+      if (isIngredientNeverAgain(result.shortName)) return;
 
       // 기존 식자재 중 같은 shortName 있으면 가격 업데이트, 없으면 신규 생성
       const existing = (state.ingredients || []).find(ing =>
