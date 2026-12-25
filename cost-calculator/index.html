@@ -10785,10 +10785,42 @@ async function loadCommunityComments(pid) {
   renderCommunityList();
 }
 
-function communityNick() {
-  if (state.communityNick) return state.communityNick;
+// 커뮤니티 이름 규칙 (겹치지 않게):
+//  1) 가게 이름이 있으면 "가게이름 사장님"
+//  2) 없으면 가게 주소의 동네를 붙여 "망원동 고깃집 사장님"
+//  3) 동네도 없으면 계정마다 고정된 4자리 번호를 붙여 "고깃집 사장님 #3821"
+// 사장님이 글쓰기 창에서 이름을 직접 바꾸면 그 이름을 쓴다. 이메일은 절대 쓰지 않는다(공개 화면).
+function communityIndustryNick() {
   const cat = CATEGORIES.find(c => c.id === state.category);
   return cat ? `${cat.shopName} 사장님` : '사장님';
+}
+function communityNeighborhood() {
+  const addr = ((state.storeInfo && state.storeInfo.address) || '');
+  const tokens = addr.split(/[\s,()]+/).filter(Boolean);
+  for (let i = tokens.length - 1; i >= 0; i--) {
+    if (/^[가-힣]+[0-9]*(동|읍|면|가)$/.test(tokens[i]) && tokens[i].length <= 8) return tokens[i];
+  }
+  return '';
+}
+function communityShortNo() {
+  const uid = cmUid() || '';
+  let h = 0;
+  for (let i = 0; i < uid.length; i++) h = (h * 31 + uid.charCodeAt(i)) >>> 0;
+  return String(1000 + (h % 9000));
+}
+function communityDefaultNick() {
+  const store = ((state.storeInfo && state.storeInfo.name) || '').trim().replace(/\s*사장님$/, '');
+  if (store) return (store.slice(0, 12) + ' 사장님');
+  const base = communityIndustryNick();
+  const town = communityNeighborhood();
+  if (town) return (town + ' ' + base).slice(0, 16);
+  return cmUid() ? (base + ' #' + communityShortNo()).slice(0, 16) : base;
+}
+function communityNick() {
+  const saved = state.communityNick;
+  // 예전에는 처음 글을 쓸 때 기본 이름("고깃집 사장님")이 저장됐다 → 그건 직접 정한 이름으로 보지 않는다
+  if (saved && saved !== communityIndustryNick() && saved !== '사장님') return saved;
+  return communityDefaultNick();
 }
 function setCommunityWriteCat(cat) {
   _cmWriteCat = cat;
@@ -10841,6 +10873,11 @@ async function saveCommunityEdit(pid, title, body, nick) {
     btn.disabled = false; btn.textContent = '수정하기';
   }
 }
+function rememberCommunityNick(nick) {
+  // 기본 이름 그대로면 저장하지 않는다 (가게 이름을 나중에 넣어도 자동으로 따라가게)
+  const next = nick === communityDefaultNick() ? '' : nick.slice(0, 16);
+  if ((state.communityNick || '') !== next) { state.communityNick = next; saveState(); }
+}
 async function submitCommunityPost() {
   if (cmNeedLogin()) return;
   const title = document.getElementById('cm-write-title').value.trim();
@@ -10859,7 +10896,7 @@ async function submitCommunityPost() {
       title: title.slice(0, 60), body: body.slice(0, 2000),
       createdAt: Date.now(), likes: [], commentCount: 0,
     });
-    if (nick !== state.communityNick) { state.communityNick = nick.slice(0, 16); saveState(); }
+    rememberCommunityNick(nick);
     closeSheet();
     showToast('글을 올렸어요');
     _cmOpen = new Set([pid]);
