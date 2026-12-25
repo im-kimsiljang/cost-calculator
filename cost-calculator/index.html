@@ -1229,6 +1229,9 @@
   .category-card.selected .cat-hint { color: var(--primary); }
 
   .onboard-footer { padding: 14px 24px calc(20px + env(safe-area-inset-bottom)); background: var(--bg); }
+  .onb-login-row { margin-top: 14px; text-align: center; font-size: 14px; color: var(--ink-mute); }
+  .onb-login-row[hidden] { display: none; }
+  .onb-login-row button { background: none; border: none; padding: 4px 2px; font: inherit; font-weight: 700; color: var(--primary); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .onboard-cta { width: 100%; background: var(--primary); color: #fff; border-radius: 14px; padding: 17px; font-size: 15px; font-weight: 700; }
   .onboard-cta:disabled { background: #cfd4e4; }
 
@@ -3342,6 +3345,8 @@
   </div>
   <div class="onboard-footer">
     <button class="onboard-cta" id="onboard-next" onclick="onbNext()">시작하기 →</button>
+    <!-- 이미 쓰던 사장님은 업종을 다시 고르지 않고 로그인만 하면 그대로 이어서 써요 (첫 화면에서만 보임) -->
+    <div class="onb-login-row" id="onb-login-row">이미 쓰고 계셨나요? <button type="button" onclick="loginWithGoogle()">Google로 로그인</button></div>
   </div>
 </div>
 
@@ -5740,6 +5745,8 @@ function onbGoPanel(n) {
   const dotIdx = _onbDotMap[n] ?? 0;
   document.querySelectorAll('.onb-dot').forEach((d, i) => d.classList.toggle('active', i === dotIdx));
   _onbStep = n;
+  const loginRow = document.getElementById('onb-login-row');
+  if (loginRow) loginRow.hidden = n !== 0 || !!(state.user && state.user.uid);
 }
 function onbNext() {
   if (_onbStep === 0) {
@@ -5968,6 +5975,7 @@ function logout() {
 
   // Return to onboarding flow
   _onbStep = 0;
+  { const r = document.getElementById('onb-login-row'); if (r) r.hidden = false; }
   document.querySelectorAll('.onb-panel').forEach((p, i) => p.classList.toggle('active', i === 0));
   document.querySelectorAll('.onb-dot').forEach((d, i) => d.classList.toggle('active', i === 0));
   document.getElementById('onboard-next').textContent = '시작하기 →';
@@ -6064,6 +6072,7 @@ async function deleteAccount() {
 
   // 4. 온보딩으로 이동
   _onbStep = 0;
+  { const r = document.getElementById('onb-login-row'); if (r) r.hidden = false; }
   document.querySelectorAll('.onb-panel').forEach((p, i) => p.classList.toggle('active', i === 0));
   document.querySelectorAll('.onb-dot').forEach((d, i) => d.classList.toggle('active', i === 0));
   document.getElementById('onboard-next').textContent = '시작하기 →';
@@ -10293,6 +10302,7 @@ function changeCategory() {
   if (!confirm('업종을 다시 선택하면 목표 메뉴 원가율이 해당 업종 표준으로 바뀝니다. 계속할까요?')) return;
   // 업종 선택 패널(1)로 직접 이동
   _onbStep = 0;
+  { const r = document.getElementById('onb-login-row'); if (r) r.hidden = true; } // 업종 바꾸기 화면에선 로그인 안내 숨김
   document.querySelectorAll('.onb-panel').forEach(p => p.classList.remove('active'));
   document.getElementById('onb-panel-1').classList.add('active');
   _onbStep = 1;
