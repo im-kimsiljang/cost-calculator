@@ -101,6 +101,15 @@ service cloud.firestore {
           (!(request.auth.uid in resource.data.likes) && d().likes == resource.data.likes.concat([request.auth.uid]))
           || ((request.auth.uid in resource.data.likes) && d().likes == resource.data.likes.removeAll([request.auth.uid]))
         ))
+        // 글쓴이 본인의 글 수정: 분류·제목·내용·이름만 (답변·하트 등은 못 건드림). 김실장 답변이 달린 글은 못 고침
+        || (resource.data.uid == request.auth.uid
+          && !resource.data.keys().hasAny(['answer'])
+          && changed().hasOnly(['cat', 'title', 'body', 'author', 'editedAt'])
+          && d().cat in ['question', 'tip', 'request']
+          && d().title is string && d().title.size() > 0 && d().title.size() <= 60
+          && d().body is string && d().body.size() > 0 && d().body.size() <= 2000
+          && d().author is string && d().author.size() <= 16
+          && d().editedAt is number)
         // 김실장 답변 하트: 내 uid 하나만 넣거나 빼기 (처음엔 필드가 없을 수 있음)
         || (changed().hasOnly(['answerLikes']) && (
           (!(request.auth.uid in resource.data.get('answerLikes', [])) && d().answerLikes == resource.data.get('answerLikes', []).concat([request.auth.uid]))
@@ -111,7 +120,9 @@ service cloud.firestore {
           d().commentCount == resource.data.commentCount + 1 || d().commentCount == resource.data.commentCount - 1
         ))
       );
-      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+      // 본인 글 삭제. 김실장 답변이 달린 글은 글쓴이가 못 지움 (운영자는 아래 isAdmin 으로 언제든)
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid
+        && !resource.data.keys().hasAny(['answer']);
       allow read, write: if isAdmin();
 
       // 댓글은 운영자(관리자 화면)만 남긴다. 사장님 화면에서는 댓글 쓰기를 없앴다.
