@@ -6424,9 +6424,10 @@ function renderGuestHome() {
 function menuItemHTML(menu, ratio) {
   const cls = ratioClass(ratio, state.target);
   const icon = (CATEGORIES.find(c => c.id === state.category) || {}).icon || '🍽';
-  const firstPhoto = (Array.isArray(menu.photos) && menu.photos[0]) || menu.photo;
+  // 사장님 사진이 없으면 자동으로 찾아 둔 음식 사진(autoImage)을 보여준다
+  const firstPhoto = (Array.isArray(menu.photos) && menu.photos[0]) || menu.photo || menu.autoImage;
   const thumb = firstPhoto
-    ? `<img class="menu-photo" src="${firstPhoto}">`
+    ? `<img class="menu-photo" src="${escapeHTML(firstPhoto)}" alt="" onerror="this.outerHTML='<div class=&quot;menu-icon&quot;>${icon}</div>'">`
     : `<div class="menu-icon">${icon}</div>`;
   const cost = calcCost(menu.recipeItems || []);
   const inactiveCls = (typeof normalizeMenuStatus === 'function' && normalizeMenuStatus(menu.status) === 'done') ? ' menu-item-inactive' : '';
@@ -6504,6 +6505,8 @@ function renderMenus() {
   list.querySelectorAll('.menu-item').forEach(el => {
     el.addEventListener('click', () => openMenuEditor(el.dataset.id));
   });
+  // 사진 없는 메뉴는 음식 사진을 자동으로 찾아 넣는다 (데모에서는 안 함)
+  if (typeof DEMO_MODE === 'undefined' || !DEMO_MODE) fetchMenuImages();
 }
 function updateMenuSortLabel() {
   const sel = document.getElementById('menus-sort');
@@ -7866,8 +7869,11 @@ function saveMenu() {
   if (editing) {
     const idx = state.menus.findIndex(m => m.id === editing);
     if (idx >= 0) {
+      const prev = state.menus[idx];
       state.menus[idx] = {
-        ...state.menus[idx],
+        ...prev,
+        // 메뉴 이름이 바뀌면 자동 사진은 새 이름으로 다시 찾는다
+        ...(prev.name !== name ? { autoImage: null, autoImageTriedFor: null } : {}),
         name, price, recipeItems, target: draftTarget, status,
         photos: draftMenuPhotos.slice(),
         photo: draftMenuPhotos[0] || null, // 하위 호환(리스트 썸네일)
@@ -10005,6 +10011,34 @@ async function fetchIngredientImages(ingIds) {
       }
     } catch (e) {
       console.warn('[fetchIngredientImages] 실패:', ing.name, e);
+    }
+  }
+}
+
+// ── 메뉴 사진 자동 찾기: 사진이 없는 메뉴는 메뉴 이름으로 음식 사진을 찾아 autoImage 에 넣는다 ──
+// 사장님이 사진을 넣으면 그 사진이 먼저 보인다. 한 번 못 찾은 메뉴는 이름이 바뀔 때까지 다시 찾지 않는다.
+const _menuImgBusy = new Set();
+async function fetchMenuImages() {
+  const targets = (state.menus || []).filter(m =>
+    m && m.name && !m.autoImage && !(Array.isArray(m.photos) && m.photos[0]) && !m.photo
+    && m.autoImageTriedFor !== m.name && !_menuImgBusy.has(m.id));
+  targets.forEach(m => _menuImgBusy.add(m.id)); // 화면이 여러 번 그려져도 같은 메뉴를 두 번 찾지 않게
+  for (const m of targets) {
+    try {
+      const res = await fetch('/api/naver-image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: m.name, kind: 'menu' }),
+      });
+      const data = res.ok ? await res.json() : null;
+      if (data && data.ok && data.imageUrl) m.autoImage = data.imageUrl;
+      else if (res.ok) m.autoImageTriedFor = m.name; // 결과 없음 → 같은 이름으로는 다시 안 찾음
+      saveState();
+      if (data && data.imageUrl) renderMenus();
+    } catch (e) {
+      console.warn('[fetchMenuImages] 실패:', e);
+    } finally {
+      _menuImgBusy.delete(m.id);
     }
   }
 }
