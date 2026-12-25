@@ -1920,8 +1920,10 @@
     text-align: right;
   }
   .ing-card .ing-cost-price {
-    display: flex; align-items: baseline; gap: 3px;
+    display: flex; align-items: baseline; justify-content: flex-end; gap: 3px;
   }
+  /* 구매 정보(1,000g · 10,640원)는 오른쪽 단위 가격 아래 */
+  .ing-card .ing-cost .ing-meta { margin-top: 6px; white-space: nowrap; }
   .ing-card .ing-cost-val {
     font-family: 'JetBrains Mono', monospace;
     font-size: 16px;
@@ -9444,7 +9446,6 @@ function renderIngredients() {
             ${vendorTag}
           </div>
           <div class="ing-name">${escapeHTML(ing.name)}${lossBadge}</div>
-          <div class="ing-meta">${Number(ing.purchaseAmount).toLocaleString('ko-KR')}${UNITS.find(u=>u.id===ing.purchaseUnit)?.label || ''} · ${fmtWon(ing.purchasePrice)}</div>
         </div>
         <div class="ing-cost">
           <div class="ing-cost-price">
@@ -9454,6 +9455,7 @@ function renderIngredients() {
             })()}</div>
             <div class="ing-cost-unit">원/${baseUnit === '개' ? '개' : `${ingM}${baseUnit}`}</div>
           </div>
+          <div class="ing-meta">${Number(ing.purchaseAmount).toLocaleString('ko-KR')}${UNITS.find(u=>u.id===ing.purchaseUnit)?.label || ''} · ${fmtWon(ing.purchasePrice)}</div>
         </div>
       </div>`;
   }).join('');
