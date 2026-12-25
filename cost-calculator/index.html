@@ -4428,7 +4428,6 @@
       <div class="cm-prompt-title">불편한 점이나 바라는 기능을 남겨 주세요</div>
       <div class="cm-prompt-sub">하나하나 살펴보고 답변드릴게요</div>
     </div>
-    <button class="cm-prompt-x" onclick="event.stopPropagation(); hideCommunityPrompt()" aria-label="닫기">✕</button>
   </div>
   <div id="cm-list"><div class="cm-empty">불러오는 중...</div></div>
   <div style="height:80px;"></div>
@@ -10529,7 +10528,7 @@ function hideCommunityPrompt() {
 }
 
 function renderCommunity() {
-  document.getElementById('cm-prompt').hidden = !!state.hideCommunityPrompt;
+  document.getElementById('cm-prompt').hidden = false; // 닫기 버튼 없이 항상 보인다
   loadCommunityNotice();
   loadCommunityPosts();
 }
