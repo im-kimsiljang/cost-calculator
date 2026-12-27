@@ -6294,7 +6294,9 @@ function loginWithKakao() {
   const P = iosAppPlugins();
   if (P) { openKakaoInAppBrowser(P).catch(() => showToast('카카오 로그인 창을 열지 못했어요')); return; }
   const ret = location.pathname + location.search;
-  location.href = '/api/auth/kakao?return=' + encodeURIComponent(ret);
+  // 웹: 휴대폰·태블릿이면 카카오톡 앱을 바로 열고(김실장 공통 /common/kakao-talk.js), 아니면 카카오 로그인 화면으로
+  import('/common/kakao-talk.js?v=1').then(m => m.startKakaoLogin(ret))
+    .catch(() => { location.href = '/api/auth/kakao?return=' + encodeURIComponent(ret); });
 }
 setTimeout(async function finishKakaoLogin() { // 화면 코드가 다 준비된 뒤에 실행
   const h = location.hash || '';

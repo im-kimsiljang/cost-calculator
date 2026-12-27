@@ -1,6 +1,7 @@
 // 카카오 로그인 → Firebase 로그인 표(커스텀 토큰)
 //
 // GET /api/auth/kakao?return=/cal/        → 카카오 로그인 화면으로 보낸다 (state 쿠키를 심는다)
+// GET /api/auth/kakao?return=/cal/&js=1   → state 만 JSON 으로 (웹 카카오 SDK 가 카카오톡 앱으로 로그인할 때)
 // GET /api/auth/kakao?code=...&state=...  → 카카오가 돌려보낸 주소. 카카오에 확인한 뒤
 //                                           /cal/#kakao_token=<Firebase 커스텀 토큰> 으로 돌려보낸다.
 //
@@ -206,6 +207,8 @@ module.exports = async function handler(req, res) {
     const state = makeState(nonce, ret, pk);
     res.setHeader('Set-Cookie', `${STATE_COOKIE}=${nonce}; Path=/api/auth; Max-Age=600; HttpOnly; Secure; SameSite=Lax`);
     res.setHeader('Cache-Control', 'no-store');
+    // 웹 카카오 SDK(휴대폰·태블릿에서 카카오톡 앱을 바로 연다)용: 서명한 state 만 돌려주고, 로그인 화면은 SDK 가 연다
+    if (q.js === '1') return res.status(200).json({ state, redirectUri: REDIRECT_URI });
     const url = new URL('https://kauth.kakao.com/oauth/authorize');
     url.searchParams.set('client_id', process.env.KAKAO_REST_API_KEY);
     url.searchParams.set('redirect_uri', REDIRECT_URI);
