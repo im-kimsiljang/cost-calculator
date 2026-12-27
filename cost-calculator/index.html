@@ -1200,6 +1200,8 @@
   .onboard-desc { font-size: 14px; color: var(--ink-mute); margin-bottom: 28px; }
   /* 온보딩 단계 패널 */
   .onb-dots-row { display: flex; justify-content: center; padding: calc(16px + env(safe-area-inset-top)) 0 4px; }
+  /* 단계 점은 의미가 없어서 숨김 — 줄은 남겨서 시계 줄 아래 여백 역할만 한다 */
+  .onb-dots-row .onb-dots { display: none; }
   .onb-dots { display: flex; gap: 6px; }
   .onb-dot { width: 6px; height: 6px; border-radius: 3px; background: var(--rule); transition: all 0.3s; }
   .onb-dot.active { width: 22px; background: var(--primary); }
