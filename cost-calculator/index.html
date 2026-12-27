@@ -514,6 +514,12 @@
     align-self: center;
   }
   .menu-info { flex: 1; min-width: 0; }
+  .menu-group-tag { display: inline-block; font-size: 11px; font-weight: 600; color: var(--ink-soft); background: var(--bg); padding: 2px 7px; border-radius: 7px; margin-right: 6px; vertical-align: 2px; }
+  .menu-group-chips { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 10px; padding-bottom: 2px; scrollbar-width: none; }
+  .menu-group-chips::-webkit-scrollbar { display: none; }
+  .menu-group-chips button { flex-shrink: 0; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--rule); background: var(--surface); font: inherit; font-size: 13px; font-weight: 500; color: var(--ink-soft); cursor: pointer; }
+  .menu-group-chips button.on { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); font-weight: 700; }
+  .menu-group-input { width: 100%; margin-top: 8px; padding: 11px 12px; border: 1px solid var(--rule); border-radius: 10px; background: var(--surface); font: inherit; font-size: 14px; color: var(--ink); }
   .menu-name { font-size: 16px; font-weight: 700; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .menu-meta { font-size: 12px; color: var(--ink-mute); font-family: 'JetBrains Mono', monospace; }
   .menu-ratio {
@@ -3427,6 +3433,7 @@
       </div>
     </div>
     <!-- 4줄: 메뉴 리스트 -->
+    <div id="menus-group-chips" class="menu-group-chips" hidden></div>
     <div id="menus-list"></div>
   </div>
 
@@ -3760,6 +3767,8 @@
   <div class="sheet-body">
     <div class="form-card">
       <input class="menu-name-input" id="in-name" placeholder="메뉴 이름을 입력하세요" maxlength="30">
+      <input class="menu-group-input" id="in-group" list="menu-group-list" placeholder="그룹 (예: 구이, 식사, 주류) · 비워 둬도 돼요" maxlength="12" autocomplete="off">
+      <datalist id="menu-group-list"></datalist>
       <div class="price-box">
         <div style="width:100%;">
           <div class="price-label">판매가</div>
@@ -3812,7 +3821,7 @@
           <span class="photo-count-badge" id="menu-photos-count">0/5</span>
         </div>
         <div class="photo-grid" id="menu-photos-grid"></div>
-        <input type="file" id="menu-photos-input" accept="image/*" multiple style="display:none;" onchange="handleMenuPhotosInput(event)">
+        <input type="file" id="menu-photos-input" accept="image/*" style="display:none;" onchange="handleMenuPhotosInput(event)">
       </div>
     </div>
 
@@ -4118,7 +4127,7 @@
           <span class="photo-count-badge" id="ing-photos-count">0/5</span>
         </div>
         <div class="photo-grid" id="ing-photos-grid"></div>
-        <input type="file" id="ing-photos-input" accept="image/*" multiple style="display:none;" onchange="handleIngPhotosInput(event)">
+        <input type="file" id="ing-photos-input" accept="image/*" style="display:none;" onchange="handleIngPhotosInput(event)">
       </div>
 
       <!-- 분류 -->
@@ -4403,7 +4412,7 @@
     </div>
     <div style="margin-bottom:24px;">
       <label style="font-size:13px;font-weight:600;color:var(--ink-soft);display:block;margin-bottom:8px;">📎 이미지 첨부 <span style="font-weight:400;color:var(--ink-mute);">(선택, 최대 3장)</span></label>
-      <input type="file" id="feedback-files" accept="image/*" multiple style="display:none;" onchange="previewFeedbackImages()">
+      <input type="file" id="feedback-files" accept="image/*" style="display:none;" onchange="previewFeedbackImages()">
       <button type="button" onclick="document.getElementById('feedback-files').click()" style="padding:14px 20px;border:1px solid var(--primary);border-radius:12px;background:var(--primary-soft);font-size:14px;font-weight:600;color:var(--primary);cursor:pointer;font-family:inherit;width:100%;text-align:center;">📷 사진 선택하기</button>
       <div id="feedback-preview" style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;"></div>
     </div>
@@ -5112,17 +5121,6 @@ const IS_STORE_APP = IS_ANDROID_APP || IS_IOS_APP;
 const ANDROID_PAY_OPEN = false;
 // 결제·가격·업그레이드 화면을 숨길지. 아이폰 앱은 항상 숨긴다 (애플 인앱결제는 따로 만든다)
 const HIDE_PAY = IS_IOS_APP || (IS_ANDROID_APP && !ANDROID_PAY_OPEN);
-// 토스 결제 스크립트는 결제를 여는 곳에서만 불러온다
-if (!HIDE_PAY) {
-  const tossScript = document.createElement('script');
-  tossScript.src = 'https://js.tosspayments.com/v2/standard';
-  document.head.appendChild(tossScript);
-} else {
-  // 앱 심사(결제 유도 금지): 앱 안에서는 알바 관리·가격 알림 등 다른 서비스 링크를 숨긴다 (그쪽에 결제 화면이 있음)
-  document.documentElement.classList.add('store-app');
-  const bizPremiumNote = document.getElementById('biz-premium-note');
-  if (bizPremiumNote) bizPremiumNote.remove(); // 사업자 정보의 프리미엄 가격 안내
-}
 const DEFAULT_STATE = {
   onboarded: false,
   category: null,
@@ -6764,7 +6762,7 @@ function menuItemHTML(menu, ratio, move) {
     <div class="menu-item${inactiveCls}" data-id="${menu.id}">
       ${thumb}
       <div class="menu-info">
-        <div class="menu-name">${escapeHTML(menu.name)}</div>
+        <div class="menu-name">${menu.group ? `<span class="menu-group-tag">${escapeHTML(menu.group)}</span>` : ''}${escapeHTML(menu.name)}</div>
         <div class="menu-meta">${fmtWon(menu.price)}  ·  원가 ${fmtWon(cost)}</div>
       </div>
       <div class="menu-ratio ${cls}">${fmtPct(ratio)}</div>
@@ -6802,7 +6800,31 @@ function escapeHTML(s) { return (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','
 // 메뉴 상태 정규화 (하위호환): status === 'done' 이면 판매종료, 그 외에는 판매중
 function normalizeMenuStatus(s) { return s === 'done' ? 'done' : 'active'; }
 
+// ── 메뉴 그룹 (구이, 식사, 주류 …). 메뉴마다 group 글자 하나. 목록 위 칩으로 골라 본다 ──
+const MENU_NO_GROUP = '\u0000none';
+let menuGroupFilter = ''; // '' = 전체
+function menuGroups() {
+  const seen = [];
+  (state.menus || []).forEach(m => { const g = (m.group || '').trim(); if (g && !seen.includes(g)) seen.push(g); });
+  return seen;
+}
+function setMenuGroupFilter(g) { menuGroupFilter = g; renderMenus(); }
+function renderMenuGroupChips() {
+  const el = document.getElementById('menus-group-chips');
+  if (!el) return;
+  const groups = menuGroups();
+  if (menuGroupFilter && menuGroupFilter !== MENU_NO_GROUP && !groups.includes(menuGroupFilter)) menuGroupFilter = '';
+  const hasNone = (state.menus || []).some(m => !(m.group || '').trim());
+  if (!hasNone && menuGroupFilter === MENU_NO_GROUP) menuGroupFilter = '';
+  el.hidden = groups.length === 0;
+  if (!groups.length) { menuGroupFilter = ''; el.innerHTML = ''; return; }
+  const chips = [['', '전체'], ...groups.map(g => [g, g]), ...(hasNone ? [[MENU_NO_GROUP, '그룹 없음']] : [])];
+  el.innerHTML = chips.map(([v, label], i) => `<button type="button" data-i="${i}" class="${v === menuGroupFilter ? 'on' : ''}">${escapeHTML(label)}</button>`).join('');
+  el.querySelectorAll('button').forEach(b => b.addEventListener('click', () => setMenuGroupFilter(chips[Number(b.dataset.i)][0])));
+}
+
 function renderMenus() {
+  renderMenuGroupChips();
   const menusMonthLabel = document.getElementById('menus-month-label');
   if (menusMonthLabel) menusMonthLabel.textContent = `${String(piSelectedYear).slice(-2)}년 ${piSelectedMonth + 1}월`;
 
@@ -6837,6 +6859,7 @@ function renderMenus() {
   let filtered = searchQ
     ? metrics.filter(x => (x.m.name || '').toLowerCase().includes(searchQ))
     : metrics;
+  if (menuGroupFilter) filtered = filtered.filter(x => menuGroupFilter === MENU_NO_GROUP ? !(x.m.group || '').trim() : (x.m.group || '').trim() === menuGroupFilter);
 
   if (filtered.length === 0) {
     list.innerHTML = `
@@ -7979,12 +8002,15 @@ function openMenuEditor(id, opts) {
   closeSheetSoft();
   setTemplateMissingHint([]);
   editing = id || null;
+  const groupList = document.getElementById('menu-group-list');
+  if (groupList) groupList.innerHTML = menuGroups().map(g => `<option value="${escapeHTML(g)}"></option>`).join('');
   const statusEl = document.getElementById('in-menu-status');
   if (id) {
     const m = state.menus.find(x => x.id === id);
     if (!m) return;
     document.getElementById('editor-title').textContent = '메뉴 수정';
     document.getElementById('in-name').value = m.name;
+    document.getElementById('in-group').value = m.group || '';
     document.getElementById('in-price').value = formatComma(m.price);
     draftRecipeItems = JSON.parse(JSON.stringify(m.recipeItems || []));
     draftTarget = m.target || state.target;
@@ -7996,6 +8022,8 @@ function openMenuEditor(id, opts) {
   } else {
     document.getElementById('editor-title').textContent = '새 메뉴 등록';
     document.getElementById('in-name').value = '';
+    // 그룹을 골라 보고 있을 때 새 메뉴를 만들면 그 그룹으로 시작한다
+    document.getElementById('in-group').value = menuGroupFilter && menuGroupFilter !== MENU_NO_GROUP ? menuGroupFilter : '';
     document.getElementById('in-price').value = '';
     draftRecipeItems = [];
     draftTarget = state.target;
@@ -8301,6 +8329,7 @@ function applyAdvicePortion(idx, newQty) {
 
 function saveMenu() {
   const name = document.getElementById('in-name').value.trim();
+  const group = (document.getElementById('in-group').value || '').trim().slice(0, 12);
   const price = parseNum(document.getElementById('in-price').value);
   const statusEl = document.getElementById('in-menu-status');
   const status = statusEl ? (statusEl.value === 'done' ? 'done' : 'active') : 'active';
@@ -8316,7 +8345,7 @@ function saveMenu() {
         ...prev,
         // 메뉴 이름이 바뀌면 자동 사진은 새 이름으로 다시 찾는다
         ...(prev.name !== name ? { autoImage: null, autoImageTriedFor: null } : {}),
-        name, price, recipeItems, target: draftTarget, status,
+        name, group, price, recipeItems, target: draftTarget, status,
         photos: draftMenuPhotos.slice(),
         photo: draftMenuPhotos[0] || null, // 하위 호환(리스트 썸네일)
       };
@@ -8325,7 +8354,7 @@ function saveMenu() {
   } else {
     state.menus.push({
       id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-      name, price, recipeItems, target: draftTarget, status,
+      name, group, price, recipeItems, target: draftTarget, status,
       photos: draftMenuPhotos.slice(),
       photo: draftMenuPhotos[0] || null, // 하위 호환(리스트 썸네일)
       createdAt: Date.now(),
@@ -8466,6 +8495,7 @@ async function handleMenuBoardFile(event) {
         name: it.name || '',
         price: it.price != null ? it.price : '',
         sub: [it.category, it.note].filter(Boolean).join(' · '),
+        group: (it.category || '').trim().slice(0, 12),
         recipe: recipeFromTemplate(tpl),
         dup,
         checked: !dup,
@@ -8553,6 +8583,7 @@ function saveMenuBoard() {
     state.menus.push({
       id: 'm_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 6),
       name: r.name.trim(),
+      group: r.group || '',
       price: Number(r.price) || 0,
       recipeItems: r.recipe.slice(),
       target: state.target,
@@ -10981,6 +11012,9 @@ function lbZoomAt(newScale, fx, fy, base) {
 }
 // 손을 뗐을 때: 너무 작거나 크면 범위 안으로, 화면 밖으로 나갔으면 안으로 부드럽게 되돌린다
 function lbSettle() {
+  // 아래로 끌다가 옅어진 배경을 되돌린다 (끄는 도중 두 손가락을 대면 옅은 채로 남던 문제)
+  const lbEl = document.getElementById('receipt-lightbox');
+  if (lbEl) lbEl.style.background = '#000';
   if (_lb.scale < 1.02) { _lb.scale = 1; _lb.x = 0; _lb.y = 0; }
   if (_lb.scale > LB_MAX) _lb.scale = LB_MAX;
   lbClamp();
@@ -11013,6 +11047,8 @@ function showLightbox(photo, title) {
   };
   stage.addEventListener('touchstart', e => {
     if (e.touches.length === 2) {
+      // 아래로 끌던 중이었다면 제자리로 돌려놓고 확대를 시작한다
+      if (pan && !pan.zoomed) { _lb.x = 0; _lb.y = 0; lb.style.background = '#000'; }
       const m = mid(e.touches[0], e.touches[1]);
       pinch = { d: dist(e.touches[0], e.touches[1]), base: { scale: _lb.scale, x: _lb.x, y: _lb.y, fx: m.x, fy: m.y } };
       pan = null; lastTap = 0;
@@ -11036,10 +11072,12 @@ function showLightbox(photo, title) {
       if (Math.abs(dx) + Math.abs(dy) > 8) moved = true;
       if (pan.zoomed) {
         _lb.x = pan.x + dx; _lb.y = pan.y + dy; lbClamp(); lbApply(false);
-      } else if (dy > 0) {
-        // 확대하지 않은 상태에서 아래로 끌기: 사진이 따라 내려오고 배경이 옅어진다
-        _lb.x = 0; _lb.y = dy; lbApply(false);
+      } else if (dy > 12 && dy > Math.abs(dx) * 1.5) {
+        // 확대하지 않은 상태에서 분명히 아래로 끌 때만: 사진이 따라 내려오고 배경이 옅어진다
+        _lb.x = 0; _lb.y = dy - 12; lbApply(false);
         lb.style.background = `rgba(0,0,0,${Math.max(0.3, 1 - dy / 400)})`;
+      } else if (_lb.y !== 0) {
+        _lb.x = 0; _lb.y = 0; lbApply(false); lb.style.background = '#000';
       }
     }
   }, { passive: false });
