@@ -3802,7 +3802,7 @@
 
       <div class="slider-wrap">
         <div class="slider-head">
-          <span class="slider-label">목표 메뉴 원가율</span>
+          <span class="slider-label">메뉴 원가율 목표</span>
           <span class="slider-val" id="target-val">30%</span>
         </div>
         <input type="range" min="10" max="60" value="30" id="target-slider">
@@ -4632,13 +4632,13 @@
 <div class="sheet" id="target-sheet">
   <div class="sheet-handle"></div>
   <div class="sheet-header">
-    <div class="sheet-title">목표 메뉴 원가율 수정</div>
+    <div class="sheet-title">메뉴 원가율 목표 수정</div>
     <button class="sheet-close" onclick="closeSheet()">✕</button>
   </div>
   <div class="sheet-body">
     <div class="form-card">
       <div class="slider-head">
-        <span class="slider-label">목표 메뉴 원가율</span>
+        <span class="slider-label">메뉴 원가율 목표</span>
         <span class="slider-val" id="set-target-val">30%</span>
       </div>
       <input type="range" min="10" max="60" value="30" id="set-target-slider">
@@ -4784,7 +4784,7 @@
       </div>
       <div class="setting-row">
         <div class="setting-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></div>
-        <div class="setting-label">목표 메뉴 원가율</div>
+        <div class="setting-label">메뉴 원가율 목표</div>
         <div class="setting-value" id="acc-target">—</div>
       </div>
     </div>
@@ -5200,19 +5200,43 @@ function saveState() {
     console.warn('localStorage save failed (quota exceeded?):', e);
     showToast('이 휴대폰 저장 공간이 부족해서 저장하지 못했어요. 로그인돼 있으면 서버에는 저장돼요.');
   }
+  markUnsynced();
   saveToFirestoreDebounced();
 }
 
 // ── FIRESTORE SYNC ──
+// 서버에 아직 못 올린 수정이 있다는 표시. 이 표시가 있으면 앱을 다시 열 때 서버 값으로 덮어쓰지 않는다
+// (저장 직후 화면이 새로 열리거나 서버 저장이 실패했을 때, 방금 고친 내용이 사라지던 문제).
+const UNSYNCED_KEY = 'ksj-cal-unsynced';
+let _saveSeq = 0;
+function markUnsynced() {
+  _saveSeq++;
+  const uid = state.user && state.user.uid;
+  if (!uid || DEMO_MODE) return;
+  try { localStorage.setItem(UNSYNCED_KEY, uid); } catch (_) {}
+}
+function hasUnsynced(uid) {
+  try { return !!uid && localStorage.getItem(UNSYNCED_KEY) === uid; } catch (_) { return false; }
+}
 let _firestoreTimer = null;
 function saveToFirestoreDebounced() {
   if (DEMO_MODE || !window.firebaseReady) return;
   clearTimeout(_firestoreTimer);
-  _firestoreTimer = setTimeout(saveToFirestore, 1500);
+  _firestoreTimer = setTimeout(() => { _firestoreTimer = null; saveToFirestore(); }, 1500);
 }
+// 다른 앱으로 넘어가거나 화면을 닫을 때, 기다리던 서버 저장을 바로 보낸다
+function flushFirestoreSave() {
+  if (!_firestoreTimer) return;
+  clearTimeout(_firestoreTimer);
+  _firestoreTimer = null;
+  saveToFirestore();
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushFirestoreSave(); });
+window.addEventListener('pagehide', flushFirestoreSave);
 async function saveToFirestore() {
   const uid = state.user && state.user.uid;
   if (!uid || !window.firebaseReady) return;
+  const seq = _saveSeq;
   try {
     const ref = window.fbDoc(window.fbDb, 'users', uid);
     // 구독(subscription)은 서버(결제·취소·웹훅 API)가 관리한다.
@@ -5220,18 +5244,30 @@ async function saveToFirestore() {
     // (merge: true 라 Firestore 의 data.subscription 은 그대로 유지됨)
     // 영수증 사진(receiptPhoto)은 users 문서에 넣지 않는다. 사진은 receipts 하위 문서에 따로 저장.
     const { subscription: _sub, ...data } = JSON.parse(JSON.stringify(state, (k, v) => k === 'receiptPhoto' ? undefined : v));
+    const savedAt = new Date().toISOString();
     await window.fbSetDoc(ref, {
       data,
-      updatedAt: new Date().toISOString(),
+      updatedAt: savedAt,
     }, { merge: true });
+    _cloudUpdatedAt = savedAt;
+    // 올리는 사이에 또 고친 게 없으면 '못 올린 수정' 표시를 지운다
+    if (seq === _saveSeq) { try { localStorage.removeItem(UNSYNCED_KEY); } catch (_) {} }
     _cloudSaveFailNotified = 0;
   } catch (e) {
     console.warn('Firestore save error:', e);
-    notifyCloudSaveFailed();
+    // 서버 문서 한 개는 1MB까지만 담긴다. 사진이 많으면 넘어서 저장이 안 된다 → 크기를 같이 알려 준다
+    let mb = 0;
+    try { mb = JSON.stringify(state, (k, v) => k === 'receiptPhoto' ? undefined : v).length / 1048576; } catch (_) {}
+    notifyCloudSaveFailed(mb);
   }
 }
 let _cloudSaveFailNotified = 0;
-function notifyCloudSaveFailed() {
+function notifyCloudSaveFailed(mb) {
+  if (mb >= 0.95 && Date.now() - _cloudSaveFailNotified >= 5 * 60000) {
+    _cloudSaveFailNotified = Date.now();
+    showToast(`사진이 많아서 서버에 저장하지 못했어요 (${mb.toFixed(1)}MB / 한도 1MB). 이 휴대폰에는 저장돼 있어요.`);
+    return;
+  }
   // 같은 안내를 5분에 한 번만
   if (Date.now() - _cloudSaveFailNotified < 5 * 60000) return;
   _cloudSaveFailNotified = Date.now();
@@ -5385,10 +5421,18 @@ async function loadFromFirestore(uid) {
     _lastCloudHadData = !!(snap.exists() && (snap.data().data || snap.data().agreements));
     if (snap.exists() && snap.data().data) {
       const cloud = snap.data().data;
-      // 클라우드 데이터가 로컬보다 메뉴가 많으면 클라우드 우선
-      if ((cloud.menus || []).length >= (state.menus || []).length) {
+      // 이 휴대폰에 서버로 못 올린 수정이 남아 있으면 이 휴대폰 것을 지키고 서버에 다시 올린다.
+      // 아니면: 클라우드 데이터가 로컬보다 메뉴가 많거나 같으면 클라우드 우선
+      if (hasUnsynced(uid) && state.user && state.user.uid === uid) {
+        saveToFirestoreDebounced();
+      } else if ((cloud.menus || []).length >= (state.menus || []).length) {
         Object.assign(state, cloud);
         state.user.uid = uid; // uid 유지
+        _cloudUpdatedAt = snap.data().updatedAt || '';
+      } else {
+        // 이 휴대폰에 메뉴가 더 많다 = 서버에 못 올라간 내용이 있다 → 지키고 서버에 올린다
+        markUnsynced();
+        saveToFirestoreDebounced();
       }
       // 구독 상태는 메뉴 수와 무관하게 항상 서버 값을 따른다 (환불·자동결제 결과 반영)
       state.subscription = { ...DEFAULT_SUBSCRIPTION, ...(cloud.subscription || {}) };
@@ -5401,6 +5445,37 @@ async function loadFromFirestore(uid) {
   // 영수증 사진: 예전 방식 데이터 옮기기 + 못 올린 사진 다시 올리기
   migrateReceiptPhotos().then(syncPendingReceiptPhotos);
 }
+
+// ── 다른 기기에서 고친 내용 받아 오기 ──
+// 앱은 켤 때만 서버 내용을 받아 와서, 아이폰에서 고친 것이 안드로이드에 안 보였다.
+// 앱으로 돌아올 때마다 서버가 바뀌었는지 보고, 이 기기에 못 올린 수정이 없을 때만 받아 온다.
+let _cloudUpdatedAt = '';
+let _cloudPullAt = 0;
+async function refreshFromCloud() {
+  const uid = state.user && state.user.uid;
+  if (!uid || DEMO_MODE || !window.firebaseReady) return;
+  if (hasUnsynced(uid) || _firestoreTimer) return;            // 이 기기 수정이 먼저
+  if (document.querySelector('.sheet.show')) return;           // 뭔가 고치는 중
+  if (Date.now() - _cloudPullAt < 20000) return;
+  _cloudPullAt = Date.now();
+  try {
+    const snap = await window.fbGetDoc(window.fbDoc(window.fbDb, 'users', uid));
+    if (!snap.exists() || !snap.data().data) return;
+    const at = snap.data().updatedAt || '';
+    if (!at || at === _cloudUpdatedAt) return;                 // 바뀐 게 없다
+    if (hasUnsynced(uid) || _firestoreTimer || document.querySelector('.sheet.show')) return; // 받는 사이에 고쳤으면 그만둔다
+    const cloud = snap.data().data;
+    const me = state.user;
+    Object.assign(state, cloud);
+    state.user = { ...me, ...(cloud.user || {}), uid };
+    state.subscription = { ...DEFAULT_SUBSCRIPTION, ...(cloud.subscription || {}) };
+    _cloudUpdatedAt = at;
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (_) {}
+    if (typeof renderAll === 'function') renderAll();
+  } catch (e) { console.warn('cloud refresh error:', e); }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshFromCloud(); });
+window.addEventListener('focus', refreshFromCloud);
 
 // ── 네이버 이미지 일괄 정리 마이그레이션 (1회만 실행) ──
 function migrateOnce_clearNaverImages() {
@@ -8291,8 +8366,8 @@ function recalc() {
   renderMenuAdvice({ cost, price, ratio, hasRecipe });
 
   const saveBtn = document.getElementById('save-btn');
-  // 이미 있는 메뉴는 레시피가 없어도 저장할 수 있다 (메뉴판 사진으로 등록한 메뉴의 그룹·이름·가격을 고칠 때)
-  if (saveBtn) saveBtn.disabled = !(name && price > 0 && (hasRecipe || !!editing));
+  // 이름과 판매가만 있으면 저장할 수 있다. 레시피와 사용량은 나중에 채워도 된다.
+  if (saveBtn) saveBtn.disabled = !(name && price > 0);
 }
 
 // ── 메뉴 상세 어드바이스 (가격 조정 / 양 조절 / 재료 비중) ──
@@ -8404,8 +8479,9 @@ function saveMenu() {
   const statusEl = document.getElementById('in-menu-status');
   const status = statusEl ? (statusEl.value === 'done' ? 'done' : 'active') : 'active';
   const recipeItems = draftRecipeItems
-    .filter(r => r.ingredientId && (Number(r.qty) || 0) > 0)
-    .map(r => ({ ingredientId: r.ingredientId, qty: Number(r.qty) }));
+    // 사용량을 아직 안 넣은 재료도 그대로 저장한다 (원가는 0원으로 계산, 나중에 채우면 됨)
+    .filter(r => r.ingredientId)
+    .map(r => ({ ingredientId: r.ingredientId, qty: Math.max(0, Number(r.qty) || 0) }));
 
   if (editing) {
     const idx = state.menus.findIndex(m => m.id === editing);
@@ -10799,7 +10875,7 @@ function renderPickerList() {
     if (document.visibilityState !== 'visible' || !loadedTag) return;
     if (Date.now() - lastCheck < 30000) return;
     lastCheck = Date.now();
-    getTag().then(t => { if (t && t !== loadedTag && !busy()) location.reload(); });
+    getTag().then(t => { if (t && t !== loadedTag && !busy() && !hasUnsynced(state.user && state.user.uid)) location.reload(); });
   });
 })();
 function openSheet(id) {
@@ -10847,11 +10923,11 @@ function saveTarget() {
   saveState();
   closeSheet();
   renderAll();
-  showToast('🎯 목표 메뉴 원가율을 저장했어요');
+  showToast('🎯 메뉴 원가율 목표를 저장했어요');
 }
 
 function changeCategory() {
-  if (!confirm('업종을 다시 선택하면 목표 메뉴 원가율이 해당 업종 표준으로 바뀝니다. 계속할까요?')) return;
+  if (!confirm('업종을 다시 선택하면 메뉴 원가율 목표가 해당 업종 표준으로 바뀝니다. 계속할까요?')) return;
   // 업종 선택 패널(1)로 직접 이동
   _onbStep = 0;
   { const r = document.getElementById('onb-login-row'); if (r) r.hidden = true; } // 업종 바꾸기 화면에선 로그인 안내 숨김
