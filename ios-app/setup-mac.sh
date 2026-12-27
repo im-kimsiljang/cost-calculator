@@ -27,6 +27,15 @@ if ! /usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes" "$PLIST" >/dev/null 2>
   /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string $REVERSED" "$PLIST"
 fi
 
+# 카카오 로그인이 끝나고 앱으로 돌아오는 주소(com.kimsiljang.cal://kakao) 등록
+if ! /usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes" "$PLIST" | grep -q "com.kimsiljang.cal$"; then
+  N=$(/usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes" "$PLIST" | grep -c "CFBundleURLSchemes")
+  /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:$N dict" "$PLIST"
+  /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:$N:CFBundleURLSchemes array" "$PLIST"
+  /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:$N:CFBundleURLSchemes:0 string com.kimsiljang.cal" "$PLIST"
+fi
+echo "카카오 로그인 돌아오기 주소: 넣었어요"
+
 # 카메라·사진 사용 안내 문구 (없으면 아이폰이 사진 찍기·고르기를 막는다)
 set_usage() {
   if /usr/libexec/PlistBuddy -c "Print :$1" "$PLIST" >/dev/null 2>&1; then

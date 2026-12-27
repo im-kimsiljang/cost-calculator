@@ -9,6 +9,12 @@
 //   그 계정으로 로그인한다 (같은 사람으로 본다).
 // - 이메일·닉네임·토큰은 로그에 남기지 않는다.
 //
+//
+// 아이폰 앱: GET /api/auth/kakao?return=/cal/&app=ios&pk=<앱이 만든 임의 키>
+//   앱은 아이폰 기본 브라우저 창(SFSafariViewController)으로 연다. 로그인이 끝나면 앱 주소
+//   com.kimsiljang.cal://kakao#d=<암호문> 으로 돌려보낸다. 토큰은 pk 로 암호화(AES-GCM)하므로
+//   같은 앱 주소를 가로채는 다른 앱이 있어도 토큰을 읽을 수 없다 (pk 는 앱 메모리에만 있음).
+//
 // 환경 변수: KAKAO_REST_API_KEY, KAKAO_CLIENT_SECRET (Sensitive), FIREBASE_SERVICE_ACCOUNT
 const crypto = require('crypto');
 const { admin, init: initAdmin } = require('../../lib/firebase-admin');
@@ -26,21 +32,34 @@ function stateKey() {
 function sign(body) {
   return crypto.createHmac('sha256', stateKey()).update(body).digest('base64url');
 }
-function makeState(nonce, ret) {
-  const body = `${nonce}.${Date.now() + STATE_TTL_MS}.${Buffer.from(ret).toString('base64url')}`;
+function makeState(nonce, ret, pk) {
+  let body = `${nonce}.${Date.now() + STATE_TTL_MS}.${Buffer.from(ret).toString('base64url')}`;
+  if (pk) body += `.${pk}`;
   return `${body}.${sign(body)}`;
 }
 function readState(state) {
   const parts = String(state || '').split('.');
-  if (parts.length !== 4) return null;
-  const [nonce, exp, retB64, sig] = parts;
-  const want = sign(`${nonce}.${exp}.${retB64}`);
+  if (parts.length !== 4 && parts.length !== 5) return null;
+  const sig = parts.pop();
+  const [nonce, exp, retB64, pk] = parts;
+  const want = sign(parts.join('.'));
   const a = Buffer.from(sig), b = Buffer.from(want);
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
   if (!(Number(exp) > Date.now())) return { expired: true };
   let ret = '/cal/';
   try { ret = safeReturn(Buffer.from(retB64, 'base64url').toString()); } catch (_) {}
-  return { nonce, ret };
+  return { nonce, ret, pk: pk || '' };
+}
+
+const APP_SCHEME = 'com.kimsiljang.cal://kakao';
+function safePk(v) { const s = String(v || ''); return /^[\w-]{43}$/.test(s) ? s : ''; } // 32바이트 base64url
+// 토큰을 앱 키로 암호화: iv.암호문(+태그)  (브라우저 WebCrypto AES-GCM 과 같은 형식)
+function sealForApp(pk, text) {
+  const key = crypto.createHash('sha256').update(Buffer.from(pk, 'base64url')).digest();
+  const iv = crypto.randomBytes(12);
+  const c = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const ct = Buffer.concat([c.update(text, 'utf8'), c.final(), c.getAuthTag()]);
+  return `${iv.toString('base64url')}.${ct.toString('base64url')}`;
 }
 
 // 로그인 뒤 돌아갈 곳은 김실장 앱(/cal/ 원가 계산기, /alba/ 알바 관리, /price/ 식자재 가격 알림) 아래만 허용
@@ -59,12 +78,28 @@ function readCookie(req, name) {
   return '';
 }
 
-function back(res, ret, hash) {
+function back(res, ret, hash, pk) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Referrer-Policy', 'no-referrer');
+  if (pk) return backToApp(res, hash, pk);
   res.statusCode = 302;
   res.setHeader('Location', `${SITE}${safeReturn(ret)}#${hash}`);
   res.end();
+}
+
+// 아이폰 앱으로 돌려보내기: 앱 주소로 바로 넘기고, 막히면 누를 버튼을 보여 준다
+function backToApp(res, hash, pk) {
+  const m = /^kakao_token=(.+)$/.exec(hash);
+  const frag = m ? `d=${sealForApp(pk, decodeURIComponent(m[1]))}` : hash;
+  const url = `${APP_SCHEME}#${frag}`;
+  const ok = !!m;
+  res.statusCode = 200;
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.end(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>김실장</title><style>body{font-family:-apple-system,sans-serif;text-align:center;padding:80px 24px;color:#1a1d29}
+a{display:inline-block;margin-top:24px;padding:14px 28px;border-radius:12px;background:#3b5bfd;color:#fff;text-decoration:none;font-weight:700}</style></head>
+<body><p>${ok ? '카카오 로그인이 끝났어요.' : '카카오 로그인을 마치지 못했어요.'}</p><a href="${url}">앱으로 돌아가기</a>
+<script>location.replace(${JSON.stringify(url)});</script></body></html>`);
 }
 
 async function kakaoToken(code) {
@@ -103,7 +138,8 @@ module.exports = async function handler(req, res) {
   if (!q.code && !q.error) {
     const nonce = crypto.randomBytes(16).toString('hex');
     const ret = safeReturn(q.return);
-    const state = makeState(nonce, ret);
+    const pk = q.app === 'ios' ? safePk(q.pk) : '';
+    const state = makeState(nonce, ret, pk);
     res.setHeader('Set-Cookie', `${STATE_COOKIE}=${nonce}; Path=/api/auth; Max-Age=600; HttpOnly; Secure; SameSite=Lax`);
     res.setHeader('Cache-Control', 'no-store');
     const url = new URL('https://kauth.kakao.com/oauth/authorize');
@@ -119,8 +155,9 @@ module.exports = async function handler(req, res) {
   // 2) 카카오가 돌려보냄
   const st = readState(q.state);
   const ret = st && st.ret ? st.ret : '/cal/';
+  const pk = st && !st.expired ? safePk(st.pk) : '';
   res.setHeader('Set-Cookie', `${STATE_COOKIE}=; Path=/api/auth; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
-  if (q.error) return back(res, ret, 'kakao_error=cancelled');
+  if (q.error) return back(res, ret, 'kakao_error=cancelled', pk);
   if (!st) { console.warn('[kakao] state: bad signature'); return back(res, ret, 'kakao_error=state'); }
   if (st.expired) { console.warn('[kakao] state: expired'); return back(res, ret, 'kakao_error=expired'); }
   const saved = readCookie(req, STATE_COOKIE);
@@ -156,9 +193,9 @@ module.exports = async function handler(req, res) {
       }
     }
     const token = await auth.createCustomToken(uid, { provider: 'kakao' });
-    return back(res, ret, `kakao_token=${encodeURIComponent(token)}`);
+    return back(res, ret, `kakao_token=${encodeURIComponent(token)}`, pk);
   } catch (e) {
     console.warn('[kakao] login failed:', e && e.message, e && e.why);
-    return back(res, ret, 'kakao_error=failed');
+    return back(res, ret, 'kakao_error=failed', pk);
   }
 };

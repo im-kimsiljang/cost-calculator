@@ -6102,8 +6102,52 @@ function markLastLogin() {
 // /cal/#kakao_token=… 으로 돌려보낸다. 여기서 그 표로 로그인한다. (웹·안드로이드·아이폰 앱 모두 같은 방식)
 // 카카오 개발자 앱 설정과 Vercel 키(KAKAO_REST_API_KEY, KAKAO_CLIENT_SECRET)가 끝나면 true 로 켠다.
 const KAKAO_LOGIN_ENABLED = true;
+// 아이폰 앱: 아이폰 기본 브라우저 창(Browser 플러그인)으로 카카오를 열고, 앱 주소(com.kimsiljang.cal://kakao)로 돌아온다.
+// 토큰은 이 창에서 만든 임의 키(pk)로 암호화돼 돌아오므로 여기서 푼다. 플러그인이 없는 옛 앱은 지금처럼 앱 안에서 연다.
+let _kakaoAppKey = null;
+function iosAppPlugins() {
+  const P = IS_IOS_APP && window.Capacitor && window.Capacitor.Plugins;
+  return P && P.Browser && P.App ? P : null;
+}
+async function openKakaoInAppBrowser(P) {
+  const raw = crypto.getRandomValues(new Uint8Array(32));
+  _kakaoAppKey = raw;
+  const pk = btoa(String.fromCharCode(...raw)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const url = location.origin + '/api/auth/kakao?app=ios&return=' + encodeURIComponent(location.pathname) + '&pk=' + pk;
+  await P.Browser.open({ url, presentationStyle: 'popover' });
+}
+function b64uBytes(s) {
+  const b = atob(s.replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(b, c => c.charCodeAt(0));
+}
+async function openKakaoAppResult(d) {
+  if (!_kakaoAppKey) throw new Error('no_key');
+  const [iv, ct] = d.split('.');
+  const keyBytes = await crypto.subtle.digest('SHA-256', _kakaoAppKey);
+  const key = await crypto.subtle.importKey('raw', keyBytes, 'AES-GCM', false, ['decrypt']);
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64uBytes(iv) }, key, b64uBytes(ct));
+  _kakaoAppKey = null;
+  return new TextDecoder().decode(plain);
+}
+(function listenKakaoAppReturn() {
+  const P = iosAppPlugins();
+  if (!P) return;
+  P.App.addListener('appUrlOpen', async (ev) => {
+    const u = String((ev && ev.url) || '');
+    if (!u.startsWith('com.kimsiljang.cal://kakao')) return;
+    try { await P.Browser.close(); } catch (e) {}
+    const params = new URLSearchParams(u.split('#')[1] || '');
+    const err = params.get('kakao_error');
+    if (err) { if (err !== 'cancelled') showToast('카카오 로그인에 실패했어요. 다시 시도해주세요.' + `\n(${err})`); return; }
+    try { await signInWithKakaoToken(await openKakaoAppResult(params.get('d') || '')); }
+    catch (e) { showToast('카카오 로그인에 실패했어요. 다시 시도해주세요.\n(app)'); }
+  });
+})();
+
 function loginWithKakao() {
   closeSheet();
+  const P = iosAppPlugins();
+  if (P) { openKakaoInAppBrowser(P).catch(() => showToast('카카오 로그인 창을 열지 못했어요')); return; }
   const ret = location.pathname + location.search;
   location.href = '/api/auth/kakao?return=' + encodeURIComponent(ret);
 }
@@ -6119,6 +6163,9 @@ setTimeout(async function finishKakaoLogin() { // 화면 코드가 다 준비된
   }
   const token = params.get('kakao_token');
   if (!token) return;
+  await signInWithKakaoToken(token);
+}, 0);
+async function signInWithKakaoToken(token) {
   await new Promise(r => {
     const check = setInterval(() => { if (window.firebaseReady) { clearInterval(check); r(); } }, 200);
     setTimeout(() => { clearInterval(check); r(); }, 8000);
@@ -6131,7 +6178,7 @@ setTimeout(async function finishKakaoLogin() { // 화면 코드가 다 준비된
     console.warn('Kakao login error:', e && e.code);
     showToast('카카오 로그인에 실패했어요. 다시 시도해주세요.' + (e && e.code ? `\n(${e.code})` : ''));
   }
-}, 0);
+}
 
 // ── Apple 로그인 ──
 // 아이폰 앱: 아이폰 기본 Apple 로그인 창 → 받은 토큰으로 Firebase 로그인.
