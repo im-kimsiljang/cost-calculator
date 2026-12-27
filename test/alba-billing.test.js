@@ -86,7 +86,7 @@ test('시작일 전에는 일반 회원은 결제할 수 없고, 관리자는 �
   assert.equal((await alba.subscribe({ db, toss }, me, req('alba', 5900), early)).charged, true);
   await rejects(alba.subscribe({ db: fakeDb({ 'admins/a@b.c': {} }), toss }, { ...me, email_verified: false }, req('alba', 5900), early), 'NOT_OPEN');
 });
-test('알바 단독: 5,900원, 30일. 원가계산기는 그대로', async () => {
+test('알바 단독: 5,900원, 30일. 원가 계산기는 그대로', async () => {
   const db = fakeDb({ 'users/u1': { data: { menus: [1] } } }), toss = fakeToss();
   const r = await alba.subscribe({ db, toss }, me, req('alba', 5900), OPEN);
   assert.equal(toss.charges[0].amount, 5900);
@@ -108,7 +108,7 @@ test('묶음 새 가입을 닫아 두면 카드 등록·결제 없이 거절하�
     assert.equal((await alba.subscribe({ db: old, toss }, me, req('bundle', 9800), OPEN)).charged, false);
   } finally { pricing.BUNDLE_OPEN = true; }
 });
-test('묶음: 9,800원, 원가계산기도 프리미엄. 처음 쓰는 회원 문서도 만든다', async () => {
+test('묶음: 9,800원, 원가 계산기도 프리미엄. 처음 쓰는 회원 문서도 만든다', async () => {
   for (const seed of [{}, { 'users/u1': { data: { menus: [1] } } }]) {
     const db = fakeDb(seed), toss = fakeToss();
     await alba.subscribe({ db, toss }, me, req('bundle', 9800), OPEN);
@@ -180,7 +180,7 @@ test('자동결제 저장이 실패해도 다음 실행 때 재청구 없이 저
   assert.equal((await cron(db, toss, OPEN + 30.5 * DAY)).charged, 1);
   assert.equal(toss.charges.length, 2);
 });
-test('해지: 기간 끝까지 쓰고, 청구 없이 끝난다 (묶음은 원가계산기도)', async () => {
+test('해지: 기간 끝까지 쓰고, 청구 없이 끝난다 (묶음은 원가 계산기도)', async () => {
   const db = fakeDb(), toss = fakeToss();
   await alba.subscribe({ db, toss }, me, req('bundle', 9800), OPEN);
   await alba.setCancelled(db, 'u1', true, OPEN);
@@ -334,7 +334,7 @@ test('연간 갱신 안내 메일: 결제 7일 전에 한 번만, 해지했거�
 });
 test('안내 메일 내용: 서비스 이름, 결제 예정일, 59,000원, 해지 방법, 문의 메일', () => {
   const mail = require('../lib/renewal-mail');
-  for (const [product, name] of [['alba', '알바 관리'], ['premium', '원가계산기 프리미엄']]) {
+  for (const [product, name] of [['alba', '알바 관리'], ['premium', '원가 계산기 프리미엄']]) {
     const m = mail.buildMail({ product, payDate: '2028-01-27T15:30:00.000Z', amount: 59000 });
     for (const body of [m.html, m.text]) for (const w of [name, '2028년 1월 28일', '59,000원', '설정 → 구독 정보', 'cony@yumyum.im']) assert.ok(body.includes(w), `${product}: ${w}`);
     assert.ok(m.subject.includes(name));
@@ -387,14 +387,14 @@ test('API: 로그인 없이 부르면 401, 시작일 전 결제는 403', async (
   assert.equal((await call('alba', null, 'GET')).code, 200);
   assert.equal((await call('alba', { action: 'subscribe', ...req('alba', 5900) })).code, now < new Date(pricing.ALBA_OPENS_AT) ? 403 : 200);
 });
-test('API: 자동결제가 묶음을 한 번만 청구하고, 원가계산기 단독도 그대로 청구', async () => {
+test('API: 자동결제가 묶음을 한 번만 청구하고, 원가 계산기 단독도 그대로 청구', async () => {
   db = fakeDb({ ...bundleDocs(0.5), 'users/u2': calSub(now, 0.5), 'billings/u2': { billingKey: 'bk2', customerKey: 'u2' } }); toss = fakeToss();
   const r = await runCronApi();
   assert.equal(r.code, 200, JSON.stringify(r.body));
   assert.deepEqual(toss.charges.map((c) => [c.customerKey, c.amount]).sort(), [['u1', 9800], ['u2', 5900]]);
   await runCronApi(); assert.equal(toss.charges.length, 2);
 });
-test('API: 원가계산기에서 묶음을 해지·철회하면 양쪽 다 바뀐다', async () => {
+test('API: 원가 계산기에서 묶음을 해지·철회하면 양쪽 다 바뀐다', async () => {
   db = fakeDb(bundleDocs(10)); toss = fakeToss();
   assert.equal((await call('cancel')).code, 200);
   assert.equal(db.at('subscriptions/u1').cancelled, true); assert.equal(db.at('users/u1').data.subscription.cancelled, true);
@@ -407,7 +407,7 @@ test('API: 묶음 환불이면 양쪽 다 바로 끝난다', async () => {
   assert.equal(r.body.subscription, 'ended');
   assert.equal(db.at('subscriptions/u1').status, 'ended'); assert.equal(db.at('users/u1').data.subscription.plan, 'free');
 });
-test('API: 밀린 묶음이 있을 때 원가계산기만 새로 결제하면 묶음은 끝난다', async () => {
+test('API: 밀린 묶음이 있을 때 원가 계산기만 새로 결제하면 묶음은 끝난다', async () => {
   db = fakeDb(bundleDocs(-2)); toss = fakeToss();
   const r = await call('issue', { authKey: 'a', customerKey: 'u1' });
   assert.equal(r.body.charged, true); assert.equal(toss.charges[0].amount, 5900);
@@ -421,11 +421,11 @@ test('API: 탈퇴한 계정의 묶음은 청구하지 않는다', async () => {
   assert.equal(toss.charges.length, 0); assert.equal(db.at('subscriptions/u1').status, 'ended');
 });
 
-// ── 원가계산기 연간 (API) ──
+// ── 원가 계산기 연간 (API) ──
 const ANNUAL_ON = now >= new Date(pricing.ANNUAL_OPENS_AT).getTime(); // 실제 시작일이 지났는지
 const sub1 = () => db.at('users/u1').data.subscription;
 const near = (isoStr, t) => Math.abs(new Date(isoStr).getTime() - t) < 60000;
-test('API 원가계산기: 월간은 5,900원·30일(주기 없이 보내도), 연간은 시작일 전 일반 회원 거절', async () => {
+test('API 원가 계산기: 월간은 5,900원·30일(주기 없이 보내도), 연간은 시작일 전 일반 회원 거절', async () => {
   db = fakeDb(); toss = fakeToss();
   let r = await call('issue', { authKey: 'a', customerKey: 'u1' });
   assert.equal(r.body.charged, true); assert.equal(toss.charges[0].amount, 5900);
@@ -440,7 +440,7 @@ test('API 원가계산기: 월간은 5,900원·30일(주기 없이 보내도), �
     assert.equal((await call('period', null, 'GET')).body.annualOpen, false);
   }
 });
-test('API 원가계산기: 연간 첫 결제 59,000원·365일 (시작일 전에는 관리자)', async () => {
+test('API 원가 계산기: 연간 첫 결제 59,000원·365일 (시작일 전에는 관리자)', async () => {
   db = fakeDb({ 'admins/a@b.c': {} }); toss = fakeToss();
   assert.equal((await call('period', null, 'GET')).body.annualOpen, true);
   const r = await call('issue', { authKey: 'a', customerKey: 'u1', period: 'year', amount: 59000 });
@@ -450,7 +450,7 @@ test('API 원가계산기: 연간 첫 결제 59,000원·365일 (시작일 전에
   assert.equal(db.at('payments/' + sub1().lastPaymentKey).period, 'year');
   assert.deepEqual((({ period, nextPeriod }) => [period, nextPeriod])((await call('period', null, 'GET')).body), ['year', null]);
 });
-test('API 원가계산기: 연간 자동결제는 59,000원·365일, 월간은 그대로 5,900원·30일', async () => {
+test('API 원가 계산기: 연간 자동결제는 59,000원·365일, 월간은 그대로 5,900원·30일', async () => {
   db = fakeDb({ 'users/u1': calSub(now, 0.5, { period: 'year', amount: 59000 }), 'billings/u1': { billingKey: 'bk', customerKey: 'u1' },
     'users/u2': calSub(now, 0.5), 'billings/u2': { billingKey: 'bk2', customerKey: 'u2' },
     'users/u3': calSub(now, 5, { period: 'year', amount: 59000 }), 'billings/u3': { billingKey: 'bk3', customerKey: 'u3' } });
@@ -463,7 +463,7 @@ test('API 원가계산기: 연간 자동결제는 59,000원·365일, 월간은 �
   assert.equal(db.at('users/u2').data.subscription.period, 'month');
   await runCronApi(); assert.equal(toss.charges.length, 2); // 5일 남은 연간(u3)은 아직 청구하지 않는다
 });
-test('API 원가계산기: 월간 → 연간 전환 예약·취소, 예약하면 다음 자동결제부터 59,000원·365일', async () => {
+test('API 원가 계산기: 월간 → 연간 전환 예약·취소, 예약하면 다음 자동결제부터 59,000원·365일', async () => {
   const seed = (days, extra = {}) => ({ 'admins/a@b.c': {}, 'users/u1': calSub(now, days, extra), 'billings/u1': { billingKey: 'bk', customerKey: 'u1' } });
   db = fakeDb(seed(10)); toss = fakeToss();
   let r = await call('period', { period: 'year' });
@@ -492,13 +492,13 @@ test('API 원가계산기: 월간 → 연간 전환 예약·취소, 예약하면
     assert.equal(r.code, 403); assert.equal(r.body.code, 'ANNUAL_NOT_OPEN'); assert.equal(sub1().nextPeriod, undefined);
   }
 });
-test('API 원가계산기: 월간 이용 중 연간을 골라 카드를 다시 등록하면 결제 없이 전환만 예약', async () => {
+test('API 원가 계산기: 월간 이용 중 연간을 골라 카드를 다시 등록하면 결제 없이 전환만 예약', async () => {
   db = fakeDb({ 'admins/a@b.c': {}, 'users/u1': calSub(now, 10, { cancelled: true }) }); toss = fakeToss();
   const r = await call('issue', { authKey: 'a', customerKey: 'u1', period: 'year', amount: 59000 });
   assert.equal(r.body.charged, false); assert.equal(toss.charges.length, 0);
   assert.deepEqual([sub1().cancelled, sub1().nextPeriod], [false, 'year']); assert.equal(r.body.subscription.nextPeriod, 'year');
 });
-test('API 원가계산기: 연간 결제 7일 전 안내 메일을 한 번만 보낸다 (가짜 메일 서버)', async () => {
+test('API 원가 계산기: 연간 결제 7일 전 안내 메일을 한 번만 보낸다 (가짜 메일 서버)', async () => {
   const withEmail = (days, extra) => { const d = calSub(now, days, extra); d.data.user = { email: 'boss@example.com' }; return d; };
   db = fakeDb({ 'users/u1': withEmail(5, { period: 'year', amount: 59000 }), 'users/u2': withEmail(5, {}),
     'users/u3': withEmail(5, { period: 'year', cancelled: true }), 'users/u4': withEmail(9, { period: 'year' }),
@@ -514,7 +514,7 @@ test('API 원가계산기: 연간 결제 7일 전 안내 메일을 한 번만 �
     const r = await runCronApi();
     assert.equal(r.body.summary.noticed, 2, JSON.stringify(r.body));
     assert.equal(sent.length, 2); assert.ok(sent.every((s) => s.url === 'https://api.resend.com/emails' && s.body.to[0] === 'boss@example.com'));
-    assert.ok(sent[0].body.text.includes('59,000원') && sent[0].body.text.includes('원가계산기 프리미엄') && sent[0].body.text.includes('설정 → 구독 정보'));
+    assert.ok(sent[0].body.text.includes('59,000원') && sent[0].body.text.includes('원가 계산기 프리미엄') && sent[0].body.text.includes('설정 → 구독 정보'));
     assert.equal(sub1().renewNoticeFor, sub1().expiresAt); assert.equal(db.at('users/u5').data.subscription.renewNoticeFor, db.at('users/u5').data.subscription.expiresAt);
     assert.equal((await runCronApi()).body.summary.noticed, 0); assert.equal(sent.length, 2);
     assert.equal(toss.charges.length, 0);

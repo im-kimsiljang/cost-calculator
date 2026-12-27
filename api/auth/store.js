@@ -1,8 +1,8 @@
-// 김실장 공통 가게 정보 — 원가계산기·알바 관리·식자재 가격 알림이 같은 가게 정보를 쓴다.
-// 원본은 원가계산기 계정 문서(users/{uid})의 store 칸. 예전 데이터는 원가계산기 storeInfo → 가격 알림 store 순서로 채워 준다.
+// 김실장 공통 가게 정보 — 원가 계산기·알바 관리·식자재 가격 알림이 같은 가게 정보를 쓴다.
+// 원본은 원가 계산기 계정 문서(users/{uid})의 store 칸. 예전 데이터는 원가 계산기 storeInfo → 가격 알림 store 순서로 채워 준다.
 //
 // GET  /api/auth/store  Authorization: Bearer <Firebase ID 토큰> → { store: {...} | null, profile: { name, photo } }
-//   profile = 원가계산기에서 정한 별명·사진 (상단 '○○ 사장님' 표시를 세 서비스가 똑같이 쓰려고)
+//   profile = 원가 계산기에서 정한 별명·사진 (상단 '○○ 사장님' 표시를 세 서비스가 똑같이 쓰려고)
 // POST /api/auth/store  body { store: { name, address, detail, sido, sigungu, zonecode, category, owner, phone }, app }
 //   → 보낸 칸만 바꾼다(merge). 가게 이름·주소는 로그에 남기지 않는다.
 const { verifyIdToken, getFirestore } = require('../../lib/firebase-admin');
@@ -60,7 +60,7 @@ module.exports = async function handler(req, res) {
     const patch = clean(body.store || {});
     if (!Object.keys(patch).length) return res.status(400).json({ error: 'bad_request' });
     const app = APPS.includes(body.app) ? body.app : 'cal';
-    // 공통 칸이 아직 없으면 지금 보이는 값(원가계산기·가격 알림에서 가져온 값)을 바탕으로 처음 만든다
+    // 공통 칸이 아직 없으면 지금 보이는 값(원가 계산기·가격 알림에서 가져온 값)을 바탕으로 처음 만든다
     const cur = await readStore(fs, uid);
     const base = cur && cur.from ? clean(cur) : {};
     await fs.collection('users').doc(uid).set({ store: { ...base, ...patch, updatedAt: Date.now(), by: app } }, { merge: true });

@@ -58,7 +58,7 @@ service cloud.firestore {
       allow read: if isAdmin();
     }
 
-    // ── 사용자 데이터 (원가계산기) ──
+    // ── 사용자 데이터 (원가 계산기) ──
     // 본인만 읽고 쓴다. 구독 정보(data.subscription)는 서버만 바꿀 수 있다.
     match /users/{uid} {
       function subOf(d) {
@@ -89,7 +89,7 @@ service cloud.firestore {
       allow read: if true;
       allow create: if signedIn() && d().uid == request.auth.uid
         && d().keys().hasOnly(['uid', 'author', 'cat', 'svc', 'title', 'body', 'createdAt', 'likes', 'commentCount'])
-        // svc = 어느 서비스 글인지 (공통 커뮤니티 home/common/community.js). 없으면 원가계산기 글. 쓴 뒤에는 못 바꾼다
+        // svc = 어느 서비스 글인지 (공통 커뮤니티 home/common/community.js). 없으면 원가 계산기 글. 쓴 뒤에는 못 바꾼다
         && d().get('svc', 'cal') in ['cal', 'alba', 'price', 'free']
         && d().cat in ['question', 'tip', 'request']
         && d().title is string && d().title.size() > 0 && d().title.size() <= 60

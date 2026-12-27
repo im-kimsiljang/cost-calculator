@@ -1,5 +1,5 @@
 """
-원가계산기 파비콘/앱아이콘 생성 — Fluent Emoji 주판(3D) 기반
+원가 계산기 파비콘/앱아이콘 생성 — Fluent Emoji 주판(3D) 기반
 
 원본: abacus-base.png (256×256, RGBA, Microsoft Fluent Emoji 3D)
 → 업스케일 후 각 사이즈별 LANCZOS 리사이즈

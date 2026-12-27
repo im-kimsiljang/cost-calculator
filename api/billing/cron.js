@@ -61,7 +61,7 @@ module.exports = async function handler(req, res) {
     details: [],
   };
 
-  // 알바 관리·묶음 자동결제. 여기서 오류가 나도 원가계산기 결제는 이어서 한다.
+  // 알바 관리·묶음 자동결제. 여기서 오류가 나도 원가 계산기 결제는 이어서 한다.
   try {
     summary.alba = await alba.runCron({ db, toss, userGone: (uid) => userGone(db, uid) }, now);
   } catch (e) {
