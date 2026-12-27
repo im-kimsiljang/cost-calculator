@@ -1283,6 +1283,11 @@
     border-radius: 30px;
     font-size: 14px;
     font-weight: 500;
+    /* left:50% 이면 화면 반 폭에서 줄이 바뀐다 → 글자 길이만큼 넓히고, 화면을 넘을 때만 줄바꿈 */
+    width: max-content;
+    max-width: calc(100vw - 32px);
+    text-align: center;
+    word-break: keep-all;
     opacity: 0;
     pointer-events: none;
     transition: all 0.3s;
@@ -6109,6 +6114,8 @@ async function finishLogin(user, method) {
   const pend = _pendingLinkCred, pendMethod = _pendingLinkMethod;
   _pendingLinkCred = null; _pendingLinkMethod = null;
   await handleFirebaseUser(user);
+  // 카카오톡 로그인은 순식간에 끝나서 됐는지 헷갈리기 쉽다 → 어떤 방법으로 로그인했는지 조금 더 오래 보여 준다
+  showToast(`✅ ${LOGIN_LABEL[method] || ''}로 로그인했어요 · ${withNim(getDisplayName())}`, 3500);
   if (pend && window.fbLinkWithCredential) {
     try {
       await window.fbLinkWithCredential(user, pend);
@@ -12094,12 +12101,12 @@ function resetAll() {
 
 // ── TOAST ──
 let toastTimer;
-function showToast(msg) {
+function showToast(msg, ms) {
   const t = document.getElementById('toast');
   t.textContent = msg;
   t.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+  toastTimer = setTimeout(() => t.classList.remove('show'), ms || 2200);
 }
 
 // ── PAGE RENDER DISPATCH ──
