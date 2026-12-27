@@ -9879,7 +9879,16 @@ function saveIngredient() {
 
   if (editingIng) {
     const idx = state.ingredients.findIndex(i => i.id === editingIng);
-    if (idx >= 0) state.ingredients[idx] = { ...state.ingredients[idx], ...data };
+    if (idx >= 0) {
+      // 자동으로 찾아 둔 사진을 사장님이 지웠으면 목록에서도 없애고, 다시 찾아 넣지 않는다
+      const prevAuto = state.ingredients[idx].autoImage;
+      if (prevAuto && !draftIngPhotos.includes(prevAuto)) {
+        data.autoImage = null;
+        data.autoImageFromCrop = false;
+        data.noAutoImage = true;
+      }
+      state.ingredients[idx] = { ...state.ingredients[idx], ...data };
+    }
     // 연결된 구매항목 수량·가격·단위·구매처 동기화
     const linkedPIs = (state.purchaseItems || []).filter(pi => pi.ingredientId === editingIng);
     linkedPIs.forEach(pi => {
@@ -10029,7 +10038,7 @@ function renderIngredients() {
 // 사진 없는 식자재는 네이버 이미지 검색으로 사진을 찾아 넣는다 (데모에서는 안 함)
 function fetchMissingIngredientImages() {
   if (typeof DEMO_MODE !== 'undefined' && DEMO_MODE) return;
-  const noImg = (state.ingredients || []).filter(i => i && i.name && !i.autoImage && !(Array.isArray(i.photos) && i.photos[0]) && !i.photo
+  const noImg = (state.ingredients || []).filter(i => i && i.name && !i.noAutoImage && !i.autoImage && !(Array.isArray(i.photos) && i.photos[0]) && !i.photo
     && i.autoImageTriedFor !== i.name && !_ingImgBusy.has(i.id)).map(i => i.id);
   if (noImg.length) fetchIngredientImages(noImg);
 }
@@ -10373,7 +10382,7 @@ async function classifyPurchaseItems(newItems) {
         existing.updatedAt = now;
         pi.ingredientId = existing.id;
         // 크롭 이미지가 아직 없으면 크롭 시도 대상에 포함 (네이버 이미지 덮어쓰기)
-        if (!existing.autoImageFromCrop) cropCandidates.push(existing.id);
+        if (!existing.autoImageFromCrop && !existing.noAutoImage) cropCandidates.push(existing.id);
       } else {
         // 신규 식자재 생성
         const newIng = {
@@ -10480,6 +10489,7 @@ async function fetchIngredientImagesFromReceipt(ingIds, receiptBase64) {
     .filter(i => {
       if (!i) return false;
       if (i.autoImageFromCrop) return false; // 이미 크롭 성공 → 스킵
+      if (i.noAutoImage) return false; // 사장님이 자동 사진을 지운 식자재
       // 사진이 있어도 autoImageFromCrop이 없으면 크롭 시도 (네이버 이미지 교체 가능)
       return true;
     });
@@ -10569,7 +10579,7 @@ async function fetchIngredientImages(ingIds) {
   for (const ingId of ingIds) {
     const ing = (state.ingredients || []).find(i => i.id === ingId);
     try {
-      if (!ing || ing.autoImage) continue; // 이미 이미지 있으면 스킵
+      if (!ing || ing.autoImage || ing.noAutoImage) continue; // 이미 이미지가 있거나, 사장님이 자동 사진을 지웠으면 스킵
       const res = await fetch('/api/naver-image', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
