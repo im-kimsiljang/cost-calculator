@@ -2752,80 +2752,18 @@
   }
 
   /* ── 구독 카드 (설정 페이지 상단) ── */
-  .sub-card {
-    display: block;
-    width: 100%;
-    text-align: left;
-    border-radius: 18px;
-    padding: 18px 20px;
-    margin-bottom: 16px;
-    cursor: pointer;
-    transition: transform 0.15s, box-shadow 0.15s;
-    border: 1px solid var(--rule);
-    background: var(--surface);
-    box-shadow: var(--shadow);
-  }
-  .sub-card:active { transform: scale(0.99); }
-  .sub-card-premium {
-    background: linear-gradient(135deg, #2d1b69 0%, #3b5fff 100%);
-    border: none;
-    color: #fff;
-    box-shadow: 0 8px 24px rgba(59, 95, 255, 0.28);
-  }
-  .sub-card-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    padding: 4px 10px;
-    border-radius: 999px;
-    margin-bottom: 10px;
-  }
-  .sub-card-free .sub-card-badge {
-    background: var(--primary-soft);
-    color: var(--primary);
-  }
-  .sub-card-premium .sub-card-badge {
-    background: rgba(255,255,255,0.16);
-    color: #fff;
-  }
-  .sub-card-title {
-    font-size: 18px;
-    font-weight: 800;
-    letter-spacing: -0.01em;
-    margin-bottom: 4px;
-  }
-  .sub-card-desc {
-    font-size: 13px;
-    line-height: 1.5;
-    color: var(--ink-soft);
-    margin-bottom: 14px;
-  }
-  .sub-card-premium .sub-card-desc { color: rgba(255,255,255,0.88); }
-  .sub-card-stats {
-    display: flex;
-    gap: 14px;
-    margin-bottom: 14px;
-    font-size: 13px;
-    color: var(--ink-soft);
-  }
-  .sub-card-stat-val { font-weight: 700; color: var(--ink); }
-  .sub-card-meta {
-    font-size: 12px;
-    color: rgba(255,255,255,0.8);
-    margin-bottom: 4px;
-  }
-  .sub-card-cta {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--primary);
-  }
-  .sub-card-premium .sub-card-cta { color: #fff; }
+  .setting-group-title { font-size: 13px; color: var(--ink-soft); margin: 4px 4px 8px; }
+  .subm-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 15px 18px; border-bottom: 1px solid var(--rule); font-size: 14px; }
+  .subm-row:last-child { border-bottom: none; }
+  .subm-row .k { color: var(--ink-soft); flex-shrink: 0; }
+  .subm-row .v { font-weight: 600; text-align: right; }
+  .subm-row .v small { display: block; font-size: 12px; font-weight: 400; color: var(--ink-mute); margin-top: 2px; }
+  .subm-note { font-size: 12px; line-height: 1.6; color: var(--ink-mute); margin: -4px 4px 18px; }
+  .subm-note a { color: inherit; text-decoration: underline; }
+  .subm-action { display: block; width: 100%; padding: 15px 18px; background: none; border: none; text-align: left; font: inherit; font-size: 14px; font-weight: 500; color: var(--ink); cursor: pointer; }
+  .subm-action.primary { color: var(--primary); font-weight: 600; }
+  .subm-action:disabled { opacity: 0.5; }
+  .setting-sub-status { font-size: 12px; color: var(--ink-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 62%; text-align: right; }
 
   /* ── 프리미엄 시트 ── */
   .premium-hero {
@@ -3711,6 +3649,15 @@
       © 2026 우공이산 · All rights reserved.
     </div>
   </footer>
+</main>
+
+<!-- ── SETTINGS · SUBSCRIPTION (구독 관리) ── 내용은 renderSubscriptionPage() 가 채운다 -->
+<main class="page" id="page-settings-subscription">
+  <div class="sub-page-header">
+    <button class="back-btn" onclick="navTo('settings')">‹</button>
+    <span class="sub-title">구독 관리</span>
+  </div>
+  <div id="subm-body"></div>
 </main>
 
 <!-- ── SETTINGS · SERVICE (서비스 설정) ── -->
@@ -11179,69 +11126,90 @@ function renderSubscriptionCard() {
   const ingCnt = (state.ingredients || []).length;
   loadAnnualOpen();
 
-  // 무료체험 비활성화 모드: 체험 상태(결제 안 한 상태)는 무료 플랜 카드로 표시
+  // 설정의 다른 줄과 같은 모양의 한 줄. 오른쪽에 지금 상태를 작게 적는다.
+  // 무료체험 비활성화 모드: 체험 상태(결제 안 한 상태)는 무료 플랜으로 표시
   const isTrialOnly = !!(state.subscription && state.subscription.trialUsed && !state.subscription.lastOrderId);
   const showAsPremium = sub.plan === 'premium' && !(isTrialOnly && !ENABLE_FREE_TRIAL);
-
+  let label = '구독 관리', status;
   if (showAsPremium) {
-    const isTrial = isTrialOnly;
-    if (isTrial) {
-      // 무료 체험 중 (결제 없이 활성화된 상태)
-      card.innerHTML = `
-        <div class="sub-card sub-card-premium" onclick="openPremiumSheet()">
-          <div class="sub-card-badge">🎁 무료 체험 중</div>
-          <div class="sub-card-title">첫 달 무료 체험 이용 중</div>
-          <div class="sub-card-meta">체험 기간 · ${formatKoDate(sub.expiresAt)} 만료 · <strong>${sub.daysRemaining}일 남음</strong></div>
-          <div class="sub-card-cta">체험 후 월 ${PREMIUM_PRICE_TEXT}원 · 결제하기 →</div>
-        </div>`;
-    } else if (state.subscription && state.subscription.cancelled) {
-      // 정기결제 취소됨 — 남은 기간 동안은 프리미엄 유지
-      card.innerHTML = `
-        <div class="sub-card sub-card-premium" onclick="openPremiumSheet()">
-          <div class="sub-card-badge">⏳ 구독 취소됨</div>
-          <div class="sub-card-title">${formatKoDate(sub.expiresAt)}까지 이용 가능</div>
-          <div class="sub-card-meta">자동 갱신이 중단됐어요 · <strong>${sub.daysRemaining}일 남음</strong></div>
-          <div class="sub-card-cta">구독 정보 →</div>
-        </div>`;
-    } else {
-      // 유료 프리미엄 (정기결제 활성)
-      card.innerHTML = `
-        <div class="sub-card sub-card-premium" onclick="openPremiumSheet()">
-          <div class="sub-card-badge">${subPeriod() === 'year' && !isBundle() ? '프리미엄 · 연간' : '프리미엄'}</div>
-          <div class="sub-card-title">무제한 등록 이용 중</div>
-          <div class="sub-card-meta">다음 결제일 · ${formatKoDate(sub.expiresAt)} · <strong>${sub.daysRemaining}일 남음</strong></div>
-          ${isBundle() || subNextPeriod() !== 'year' ? '' : `<div class="sub-card-meta">${subPeriod() === 'year' ? '결제 금액 · 연' : '다음 결제일부터 연간'} ${PREMIUM_YEAR_PRICE_TEXT}원</div>`}
-          <div class="sub-card-cta">구독 관리 →</div>
-        </div>`;
-    }
+    if (isTrialOnly) status = `무료 체험 중 · ${sub.daysRemaining}일 남음`;
+    else if (state.subscription && state.subscription.cancelled) status = `${formatKoDate(sub.expiresAt)}까지 이용`;
+    else status = `${subPeriod() === 'year' && !isBundle() ? '연간' : '월간'} · 다음 결제 ${formatKoDate(sub.expiresAt)}`;
   } else {
-    const trialUsed = !!(state.subscription && state.subscription.trialUsed);
-    const showTrialCTA = ENABLE_FREE_TRIAL && !trialUsed;
-    const ctaText = showTrialCTA ? '첫 달 무료 체험 시작 →' : '프리미엄 업그레이드 →';
-    if (HIDE_PAY) {
-      card.innerHTML = `
-      <div class="sub-card sub-card-free">
-        <div class="sub-card-badge">🆓 무료 플랜</div>
-        <div class="sub-card-title">무료 플랜 이용 중</div>
-        <div class="sub-card-stats">
-          <span>식자재 <span class="sub-card-stat-val">${ingCnt} / ${FREE_ING_LIMIT}</span></span>
-          <span>메뉴 <span class="sub-card-stat-val">${menuCnt} / ${FREE_MENU_LIMIT}</span></span>
-        </div>
-      </div>`;
-      return;
-    }
-    card.innerHTML = `
-      <div class="sub-card sub-card-free" onclick="openPremiumSheet()">
-        <div class="sub-card-badge">🆓 무료 플랜</div>
-        <div class="sub-card-title">식당 원가 계산기 프리미엄</div>
-        <div class="sub-card-desc">식자재·메뉴를 무제한으로 등록할 수 있어요.<br>${showTrialCTA ? '<span style="color:var(--primary);font-weight:700;">첫 달은 무료로 써보세요!</span>' : ''}</div>
-        <div class="sub-card-stats">
-          <span>식자재 <span class="sub-card-stat-val">${ingCnt} / ${FREE_ING_LIMIT}</span></span>
-          <span>메뉴 <span class="sub-card-stat-val">${menuCnt} / ${FREE_MENU_LIMIT}</span></span>
-        </div>
-        <div class="sub-card-cta">${ctaText}</div>
-      </div>`;
+    label = '프리미엄 알아보기';
+    status = `무료 · 식자재 ${ingCnt}/${FREE_ING_LIMIT} · 메뉴 ${menuCnt}/${FREE_MENU_LIMIT}`;
   }
+  card.style.display = '';
+  card.innerHTML = `
+    <div class="setting-group-title">프리미엄</div>
+    <div class="setting-group">
+      <div class="setting-row" onclick="openPremiumSheet()" style="cursor:pointer;">
+        <div class="setting-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></svg></div>
+        <div class="setting-label">${label}</div>
+        <div class="setting-sub-status">${status}</div>
+        <div style="color:var(--ink-mute);font-size:18px;margin-left:6px;">›</div>
+      </div>
+    </div>`;
+}
+
+// ── 구독 관리 화면 (설정 안의 화면. 구독 중인 사용자만) ──
+function openSubscriptionPage() {
+  closeSheet();
+  renderSubscriptionPage();
+  navTo('settings-subscription');
+}
+function renderSubscriptionPage() {
+  const body = document.getElementById('subm-body');
+  if (!body) return;
+  const s = state.subscription || {};
+  const sub = getSubscriptionState();
+  const isTrialOnly = !!(s.trialUsed && !s.lastOrderId);
+  const paid = sub.plan === 'premium' && !(isTrialOnly && !ENABLE_FREE_TRIAL);
+  if (!paid) {
+    body.innerHTML = '';
+    const pg = document.getElementById('page-settings-subscription');
+    if (pg && pg.classList.contains('active')) navTo('settings');
+    return;
+  }
+  const cancelled = !!s.cancelled;
+  const bundle = isBundle();
+  const annual = !bundle && subPeriod() === 'year';
+  const toAnnual = !annual && subNextPeriod() === 'year';
+  const date = formatKoDate(sub.expiresAt);
+  const planName = isTrialOnly ? '무료 체험' : (bundle ? '프리미엄 · 알바 관리와 묶음' : (annual ? '프리미엄 · 연간' : '프리미엄 · 월간'));
+  const priceText = bundle ? `월 ${renewalPriceText()}원` : (annual ? `연 ${PREMIUM_YEAR_PRICE_TEXT}원` : `월 ${PREMIUM_PRICE_TEXT}원`);
+  const rows = [`<div class="subm-row"><span class="k">요금제</span><span class="v">${planName}</span></div>`];
+  if (cancelled) {
+    rows.push(`<div class="subm-row"><span class="k">이용 종료일</span><span class="v">${date}<small>${sub.daysRemaining}일 남음 · 자동 결제가 꺼져 있어요</small></span></div>`);
+  } else if (isTrialOnly) {
+    rows.push(`<div class="subm-row"><span class="k">체험 종료일</span><span class="v">${date}<small>${sub.daysRemaining}일 남음</small></span></div>`);
+  } else {
+    rows.push(`<div class="subm-row"><span class="k">다음 결제일</span><span class="v">${date}<small>${sub.daysRemaining}일 남음</small></span></div>`);
+    rows.push(`<div class="subm-row"><span class="k">결제 금액</span><span class="v">${toAnnual ? `연 ${PREMIUM_YEAR_PRICE_TEXT}원<small>다음 결제일부터 연간으로 바뀌어요</small>` : `${priceText}<small>${annual ? '매년' : '매월'} 자동 결제</small>`}</span></div>`);
+  }
+  let html = `<div class="setting-group">${rows.join('')}</div>
+    <div class="subm-note">식자재·메뉴를 제한 없이 등록하고, 영수증 사진을 보관해 언제든 다시 볼 수 있어요.</div>`;
+
+  // 월간 → 연간 바꾸기 (웹에서만. 묶음·해지한 구독·체험은 제외)
+  const actions = [];
+  if (!HIDE_PAY && !bundle && !cancelled && !isTrialOnly && !!s.lastOrderId && !annual) {
+    if (toAnnual) actions.push(`<button type="button" class="subm-action" id="subm-period-btn" onclick="confirmCancelAnnualSwitch()">연간 전환 취소하기</button>`);
+    else if (annualOpen) actions.push(`<button type="button" class="subm-action primary" id="subm-period-btn" onclick="confirmSwitchToAnnual()">연간으로 바꾸기 (2개월 무료)</button>`);
+  }
+  if (!isTrialOnly) {
+    if (cancelled) { if (!HIDE_PAY) actions.push(`<button type="button" class="subm-action primary" id="subm-cancel-btn" onclick="confirmResumeSubscription()">자동 결제 다시 켜기</button>`); }
+    else actions.push(`<button type="button" class="subm-action" id="subm-cancel-btn" onclick="confirmCancelSubscription()">정기결제 취소하기</button>`);
+  }
+  if (actions.length) html += `<div class="setting-group">${actions.map((a, i) => `<div${i < actions.length - 1 ? ' style="border-bottom:1px solid var(--rule);"' : ''}>${a}</div>`).join('')}</div>`;
+  const notes = [];
+  if (!cancelled && !isTrialOnly) {
+    if (annual || toAnnual) notes.push('연간 결제는 다음 결제 7일 전에 메일로 알려 드려요.');
+    if (!annual && !toAnnual && !bundle && !HIDE_PAY && annualOpen) notes.push(`연간은 연 ${PREMIUM_YEAR_PRICE_TEXT}원, 한 달 ${Math.round(PREMIUM_YEAR_PRICE / 12).toLocaleString('ko-KR')}원꼴이에요. 지금 결제하지 않고 다음 결제일부터 바뀌어요.`);
+    notes.push('취소해도 남은 기간은 그대로 쓸 수 있어요.');
+  }
+  notes.push('환불은 <a href="/terms/">이용약관</a>에 따라 처리해요.');
+  html += `<div class="subm-note" style="margin-top:0;">${notes.join('<br>')}</div>`;
+  body.innerHTML = html;
 }
 
 function openPremiumSheet() {
@@ -11270,6 +11238,8 @@ function openPremiumSheet() {
   const periodBox = document.getElementById('premium-period-box');
 
   const alreadyPaid = sub.plan === 'premium' && !treatAsFresh;
+  // 구독 중이면 창을 띄우지 않고 설정 안의 구독 관리 화면으로 간다
+  if (alreadyPaid) { openSubscriptionPage(); return; }
   const isCancelled = !!(state.subscription && state.subscription.cancelled);
   const annual = !isBundle() && subPeriod() === 'year';          // 연간 이용 중
   const toAnnual = !annual && subNextPeriod() === 'year';        // 월간 이용 중, 연간 전환 예약함
@@ -11483,7 +11453,8 @@ async function callBillingAction(path, confirmMsg, successMsg, body) {
   if (!state.user) { openLoginSheet(); return; }
   if (!confirm(confirmMsg)) return;
   // body 가 있으면 주기 전환(연간으로 바꾸기·취소) 버튼, 없으면 해지·철회 버튼
-  const secondaryBtn = document.getElementById(body ? 'premium-period-btn' : 'premium-secondary-btn');
+  const secondaryBtn = document.getElementById(body ? 'subm-period-btn' : 'subm-cancel-btn')
+    || document.getElementById(body ? 'premium-period-btn' : 'premium-secondary-btn');
   const btnLabel = secondaryBtn ? secondaryBtn.textContent : '';
   if (secondaryBtn) { secondaryBtn.disabled = true; secondaryBtn.textContent = '⏳ 처리 중...'; }
   try {
@@ -11504,6 +11475,7 @@ async function callBillingAction(path, confirmMsg, successMsg, body) {
     state.subscription = { ...(state.subscription || {}), ...data.subscription };
     saveState();
     renderSubscriptionCard();
+    renderSubscriptionPage();
     closeSheet();
     showToast(successMsg);
   } catch (e) {
