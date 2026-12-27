@@ -514,6 +514,10 @@
     align-self: center;
   }
   .menu-info { flex: 1; min-width: 0; }
+  .menu-group-head { font-size: 13px; font-weight: 700; color: var(--ink-soft); margin: 14px 4px 8px; }
+  .menu-group-head:first-child { margin-top: 2px; }
+  .menu-group-head span { font-weight: 500; color: var(--ink-mute); margin-left: 2px; }
+  .menus-grouped .menu-group-tag { display: none; }
   .menu-group-tag { display: inline-block; font-size: 11px; font-weight: 600; color: var(--ink-soft); background: var(--bg); padding: 2px 7px; border-radius: 7px; margin-right: 6px; vertical-align: 2px; }
   .menu-group-chips { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 10px; padding-bottom: 2px; scrollbar-width: none; }
   .menu-group-chips::-webkit-scrollbar { display: none; }
@@ -6901,14 +6905,32 @@ function renderMenus() {
   });
 
   const customOrder = sortVal === 'custom';
-  list.innerHTML = filtered.map((x, i) => menuItemHTML(x.m, x.ratio, customOrder ? { first: i === 0, last: i === filtered.length - 1 } : null)).join('');
+  // 그룹이 하나라도 있으면 그룹별로 묶어서 보여 준다 (그룹 순서 = 지금 정렬에서 먼저 나오는 순서, 그룹 없는 메뉴는 맨 아래).
+  // 위쪽 단추로 한 그룹만 골랐을 때는 묶지 않는다.
+  const grouped = !menuGroupFilter && filtered.some(x => (x.m.group || '').trim());
+  const sections = [];
+  if (grouped) {
+    const byGroup = new Map();
+    filtered.forEach(x => { const g = (x.m.group || '').trim(); if (!byGroup.has(g)) byGroup.set(g, []); byGroup.get(g).push(x); });
+    [...byGroup.keys()].filter(g => g).forEach(g => sections.push({ title: g, items: byGroup.get(g) }));
+    if (byGroup.has('')) sections.push({ title: '그룹 없음', items: byGroup.get('') });
+  } else {
+    sections.push({ title: '', items: filtered });
+  }
+  list.classList.toggle('menus-grouped', grouped);
+  list.innerHTML = sections.map(sec =>
+    (sec.title ? `<div class="menu-group-head">${escapeHTML(sec.title)} <span>${sec.items.length}</span></div>` : '') +
+    sec.items.map((x, i) => menuItemHTML(x.m, x.ratio, customOrder ? { first: i === 0, last: i === sec.items.length - 1 } : null)).join('')
+  ).join('');
   list.querySelectorAll('.menu-item').forEach(el => {
     el.addEventListener('click', () => openMenuEditor(el.dataset.id));
   });
   if (customOrder) {
-    const shownIds = filtered.map(x => x.m.id);
+    // 순서는 같은 그룹 안에서만 바꾼다
+    const idsOf = {};
+    sections.forEach(sec => { const ids = sec.items.map(x => x.m.id); ids.forEach(id => { idsOf[id] = ids; }); });
     list.querySelectorAll('.menu-move-btn').forEach(btn => {
-      btn.addEventListener('click', e => { e.stopPropagation(); moveMenu(btn.dataset.id, Number(btn.dataset.dir), shownIds); });
+      btn.addEventListener('click', e => { e.stopPropagation(); moveMenu(btn.dataset.id, Number(btn.dataset.dir), idsOf[btn.dataset.id] || []); });
     });
   }
   // 사진 없는 메뉴는 음식 사진을 자동으로 찾아 넣는다 (데모에서는 안 함)
@@ -10708,6 +10730,22 @@ function renderPickerList() {
 }
 
 // ── SHEETS ──
+// 새 버전 자동 반영: 앱(아이폰·안드로이드)은 화면을 오래 붙들고 있어서, 사이트를 고쳐도 예전 화면이 그대로 남는다.
+// 앱으로 돌아올 때 사이트가 바뀌었는지 보고, 열린 창이 없고 입력 중이 아니면 새로 불러온다.
+(function autoRefreshOnNewVersion() {
+  let loadedTag = null, lastCheck = 0;
+  const getTag = () => fetch(location.pathname, { method: 'HEAD', cache: 'no-store' })
+    .then(r => r.ok ? (r.headers.get('etag') || r.headers.get('last-modified')) : null).catch(() => null);
+  getTag().then(t => { loadedTag = t; });
+  const busy = () => !!document.querySelector('.sheet.show') ||
+    /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || !loadedTag) return;
+    if (Date.now() - lastCheck < 30000) return;
+    lastCheck = Date.now();
+    getTag().then(t => { if (t && t !== loadedTag && !busy()) location.reload(); });
+  });
+})();
 function openSheet(id) {
   const el = document.getElementById(id);
   if (!el) return;
