@@ -6562,7 +6562,7 @@ function priceRiseCardHTML() {
   const drops = changes.filter(c => c.pct <= -5).length;
   let body;
   if (!changes.length) {
-    body = `<div class="price-rise-note">같은 식자재를 두 번 이상 사면, 지난번보다 얼마나 올랐는지 여기서 알려드려요.</div>`;
+    body = `<div class="price-rise-note">같은 식자재를 두 번 이상 사면, 지난번보다 얼마나 올랐는지 알려드려요.</div>`;
   } else if (!rises.length) {
     body = `<div class="price-rise-note">지난번보다 5% 넘게 오른 식자재가 없어요.${drops ? ` 내린 식자재는 ${drops}개예요.` : ''}</div>`;
   } else {
