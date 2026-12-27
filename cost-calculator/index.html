@@ -6087,7 +6087,9 @@ async function loginWithApple() {
       return;
     }
     console.warn('Apple login error:', e && e.code, e && e.message);
-    showToast('Apple 로그인에 실패했어요. 다시 시도해주세요.');
+    // 원인을 사장님 화면에서도 볼 수 있게 짧은 오류 이름을 붙인다 (개인정보 없음)
+    const why = String((e && (e.code || e.message)) || '').replace(/\s+/g, ' ').slice(0, 60);
+    showToast('Apple 로그인에 실패했어요. 다시 시도해주세요.' + (why ? `\n(${why})` : ''));
   }
 }
 
