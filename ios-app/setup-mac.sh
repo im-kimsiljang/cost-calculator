@@ -69,6 +69,10 @@ set_usage NSPhotoLibraryUsageDescription "앨범에 있는 영수증·메뉴판�
 set_usage NSPhotoLibraryAddUsageDescription "찍은 사진을 앨범에 저장할 때 사용해요."
 echo "카메라·사진 사용 안내: 넣었어요"
 
+# 홈 화면 아이콘 아래에 나오는 앱 이름 (이미 만든 ios 폴더에도 반영되게 매번 넣는다)
+set_usage CFBundleDisplayName "원가 계산기"
+echo "앱 이름: 원가 계산기"
+
 # 앱 아이콘 (주판). 기본 Capacitor 아이콘 자리에 덮어쓴다
 for f in ios/App/App/Assets.xcassets/AppIcon.appiconset/*.png; do
   [ -f "$f" ] && cp assets/AppIcon-1024.png "$f"
