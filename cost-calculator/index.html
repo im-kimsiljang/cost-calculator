@@ -2905,6 +2905,8 @@
     font-size: 48px;
     margin-bottom: 10px;
   }
+  .premium-icon img { width: 56px; height: 56px; border-radius: 14px; display: block; margin: 0 auto; }
+  .premium-note a { color: inherit; text-decoration: underline; }
   .premium-title {
     font-size: 22px;
     font-weight: 800;
@@ -4916,12 +4918,12 @@
 <div class="sheet" id="premium-sheet">
   <div class="sheet-handle"></div>
   <div class="sheet-header">
-    <div class="sheet-title">김실장 프리미엄</div>
+    <div class="sheet-title">식당 원가 계산기</div>
     <button class="sheet-close" onclick="closeSheet()">✕</button>
   </div>
   <div class="sheet-body">
     <div class="premium-hero">
-      <div class="premium-icon">💎</div>
+      <div class="premium-icon"><img src="/cost-calculator/icons/icon-192.png?v=5" alt="" width="56" height="56"></div>
       <div class="premium-title" id="premium-hero-title">첫 달은 무료로 써보세요</div>
       <div class="premium-sub" id="premium-hero-sub">무료 플랜은 식자재 50개 · 메뉴 30개까지만 등록할 수 있어요.<br>프리미엄으로 업그레이드하면 제한 없이 쭉 쓸 수 있어요.</div>
     </div>
@@ -11243,7 +11245,7 @@ async function openReceiptViewer() {
   }
   if (!isPremium()) {
     if (HIDE_PAY) { showToast('무료 플랜에서는 영수증 사진을 볼 수 없어요'); return; }
-    showToast('💎 영수증 보기는 프리미엄 사용자에게만 제공됩니다');
+    showToast('영수증 보기는 프리미엄에서 쓸 수 있어요');
     setTimeout(() => openPremiumSheet(), 700);
     return;
   }
@@ -11393,7 +11395,7 @@ function renderSubscriptionCard() {
       // 유료 프리미엄 (정기결제 활성)
       card.innerHTML = `
         <div class="sub-card sub-card-premium" onclick="openPremiumSheet()">
-          <div class="sub-card-badge">💎 프리미엄</div>
+          <div class="sub-card-badge">프리미엄</div>
           <div class="sub-card-title">무제한 등록 이용 중</div>
           <div class="sub-card-meta">다음 결제일 · ${formatKoDate(sub.expiresAt)} · <strong>${sub.daysRemaining}일 남음</strong></div>
           <div class="sub-card-cta">구독 관리 →</div>
@@ -11418,7 +11420,7 @@ function renderSubscriptionCard() {
     card.innerHTML = `
       <div class="sub-card sub-card-free" onclick="openPremiumSheet()">
         <div class="sub-card-badge">🆓 무료 플랜</div>
-        <div class="sub-card-title">김실장 프리미엄</div>
+        <div class="sub-card-title">식당 원가 계산기 프리미엄</div>
         <div class="sub-card-desc">식자재·메뉴를 무제한으로 등록할 수 있어요.<br>${showTrialCTA ? '<span style="color:var(--primary);font-weight:700;">첫 달은 무료로 써보세요!</span>' : ''}</div>
         <div class="sub-card-stats">
           <span>식자재 <span class="sub-card-stat-val">${ingCnt} / ${FREE_ING_LIMIT}</span></span>
@@ -11484,7 +11486,7 @@ function openPremiumSheet() {
     billingRow.style.display = HIDE_PAY ? 'none' : '';
     billingRow.innerHTML = ENABLE_FREE_TRIAL
       ? `<span class="check">✓</span> 첫 달 무료, 이후 매월 ${PREMIUM_PRICE_TEXT} 원 자동 결제 · 언제든 해지`
-      : `<span class="check">✓</span> 매월 ${alreadyPaid ? renewalPriceText() : PREMIUM_PRICE_TEXT} 원 자동 결제`;
+      : `<span class="check">✓</span> 매월 ${alreadyPaid ? renewalPriceText() : PREMIUM_PRICE_TEXT} 원 자동 결제${alreadyPaid ? '' : ' · 언제든 해지'}`;
   }
 
   if (alreadyPaid) {
@@ -11510,8 +11512,8 @@ function openPremiumSheet() {
   } else {
     // 체험 사용 후 만료: 결제 버튼
     if (priceVal) priceVal.textContent = `${PREMIUM_PRICE_TEXT} 원`;
-    if (priceUnit) priceUnit.textContent = '/ 1개월 · 커피 한 잔 값';
-    if (noteEl) noteEl.innerHTML = '한 달에 커피 한 잔 값으로 메뉴 원가를 계속 관리하세요.<br>결제 후 30일 간 프리미엄 혜택이 적용돼요.';
+    if (priceUnit) priceUnit.textContent = '/ 1개월';
+    if (noteEl) noteEl.innerHTML = '카드를 등록하면 바로 결제되고, 30일마다 자동으로 결제돼요.<br>부가세 포함이고 언제든 해지할 수 있어요. 결제하면 <a href="terms.html" target="_blank" rel="noopener">이용약관</a>의 정기결제·환불 조건에 동의하는 것으로 봐요.'; // 문구는 home/common/pay.js 와 같게
     if (btn) { btn.disabled = false; btn.innerHTML = `${PREMIUM_PRICE_TEXT} 원 결제하기`; btn.onclick = payPremium; }
   }
   openSheet('premium-sheet');
@@ -12401,7 +12403,7 @@ function navToStartPage() {
         if (data.charged === false) {
           showToast('💳 카드가 바뀌었어요. 다음 자동결제부터 새 카드로 결제돼요.');
         } else {
-          showToast('💎 프리미엄 구독 완료! ' + formatKoDate(data.subscription.expiresAt) + '까지');
+          showToast('프리미엄 구독 완료! ' + formatKoDate(data.subscription.expiresAt) + '까지');
         }
       } catch (e) {
         console.error('[Billing Issue Error]', e);
