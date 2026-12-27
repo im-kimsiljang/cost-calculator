@@ -4529,10 +4529,10 @@
 
 <!-- ── RECEIPT LIGHTBOX ── -->
 <div id="receipt-lightbox" style="display:none;position:fixed;inset:0;z-index:9990;background:#000;">
-  <div id="receipt-lightbox-stage" style="position:absolute;inset:0;overflow:hidden;display:flex;align-items:center;justify-content:center;touch-action:none;">
+  <div id="receipt-lightbox-stage" style="position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 52px);bottom:env(safe-area-inset-bottom);overflow:hidden;display:flex;align-items:center;justify-content:center;touch-action:none;">
     <img id="receipt-lightbox-img" src="" alt="사진" draggable="false" style="max-width:100%;max-height:100%;transform-origin:center center;will-change:transform;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;">
   </div>
-  <div id="receipt-lightbox-top" style="position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 8px) 8px 24px 16px;background:linear-gradient(rgba(0,0,0,0.55),rgba(0,0,0,0));pointer-events:none;">
+  <div id="receipt-lightbox-top" style="position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;height:calc(env(safe-area-inset-top) + 52px);box-sizing:border-box;padding:env(safe-area-inset-top) 8px 0 16px;pointer-events:none;">
     <span id="receipt-lightbox-title" style="color:rgba(255,255,255,0.85);font-size:14px;font-weight:600;">영수증 사진</span>
     <button onclick="closeReceiptLightbox()" aria-label="닫기" style="pointer-events:auto;background:none;border:none;color:#fff;font-size:22px;cursor:pointer;width:44px;height:44px;line-height:1;">✕</button>
   </div>
