@@ -3508,6 +3508,8 @@
           <option value="price-desc">판매가 높은순</option>
           <option value="price-asc">판매가 낮은순</option>
           <option value="name-asc">메뉴 가나다순</option>
+          <option value="added-desc">최근 등록순</option>
+          <option value="added-asc">먼저 등록한 순</option>
         </select>
       </div>
     </div>
@@ -6694,7 +6696,8 @@ function renderMenus() {
   const searchQ = (document.getElementById('menus-search')?.value || '').trim().toLowerCase();
   const sortVal = document.getElementById('menus-sort')?.value || 'ratio-desc';
 
-  const metrics = menus.map(m => ({ m, ...calcMetrics(m) }));
+  // added: 등록한 순서 (메뉴는 등록할 때마다 목록 끝에 붙으므로 목록 위치가 곧 등록 순서)
+  const metrics = menus.map((m, added) => ({ m, added, ...calcMetrics(m) }));
   let filtered = searchQ
     ? metrics.filter(x => (x.m.name || '').toLowerCase().includes(searchQ))
     : metrics;
@@ -6715,6 +6718,8 @@ function renderMenus() {
     if (sortVal === 'price-desc') return (Number(b.m.price) || 0) - (Number(a.m.price) || 0);
     if (sortVal === 'price-asc') return (Number(a.m.price) || 0) - (Number(b.m.price) || 0);
     if (sortVal === 'name-asc') return (a.m.name || '').localeCompare(b.m.name || '', 'ko');
+    if (sortVal === 'added-desc') return b.added - a.added;
+    if (sortVal === 'added-asc') return a.added - b.added;
     return b.ratio - a.ratio; // ratio-desc 기본
   });
 
