@@ -5997,6 +5997,8 @@ async function handleFirebaseUser(u) {
   const onboardEl = document.getElementById('onboard');
   if (onboardEl && state.onboarded) onboardEl.classList.add('hidden');
   if (state.onboarded) { if (typeof navToStartPage === 'function') navToStartPage(); else navTo('ingredients'); window._startPage = null; }
+  // 처음 가입한 사장님(첫 안내 화면에서 로그인): 업종 고르기로 바로 넘어간다
+  else if (onboardEl && !onboardEl.classList.contains('hidden') && _onbStep === 0) onbNext();
   showToast('👋 ' + getDisplayName() + '님 환영합니다');
 }
 
