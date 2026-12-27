@@ -2888,6 +2888,7 @@
     justify-content: center;
     margin-bottom: 6px;
   }
+  #premium-price-display { display: flex; align-items: baseline; justify-content: center; gap: 6px; flex-wrap: wrap; } /* 금액과 '/ 1개월'을 한 줄로 (home/common/pay.js 와 같게) */
   .premium-price-val {
     font-size: 28px;
     font-weight: 800;
@@ -2898,6 +2899,23 @@
     font-size: 14px;
     color: var(--ink-soft);
   }
+  /* 월간·연간 고르는 칸 (모양은 home/common/pay.js 의 .ksjp-plans 와 같게) */
+  .premium-plans { display: flex; gap: 8px; margin-bottom: 6px; }
+  .premium-plan { flex: 1; min-width: 0; border: 2px solid #e3e6ef; border-radius: 16px; padding: 14px 10px; background: #fff; text-align: center; cursor: pointer; font: inherit; color: inherit; position: relative; }
+  .premium-plan.on { border-color: var(--primary); background: #f5f7ff; }
+  .premium-plan-name { font-size: 13px; font-weight: 700; color: var(--ink-soft); margin-bottom: 4px; }
+  .premium-plan-price { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }
+  .premium-plan.on .premium-plan-price { color: var(--primary); }
+  .premium-plan-price small { font-size: 12px; font-weight: 500; color: var(--ink-soft); }
+  .premium-plan-sub { font-size: 12px; color: var(--ink-mute); margin-top: 3px; min-height: 16px; }
+  .premium-plan-tag { position: absolute; top: -10px; right: 10px; background: var(--primary); color: #fff; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 2px 8px; }
+  /* 구독 중: 연간으로 바꾸기 / 전환 예약 안내 */
+  .premium-period-box { border: 2px solid #e3e6ef; border-radius: 16px; padding: 16px; text-align: center; margin-bottom: 6px; }
+  .premium-period-box-title { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+  .premium-period-box-desc { font-size: 13px; color: var(--ink-soft); line-height: 1.55; margin-bottom: 12px; }
+  .premium-period-btn { width: 100%; border: 2px solid var(--primary); background: #fff; color: var(--primary); border-radius: 12px; padding: 12px; font-size: 14px; font-weight: 700; }
+  .premium-period-btn:disabled { opacity: 0.55; }
+  .premium-period-link { background: none; border: none; color: var(--ink-mute); text-decoration: underline; font-size: 13px; cursor: pointer; padding: 4px 8px; }
   .premium-note {
     text-align: center;
     font-size: 12px;
@@ -4844,6 +4862,11 @@
       </div>
     </div>
 
+    <!-- 월간·연간 고르는 칸: 연간을 결제할 수 있는 사용자에게만 보인다 (renderPremiumOffer) -->
+    <div class="premium-plans" id="premium-plans" role="radiogroup" aria-label="결제 주기" style="display:none;"></div>
+    <!-- 구독 중: 연간으로 바꾸기 / 전환 예약 안내 (renderPremiumPeriodBox) -->
+    <div class="premium-period-box" id="premium-period-box" style="display:none;"></div>
+
     <div id="premium-current-status" style="text-align:center;font-size:12px;color:var(--ink-mute);margin-top:8px;"></div>
 
     <div class="premium-note" id="premium-note-text">
@@ -5312,8 +5335,49 @@ const PREMIUM_MONTHLY_PRICE = 5900; // 서버 금액은 lib/pricing.js
 const PREMIUM_PRICE_TEXT = PREMIUM_MONTHLY_PRICE.toLocaleString('ko-KR');
 // 알바 관리와 묶음으로 쓰는 회원 (결제는 알바 관리 화면에서, 금액은 lib/pricing.js 의 BUNDLE_AMOUNT)
 const isBundle = () => !!(state.subscription && state.subscription.bundle);
-const renewalPriceText = () => isBundle() ? '9,800' : PREMIUM_PRICE_TEXT;
+// 연간 결제 (서버 금액·기간·시작일은 lib/pricing.js 의 PREMIUM_YEAR_AMOUNT, YEAR_DAYS, ANNUAL_OPENS_AT)
+const PREMIUM_YEAR_PRICE = 59000;
+const PREMIUM_YEAR_PRICE_TEXT = PREMIUM_YEAR_PRICE.toLocaleString('ko-KR');
+const PREMIUM_YEAR_DAYS = 365;
+// 지금 구독의 주기, 다음 자동결제의 주기 (월간 이용 중 연간 전환을 예약했으면 'year')
+const subPeriod = () => (state.subscription && state.subscription.period === 'year' ? 'year' : 'month');
+const subNextPeriod = () => (!isBundle() && state.subscription && state.subscription.nextPeriod === 'year' ? 'year' : subPeriod());
+const renewalPriceText = () => isBundle() ? '9,800' : (subNextPeriod() === 'year' ? PREMIUM_YEAR_PRICE_TEXT : PREMIUM_PRICE_TEXT);
 const PREMIUM_MONTH_DAYS = 30;
+const renewalDays = () => (!isBundle() && subNextPeriod() === 'year' ? PREMIUM_YEAR_DAYS : PREMIUM_MONTH_DAYS);
+// 결제 창에서 고른 주기 ('month' | 'year'). 창을 열 때마다 월간으로 시작한다.
+let premiumPeriod = 'month';
+// 이 사용자가 연간으로 결제할 수 있는지. 서버(GET /api/billing/period 의 annualOpen)가 알려 준다.
+// 시작일 전에는 관리자 계정만 true. false 이면 월간 금액 카드 하나만 보여 준다.
+let annualOpen = false;
+let annualAskedFor = '';
+let annualRetry = 0, annualTimer = 0;
+function loadAnnualOpen() {
+  const u = window.fbAuth && window.fbAuth.currentUser;
+  if (FREE_FOR_ALL || HIDE_PAY) return;
+  if (!u) {
+    // 로그인은 됐는데 로그인 정보가 아직 준비 중이면 잠깐 뒤에 다시 물어본다
+    if (state && state.user && !annualTimer && annualRetry < 10) {
+      annualRetry++;
+      annualTimer = setTimeout(() => { annualTimer = 0; loadAnnualOpen(); }, 800);
+    }
+    return;
+  }
+  if (annualAskedFor === u.uid) return;
+  annualAskedFor = u.uid;
+  annualOpen = false;
+  u.getIdToken()
+    .then(t => fetch('/api/billing/period', { headers: { 'Authorization': 'Bearer ' + t } }))
+    .then(r => (r.ok ? r.json() : null))
+    .then(d => {
+      if (!d) { annualAskedFor = ''; return; }
+      annualOpen = d.annualOpen === true;
+      if (!annualOpen) return;
+      const sheet = document.getElementById('premium-sheet');
+      if (sheet && sheet.classList.contains('show')) { renderPremiumOffer(); renderPremiumPeriodBox(); }
+    })
+    .catch(() => { annualAskedFor = ''; });
+}
 
 // ── 토스페이먼츠 클라이언트 키 (API 개별 연동 키, MID별) ──
 // 실결제 전환 시 여기 두 줄만 live_ck_… 로 교체. 시크릿 키는 Vercel env 에만 둔다.
@@ -11266,6 +11330,7 @@ function renderSubscriptionCard() {
   const sub = getSubscriptionState();
   const menuCnt = (state.menus || []).length;
   const ingCnt = (state.ingredients || []).length;
+  loadAnnualOpen();
 
   // 무료체험 비활성화 모드: 체험 상태(결제 안 한 상태)는 무료 플랜 카드로 표시
   const isTrialOnly = !!(state.subscription && state.subscription.trialUsed && !state.subscription.lastOrderId);
@@ -11295,9 +11360,10 @@ function renderSubscriptionCard() {
       // 유료 프리미엄 (정기결제 활성)
       card.innerHTML = `
         <div class="sub-card sub-card-premium" onclick="openPremiumSheet()">
-          <div class="sub-card-badge">프리미엄</div>
+          <div class="sub-card-badge">${subPeriod() === 'year' && !isBundle() ? '프리미엄 · 연간' : '프리미엄'}</div>
           <div class="sub-card-title">무제한 등록 이용 중</div>
           <div class="sub-card-meta">다음 결제일 · ${formatKoDate(sub.expiresAt)} · <strong>${sub.daysRemaining}일 남음</strong></div>
+          ${isBundle() || subNextPeriod() !== 'year' ? '' : `<div class="sub-card-meta">${subPeriod() === 'year' ? '결제 금액 · 연' : '다음 결제일부터 연간'} ${PREMIUM_YEAR_PRICE_TEXT}원</div>`}
           <div class="sub-card-cta">구독 관리 →</div>
         </div>`;
     }
@@ -11353,9 +11419,17 @@ function openPremiumSheet() {
   const priceCard = document.querySelector('.premium-price-card');
   const secondaryWrap = document.getElementById('premium-secondary-action');
   const secondaryBtn = document.getElementById('premium-secondary-btn');
+  const plansEl = document.getElementById('premium-plans');
+  const periodBox = document.getElementById('premium-period-box');
 
   const alreadyPaid = sub.plan === 'premium' && !treatAsFresh;
   const isCancelled = !!(state.subscription && state.subscription.cancelled);
+  const annual = !isBundle() && subPeriod() === 'year';          // 연간 이용 중
+  const toAnnual = !annual && subNextPeriod() === 'year';        // 월간 이용 중, 연간 전환 예약함
+  premiumPeriod = 'month';
+  if (plansEl) plansEl.style.display = 'none';
+  if (periodBox) periodBox.style.display = 'none';
+  loadAnnualOpen();
 
   // 결제한 사용자엔 가격 카드/상태/노트 숨김 (정기결제는 자동 갱신이라 수동 결제 CTA 불필요)
   if (priceCard) priceCard.style.display = alreadyPaid ? 'none' : '';
@@ -11368,7 +11442,7 @@ function openPremiumSheet() {
     if (alreadyPaid && isCancelled) {
       heroTitle.textContent = '구독이 취소되었어요';
     } else if (alreadyPaid) {
-      heroTitle.textContent = isBundle() ? '알바 관리와 묶음으로 이용 중이에요' : '프리미엄 구독중입니다';
+      heroTitle.textContent = isBundle() ? '알바 관리와 묶음으로 이용 중이에요' : (annual ? '프리미엄 연간 구독중입니다' : '프리미엄 구독중입니다');
     } else {
       heroTitle.textContent = ENABLE_FREE_TRIAL ? '첫 달은 무료로 써보세요' : '프리미엄으로 업그레이드하세요';
     }
@@ -11377,7 +11451,7 @@ function openPremiumSheet() {
     if (alreadyPaid && isCancelled) {
       heroSub.innerHTML = `<strong>${formatKoDate(sub.expiresAt)}</strong>까지 이용 가능 · ${sub.daysRemaining}일 남음<br>자동 갱신이 중단되었어요.`;
     } else if (alreadyPaid) {
-      heroSub.innerHTML = `다음 결제일 <strong>${formatKoDate(sub.expiresAt)}</strong> · ${sub.daysRemaining}일 남음<br>매월 자동으로 갱신됩니다.`;
+      heroSub.innerHTML = `다음 결제일 <strong>${formatKoDate(sub.expiresAt)}</strong> · ${sub.daysRemaining}일 남음<br>${annual ? '매년 자동으로 갱신됩니다.' : (toAnnual ? '다음 결제일부터 연간으로 갱신됩니다.' : '매월 자동으로 갱신됩니다.')}`;
     } else {
       heroSub.innerHTML = `무료 플랜은 식자재 ${FREE_ING_LIMIT}개 · 메뉴 ${FREE_MENU_LIMIT}개까지만 등록할 수 있어요.<br>프리미엄으로 업그레이드하면 제한 없이 쭉 쓸 수 있어요.`;
     }
@@ -11386,7 +11460,7 @@ function openPremiumSheet() {
     billingRow.style.display = HIDE_PAY ? 'none' : '';
     billingRow.innerHTML = ENABLE_FREE_TRIAL
       ? `<span class="check">✓</span> 첫 달 무료, 이후 매월 ${PREMIUM_PRICE_TEXT} 원 자동 결제 · 언제든 해지`
-      : `<span class="check">✓</span> 매월 ${alreadyPaid ? renewalPriceText() : PREMIUM_PRICE_TEXT} 원 자동 결제${alreadyPaid ? '' : ' · 언제든 해지'}`;
+      : `<span class="check">✓</span> ${alreadyPaid && toAnnual ? '다음 결제일부터 ' : ''}${alreadyPaid && (annual || toAnnual) ? '매년' : '매월'} ${alreadyPaid ? renewalPriceText() : PREMIUM_PRICE_TEXT} 원 자동 결제${alreadyPaid ? '' : ' · 언제든 해지'}`;
   }
 
   if (alreadyPaid) {
@@ -11403,6 +11477,7 @@ function openPremiumSheet() {
         secondaryBtn.onclick = confirmCancelSubscription;
       }
     }
+    renderPremiumPeriodBox();
   } else if (ENABLE_FREE_TRIAL && !trialUsed) {
     // 무료 체험 미사용: 무료 시작 버튼
     if (priceVal) priceVal.textContent = '첫 달 무료';
@@ -11410,13 +11485,90 @@ function openPremiumSheet() {
     if (noteEl) noteEl.innerHTML = `첫 달은 무료로 모든 기능을 사용해보세요.<br>두 번째 달부터 월 ${PREMIUM_PRICE_TEXT} 원이 청구됩니다.`;
     if (btn) { btn.disabled = false; btn.innerHTML = '무료 체험 시작하기'; btn.onclick = startFreeTrial; }
   } else {
-    // 체험 사용 후 만료: 결제 버튼
+    // 체험 사용 후 만료: 결제 버튼 (연간을 결제할 수 있으면 월간·연간 칸)
     if (priceVal) priceVal.textContent = `${PREMIUM_PRICE_TEXT} 원`;
     if (priceUnit) priceUnit.textContent = '/ 1개월';
-    if (noteEl) noteEl.innerHTML = '카드를 등록하면 바로 결제되고, 30일마다 자동으로 결제돼요.<br>부가세 포함이고 언제든 해지할 수 있어요. 결제하면 <a href="terms.html" target="_blank" rel="noopener">이용약관</a>의 정기결제·환불 조건에 동의하는 것으로 봐요.'; // 문구는 home/common/pay.js 와 같게
-    if (btn) { btn.disabled = false; btn.innerHTML = `${PREMIUM_PRICE_TEXT} 원 결제하기`; btn.onclick = payPremium; }
+    if (btn) { btn.disabled = false; btn.onclick = payPremium; }
+    renderPremiumOffer();
   }
   openSheet('premium-sheet');
+}
+
+// 새로 결제하는 화면인지 (결제 버튼이 payPremium 일 때)
+const isPremiumOfferShown = () => { const b = document.getElementById('premium-pay-btn'); return !!b && b.onclick === payPremium; };
+const premiumPayPeriod = () => (annualOpen && premiumPeriod === 'year' ? 'year' : 'month');
+const premiumPayText = () => `${premiumPayPeriod() === 'year' ? PREMIUM_YEAR_PRICE_TEXT : PREMIUM_PRICE_TEXT} 원 결제하기`;
+
+// 결제 화면의 금액 칸·자동결제 줄·안내 문구·버튼을 고른 주기에 맞춘다.
+// 모양과 문구는 home/common/pay.js 의 payOfferHTML · payBillingLine · payNoteHTML 과 같게 둔다.
+function renderPremiumOffer() {
+  if (!isPremiumOfferShown()) return;
+  const per = premiumPayPeriod();
+  const plansEl = document.getElementById('premium-plans');
+  const priceCard = document.querySelector('.premium-price-card');
+  const billingRow = document.getElementById('premium-feature-billing');
+  const noteEl = document.getElementById('premium-note-text');
+  const btn = document.getElementById('premium-pay-btn');
+  if (priceCard) priceCard.style.display = annualOpen ? 'none' : '';
+  if (plansEl) {
+    plansEl.style.display = annualOpen ? '' : 'none';
+    const freeMonths = Math.round(12 - PREMIUM_YEAR_PRICE / PREMIUM_MONTHLY_PRICE);
+    plansEl.innerHTML = annualOpen ? `
+      <button type="button" class="premium-plan${per === 'month' ? ' on' : ''}" role="radio" aria-checked="${per === 'month'}" onclick="selectPremiumPeriod('month')"><div class="premium-plan-name">월간</div><div class="premium-plan-price">${PREMIUM_PRICE_TEXT} 원 <small>/ 1개월</small></div><div class="premium-plan-sub"></div></button>
+      <button type="button" class="premium-plan${per === 'year' ? ' on' : ''}" role="radio" aria-checked="${per === 'year'}" onclick="selectPremiumPeriod('year')">${freeMonths > 0 ? `<span class="premium-plan-tag">${freeMonths}개월 무료</span>` : ''}<div class="premium-plan-name">연간</div><div class="premium-plan-price">${PREMIUM_YEAR_PRICE_TEXT} 원 <small>/ 1년</small></div><div class="premium-plan-sub">한 달 ${Math.round(PREMIUM_YEAR_PRICE / 12).toLocaleString('ko-KR')}원꼴</div></button>` : '';
+  }
+  if (billingRow) billingRow.innerHTML = `<span class="check">✓</span> ${per === 'year' ? '매년' : '매월'} ${per === 'year' ? PREMIUM_YEAR_PRICE_TEXT : PREMIUM_PRICE_TEXT} 원 자동 결제 · 언제든 해지`;
+  if (noteEl) noteEl.innerHTML = `카드를 등록하면 바로 결제되고, ${per === 'year' ? '365일마다 자동으로 결제돼요. 다음 결제 7일 전에 메일로 알려 드려요.' : '30일마다 자동으로 결제돼요.'}<br>부가세 포함이고 언제든 해지할 수 있어요. 결제하면 <a href="terms.html" target="_blank" rel="noopener">이용약관</a>의 정기결제·환불 조건에 동의하는 것으로 봐요.`;
+  if (btn && !btn.disabled) btn.innerHTML = premiumPayText();
+}
+function selectPremiumPeriod(period) {
+  premiumPeriod = period === 'year' ? 'year' : 'month';
+  renderPremiumOffer();
+}
+
+// 구독 중 화면: 월간이면 "연간으로 바꾸기", 전환을 예약했으면 예약 안내와 취소.
+// 지금 결제하지 않고, 다음 결제일(지금 기간이 끝나는 날)부터 연간으로 결제한다.
+function renderPremiumPeriodBox() {
+  const box = document.getElementById('premium-period-box');
+  if (!box) return;
+  const s = state.subscription || {};
+  const sub = getSubscriptionState();
+  const paid = sub.plan === 'premium' && !!s.lastOrderId && !s.cancelled && !isBundle();
+  const btn = document.getElementById('premium-pay-btn');
+  const managing = !!btn && btn.onclick === closeSheet; // 구독 관리 화면일 때만
+  box.style.display = 'none';
+  if (HIDE_PAY || FREE_FOR_ALL || !paid || !managing || subPeriod() === 'year') return;
+  const date = formatKoDate(sub.expiresAt);
+  if (subNextPeriod() === 'year') {
+    box.innerHTML = `
+      <div class="premium-period-box-title">다음 결제일부터 연간 ${PREMIUM_YEAR_PRICE_TEXT}원</div>
+      <div class="premium-period-box-desc">${date}에 ${PREMIUM_YEAR_PRICE_TEXT}원이 결제되고 ${PREMIUM_YEAR_DAYS}일 동안 쓸 수 있어요.<br>결제 7일 전에 메일로 알려 드려요.</div>
+      <button type="button" class="premium-period-link" id="premium-period-btn" onclick="confirmCancelAnnualSwitch()">연간 전환 취소하기</button>`;
+    box.style.display = '';
+  } else if (annualOpen) {
+    box.innerHTML = `
+      <div class="premium-period-box-title">연간으로 바꾸면 2개월 무료</div>
+      <div class="premium-period-box-desc">연 ${PREMIUM_YEAR_PRICE_TEXT}원 · 한 달 ${Math.round(PREMIUM_YEAR_PRICE / 12).toLocaleString('ko-KR')}원꼴이에요.<br>지금 결제하지 않고 다음 결제일부터 바뀌어요.</div>
+      <button type="button" class="premium-period-btn" id="premium-period-btn" onclick="confirmSwitchToAnnual()">연간으로 바꾸기 (2개월 무료)</button>`;
+    box.style.display = '';
+  }
+}
+function confirmSwitchToAnnual() {
+  if (HIDE_PAY) return;
+  const date = formatKoDate(state.subscription && state.subscription.expiresAt);
+  const msg =
+    '연간 결제로 바꾸시겠어요?\n\n' +
+    '지금은 결제되지 않아요.\n' +
+    `다음 결제일(${date})에 ${PREMIUM_YEAR_PRICE_TEXT}원이 결제되고 ${PREMIUM_YEAR_DAYS}일 동안 쓸 수 있어요.\n` +
+    '그 전에는 언제든 취소할 수 있어요.';
+  callBillingAction('/api/billing/period', msg, `연간으로 바꿨어요. ${date}부터 연 ${PREMIUM_YEAR_PRICE_TEXT}원으로 결제돼요.`, { period: 'year' });
+}
+function confirmCancelAnnualSwitch() {
+  if (HIDE_PAY) return;
+  const msg =
+    '연간 전환을 취소하시겠어요?\n\n' +
+    `다음 결제일에 지금처럼 월 ${PREMIUM_PRICE_TEXT}원이 결제돼요.`;
+  callBillingAction('/api/billing/period', msg, `연간 전환을 취소했어요. 지금처럼 월 ${PREMIUM_PRICE_TEXT}원으로 결제돼요.`, { period: 'month' });
 }
 
 function handlePremiumAction() {
@@ -11460,7 +11612,8 @@ async function payPremium() {
     closeSheet();
     await payment.requestBillingAuth({
       method: 'CARD',
-      successUrl: window.location.origin + window.location.pathname + '?billingAuth=success',
+      // 고른 주기를 주소에 실어 보낸다 → 카드 등록 뒤 돌아와서 그 주기로 결제 (토스는 authKey·customerKey 를 뒤에 붙인다)
+      successUrl: window.location.origin + window.location.pathname + '?billingAuth=success&period=' + premiumPayPeriod(),
       failUrl: window.location.origin + window.location.pathname + '?billingAuth=fail',
       customerEmail: state.user.email || '',
       customerName: state.user.name || '',
@@ -11468,21 +11621,23 @@ async function payPremium() {
   } catch (e) {
     if (e.code === 'USER_CANCEL' || e.code === 'INVALID_CARD_COMPANY') {
       btn.disabled = false;
-      btn.innerHTML = `${PREMIUM_PRICE_TEXT} 원 결제하기`;
+      btn.innerHTML = premiumPayText();
       return;
     }
     console.warn('Premium billing auth error:', e);
     btn.disabled = false;
-    btn.innerHTML = `${PREMIUM_PRICE_TEXT} 원 결제하기`;
+    btn.innerHTML = premiumPayText();
     showToast('에러: ' + (e.code || '') + ' ' + (e.message || '').slice(0, 100));
   }
 }
 
 // ── 정기결제 취소 / 철회 ──
-async function callBillingAction(path, confirmMsg, successMsg) {
+async function callBillingAction(path, confirmMsg, successMsg, body) {
   if (!state.user) { openLoginSheet(); return; }
   if (!confirm(confirmMsg)) return;
-  const secondaryBtn = document.getElementById('premium-secondary-btn');
+  // body 가 있으면 주기 전환(연간으로 바꾸기·취소) 버튼, 없으면 해지·철회 버튼
+  const secondaryBtn = document.getElementById(body ? 'premium-period-btn' : 'premium-secondary-btn');
+  const btnLabel = secondaryBtn ? secondaryBtn.textContent : '';
   if (secondaryBtn) { secondaryBtn.disabled = true; secondaryBtn.textContent = '⏳ 처리 중...'; }
   try {
     if (!window.fbAuth || !window.fbAuth.currentUser) {
@@ -11492,7 +11647,7 @@ async function callBillingAction(path, confirmMsg, successMsg) {
     const resp = await fetch(path, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken },
-      body: JSON.stringify({}),
+      body: JSON.stringify(body || {}),
     });
     const data = await resp.json();
     if (!resp.ok || !data.success) {
@@ -11507,7 +11662,7 @@ async function callBillingAction(path, confirmMsg, successMsg) {
   } catch (e) {
     console.error('[billing action]', path, e);
     showToast('❌ ' + (e.message || '오류').slice(0, 120));
-    if (secondaryBtn) { secondaryBtn.disabled = false; }
+    if (secondaryBtn) { secondaryBtn.disabled = false; if (body && btnLabel) secondaryBtn.textContent = btnLabel; }
   }
 }
 
@@ -11527,7 +11682,7 @@ function confirmResumeSubscription() {
   if (HIDE_PAY) return;
   const msg =
     '정기결제 취소를 철회하시겠어요?\n\n' +
-    `다음 결제일에 자동으로 ${renewalPriceText()}원이 청구되고 30일이 연장돼요.\n\n` +
+    `다음 결제일에 자동으로 ${renewalPriceText()}원이 청구되고 ${renewalDays()}일이 연장돼요.\n\n` +
     '계속하시겠어요?';
   callBillingAction('/api/billing/resume', msg, '🎉 정기결제가 다시 시작됐어요.');
 }
@@ -11868,7 +12023,9 @@ function navToStartPage() {
   if (billingAuth === 'success') {
     const authKey = params.get('authKey') || '';
     const customerKey = params.get('customerKey') || '';
-    console.log('[Billing Auth Success]', { authKey, customerKey });
+    // 결제 창에서 고른 주기 (payPremium 이 successUrl 에 실어 보냈다). 금액은 서버가 다시 확인한다.
+    const period = params.get('period') === 'year' ? 'year' : 'month';
+    console.log('[Billing Auth Success]', { authKey, customerKey, period });
     history.replaceState(null, '', location.pathname);
     showToast('⏳ 결제 처리 중...');
     (async () => {
@@ -11895,7 +12052,7 @@ function navToStartPage() {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + idToken,
           },
-          body: JSON.stringify({ authKey, customerKey }),
+          body: JSON.stringify({ authKey, customerKey, period, amount: period === 'year' ? PREMIUM_YEAR_PRICE : PREMIUM_MONTHLY_PRICE }),
         });
         const data = await resp.json();
         if (!resp.ok || !data.success) {
@@ -11909,7 +12066,9 @@ function navToStartPage() {
         saveState();
         renderSubscriptionCard();
         if (data.charged === false) {
-          showToast('💳 카드가 바뀌었어요. 다음 자동결제부터 새 카드로 결제돼요.');
+          showToast(data.subscription && data.subscription.nextPeriod === 'year'
+            ? `💳 카드가 바뀌었어요. 다음 결제일부터 연간 ${PREMIUM_YEAR_PRICE_TEXT}원으로 결제돼요.`
+            : '💳 카드가 바뀌었어요. 다음 자동결제부터 새 카드로 결제돼요.');
         } else {
           showToast('프리미엄 구독 완료! ' + formatKoDate(data.subscription.expiresAt) + '까지');
         }

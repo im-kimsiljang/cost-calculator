@@ -1,7 +1,8 @@
 // 알바 관리·묶음 구독 API (alba-manager 화면이 www.kimsiljang.com/api/billing/alba 로 부른다)
-//  GET                                → 구독 상태, 결제할 금액
-//  POST { action: 'subscribe', ... }  → 카드 등록 + 첫 결제
+//  GET                                → 구독 상태, 결제할 금액 (quotes.alba 월간, quotes.albaYear 연간, annualOpen)
+//  POST { action: 'subscribe', product, period: 'month'|'year', ... } → 카드 등록 + 첫 결제 (period 가 없으면 월간)
 //  POST { action: 'cancel'|'resume' } → 해지 예약 / 철회
+//  POST { action: 'period', period: 'year'|'month' } → 월간→연간 전환 예약 / 예약 취소 (다음 자동결제부터 적용)
 // 함수 수를 늘리지 않으려고 한 파일에 모았다. 자동결제는 cron.js, 환불은 webhook.js 가 lib/alba-billing.js 를 부른다.
 
 const { verifyIdToken, getFirestore } = require('../../lib/firebase-admin');
@@ -31,6 +32,9 @@ module.exports = async function handler(req, res) {
     }
     if (body.action === 'cancel' || body.action === 'resume') {
       return res.status(200).json({ success: true, subscription: await alba.setCancelled(db, decoded.uid, body.action === 'cancel') });
+    }
+    if (body.action === 'period') {
+      return res.status(200).json({ success: true, subscription: await alba.setPeriod(db, decoded, body.period) });
     }
     return res.status(400).json({ error: '알 수 없는 요청이에요.', code: 'BAD_ACTION' });
   } catch (e) {

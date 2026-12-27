@@ -1,10 +1,12 @@
 const { verifyIdToken, getFirestore } = require('../../lib/firebase-admin');
 const { issueBillingKey, chargeBilling } = require('../../lib/toss');
 const { saveChargeWithRetry, recordBillingError } = require('../../lib/billing-save');
-const { PREMIUM_AMOUNT } = require('../../lib/pricing');
+const plan = require('../../lib/plan');
 const alba = require('../../lib/alba-billing');
 
-const PREMIUM_DAYS = 30;
+// 원가 계산기 프리미엄: 카드 등록 + 첫 결제
+// body: { authKey, customerKey, period: 'month'|'year' (없으면 월간), amount: 화면에 보여 준 금액(있으면 서버 금액과 비교) }
+// 구독 정보(users/{uid}.data.subscription)에 period 를 적는다. 자동결제는 cron.js 가 period 를 보고 한다.
 
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -26,10 +28,22 @@ module.exports = async function handler(req, res) {
     if (customerKey !== uid) {
       return res.status(403).json({ error: 'customerKey must match authenticated uid' });
     }
+    const period = plan.normPeriod((req.body || {}).period);
+    if (!period) return res.status(400).json({ error: '결제 주기를 확인해 주세요.', code: 'BAD_PERIOD' });
+    const tier = plan.planOf('premium', period);
+    const quoted = (req.body || {}).amount;
+    if (quoted != null && Number(quoted) !== tier.amount) {
+      return res.status(409).json({ error: '결제할 금액이 바뀌었어요. 금액을 다시 확인하고 결제해 주세요.', code: 'QUOTE_CHANGED' });
+    }
+
+    const db = getFirestore();
+    // 연간은 시작일 전에는 관리자 계정만 결제할 수 있다 (카드 등록 전에 거절)
+    if (period === 'year' && !plan.annualOpenAt(Date.now()) && !(await alba.isAdmin(db, decoded))) {
+      return res.status(403).json({ error: '연간 결제는 아직 시작하지 않았어요.', code: 'ANNUAL_NOT_OPEN' });
+    }
 
     const billing = await issueBillingKey({ authKey, customerKey });
 
-    const db = getFirestore();
     await db.collection('billings').doc(uid).set({
       uid,
       billingKey: billing.billingKey,
@@ -54,10 +68,13 @@ module.exports = async function handler(req, res) {
         await alba.setCancelled(db, uid, false);
         return res.status(200).json({ success: true, charged: false, subscription });
       }
-      await userRef.update({
-        'data.subscription.cancelled': false,
-        updatedAt: new Date().toISOString(),
-      });
+      const patch = { 'data.subscription.cancelled': false, updatedAt: new Date().toISOString() };
+      // 월간 이용 중에 연간을 골라 다시 등록했으면, 지금 기간이 끝나는 날부터 연간으로 결제하도록 예약한다
+      if (period === 'year' && prev.lastOrderId) {
+        const d = plan.decidePeriodChange(prev, 'year');
+        if (!d.error) { patch['data.subscription.nextPeriod'] = d.nextPeriod; subscription.nextPeriod = d.nextPeriod; }
+      }
+      await userRef.update(patch);
       return res.status(200).json({ success: true, charged: false, subscription });
     }
 
@@ -65,14 +82,14 @@ module.exports = async function handler(req, res) {
     const charge = await chargeBilling({
       billingKey: billing.billingKey,
       customerKey,
-      amount: PREMIUM_AMOUNT,
+      amount: tier.amount,
       orderId,
-      orderName: '김실장 프리미엄 1개월',
+      orderName: `김실장 프리미엄 ${tier.term}`,
       customerEmail: decoded.email || '',
       customerName: decoded.name || '',
     });
 
-    if (charge.status !== 'DONE' || Number(charge.totalAmount) !== PREMIUM_AMOUNT) {
+    if (charge.status !== 'DONE' || Number(charge.totalAmount) !== tier.amount) {
       await recordBillingError(db, {
         uid, where: 'issue', reason: 'unexpected_charge_response',
         orderId, paymentKey: charge.paymentKey || null,
@@ -84,7 +101,9 @@ module.exports = async function handler(req, res) {
     const now = new Date();
     const subscription = {
       plan: 'premium',
-      expiresAt: new Date(now.getTime() + PREMIUM_DAYS * 86400000).toISOString(),
+      period,
+      nextPeriod: null,
+      expiresAt: new Date(now.getTime() + tier.days * 86400000).toISOString(),
       lastOrderId: charge.orderId,
       lastPaymentKey: charge.paymentKey,
       amount: charge.totalAmount,
@@ -110,6 +129,7 @@ module.exports = async function handler(req, res) {
           orderId: charge.orderId,
           paymentKey: charge.paymentKey,
           amount: charge.totalAmount,
+          period,
           type: 'subscription-initial',
           status: charge.status,
           method: charge.method || null,
