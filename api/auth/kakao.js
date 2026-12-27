@@ -224,7 +224,13 @@ module.exports = async function handler(req, res) {
   const ret = st && st.ret ? st.ret : '/cal/';
   const pk = st && !st.expired ? safePk(st.pk) : '';
   res.setHeader('Set-Cookie', `${STATE_COOKIE}=; Path=/api/auth; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
-  if (q.error) return back(res, ret, 'kakao_error=cancelled', pk);
+  if (q.error) {
+    // 사용자가 취소(access_denied)한 것만 '취소'로, 그 밖의 카카오 오류는 코드를 남기고 화면에도 알린다 (개인정보 없음)
+    const code = String(q.error).replace(/[^\w\-]/g, '').slice(0, 40);
+    if (code === 'access_denied') return back(res, ret, 'kakao_error=cancelled', pk);
+    console.warn('[kakao] authorize error:', code, String(q.error_description || '').replace(/[^\w\s.:\-]/g, '').slice(0, 120));
+    return back(res, ret, 'kakao_error=' + (code || 'unknown'), pk);
+  }
   if (!st) { console.warn('[kakao] state: bad signature'); return back(res, ret, 'kakao_error=state'); }
   if (st.expired) { console.warn('[kakao] state: expired'); return back(res, ret, 'kakao_error=expired'); }
   const saved = readCookie(req, STATE_COOKIE);
