@@ -15,6 +15,7 @@ npm install
 # Firebase 설정 파일을 앱 폴더로
 cp GoogleService-Info.plist ios/App/App/GoogleService-Info.plist
 python3 add-firebase-plist.py
+python3 add-apple-signin.py
 
 # 구글 로그인이 끝나고 앱으로 돌아오는 주소(URL Scheme) 등록
 PLIST=ios/App/App/Info.plist

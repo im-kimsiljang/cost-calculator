@@ -4,7 +4,11 @@
   "webDir": "www",
   "server": {
     "url": "https://www.kimsiljang.com/cal/?source=ios",
-    "allowNavigation": ["www.kimsiljang.com", "kimsiljang.com", "*.kimsiljang.com"]
+    "allowNavigation": [
+      "www.kimsiljang.com",
+      "kimsiljang.com",
+      "*.kimsiljang.com"
+    ]
   },
   "ios": {
     "contentInset": "never",
@@ -13,7 +17,10 @@
   "plugins": {
     "FirebaseAuthentication": {
       "skipNativeAuth": true,
-      "providers": ["google.com"]
+      "providers": [
+        "google.com",
+        "apple.com"
+      ]
     }
   },
   "experimental": {
@@ -21,7 +28,9 @@
       "spm": {
         "swiftToolsVersion": "6.1",
         "packageTraits": {
-          "@capacitor-firebase/authentication": ["Google"]
+          "@capacitor-firebase/authentication": [
+            "Google"
+          ]
         }
       }
     }
