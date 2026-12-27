@@ -2118,6 +2118,10 @@
   .cm-cats button.on { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
   .cm-field { width: 100%; box-sizing: border-box; border: 1px solid var(--rule); border-radius: 12px; padding: 12px 14px; font-size: 15px; font-family: inherit; background: var(--surface); margin-bottom: 10px; }
   textarea.cm-field { min-height: 150px; resize: vertical; line-height: 1.6; }
+  .cm-agree { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.6; color: var(--ink-soft); margin: 0 0 14px; padding: 4px 0; cursor: pointer; }
+  .cm-agree[hidden] { display: none; }
+  .cm-agree input { -webkit-appearance: auto; appearance: auto; width: 20px; height: 20px; margin: 0; flex-shrink: 0; accent-color: var(--primary); }
+  .cm-agree a { color: var(--primary); text-decoration: underline; }
   .cm-label { font-size: 12px; font-weight: 600; color: var(--ink-mute); margin: 4px 0 6px; display: block; }
   .cm-warn { font-size: 12px; color: var(--ink-mute); line-height: 1.6; background: var(--bg); border-radius: 10px; padding: 10px 12px; margin: 4px 0 14px; }
   .picker-item {
@@ -4297,6 +4301,10 @@
     <label class="cm-label" for="cm-write-nick">다른 사장님에게 보이는 이름</label>
     <input class="cm-field" id="cm-write-nick" maxlength="16" placeholder="예: 한돈마당 사장님">
     <div class="cm-warn">다른 사장님도 볼 수 있는 글이에요. 전화번호·주소 같은 개인정보는 쓰지 말아 주세요. 결제·환불처럼 나만 알아야 하는 문의는 설정 → 문의 및 의견 남기기를 이용해 주세요.</div>
+    <label class="cm-agree" id="cm-agree-row">
+      <input type="checkbox" id="cm-agree">
+      <span><a href="terms.html" target="_blank" rel="noopener">이용약관</a>에 동의해요. 욕설·광고·불법 정보·남의 개인정보가 담긴 글은 숨겨지고 이용이 제한될 수 있어요.</span>
+    </label>
     <button class="cta-btn" id="cm-write-submit" onclick="submitCommunityPost()" style="width:100%;">올리기</button>
   </div>
 </div>
@@ -11069,7 +11077,7 @@ async function loadCommunityPosts() {
     snap.forEach(d => posts.push({ id: d.id, ...d.data() }));
     posts.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
     // 관리자가 숨긴 글은 글쓴이 본인에게만 보인다
-    _cmPosts = posts.filter(p => !p.hidden || p.uid === cmUid());
+    _cmPosts = posts.filter(p => (!p.hidden || p.uid === cmUid()) && !cmIsBlocked(p.uid));
     renderCommunityList();
   } catch (e) {
     console.warn('community load error:', e);
@@ -11078,6 +11086,12 @@ async function loadCommunityPosts() {
 }
 
 function renderCommunityList() {
+  renderCommunityPostItems();
+  const n = cmBlocked().length;
+  if (n) document.getElementById('cm-list').insertAdjacentHTML('beforeend',
+    `<button class="cm-more" onclick="unblockAllCommunityUsers()">차단한 사용자 ${n}명 · 차단 풀기</button>`);
+}
+function renderCommunityPostItems() {
   const list = document.getElementById('cm-list');
   if (!_cmPosts.length) {
     list.innerHTML = _cmTab === 'mine'
@@ -11125,7 +11139,7 @@ function renderCommunityList() {
             ? (p.answer && p.answer.body
               ? `<button class="cm-act quiet" onclick="requestHideCommunityPost('${p.id}')">숨김 요청하기</button>`
               : `<button class="cm-act quiet" onclick="openCommunityEdit('${p.id}')">수정</button><button class="cm-act quiet" onclick="deleteCommunityPost('${p.id}')">삭제</button>`)
-            : `<button class="cm-act quiet" onclick="reportCommunityPost('${p.id}')">신고</button>`}
+            : `<button class="cm-act quiet" onclick="reportCommunityPost('${p.id}')">신고</button><button class="cm-act quiet" onclick="blockCommunityUser('${p.id}')">차단</button>`}
         </div>
       </div>
     </div>`;
@@ -11201,6 +11215,7 @@ function openCommunityWrite(cat) {
   document.getElementById('cm-write-title').value = '';
   document.getElementById('cm-write-body').value = '';
   document.getElementById('cm-write-nick').value = communityNick();
+  resetCommunityAgree();
   const btn = document.getElementById('cm-write-submit');
   btn.disabled = false; btn.textContent = '올리기';
   openSheet('community-write-sheet');
@@ -11217,6 +11232,7 @@ function openCommunityEdit(pid) {
   document.getElementById('cm-write-title').value = p.title || '';
   document.getElementById('cm-write-body').value = p.body || '';
   document.getElementById('cm-write-nick').value = p.author || communityNick();
+  resetCommunityAgree();
   const btn = document.getElementById('cm-write-submit');
   btn.disabled = false; btn.textContent = '수정하기';
   openSheet('community-write-sheet');
@@ -11251,6 +11267,7 @@ async function submitCommunityPost() {
   const nick = document.getElementById('cm-write-nick').value.trim() || communityNick();
   if (!title) { showToast('제목을 써 주세요'); return; }
   if (!body) { showToast('내용을 써 주세요'); return; }
+  if (!checkCommunityAgree()) return;
   if (_cmEditId) return saveCommunityEdit(_cmEditId, title, body, nick);
   const btn = document.getElementById('cm-write-submit');
   btn.disabled = true; btn.textContent = '올리는 중...';
@@ -11345,6 +11362,44 @@ async function deleteCommunityPost(pid) {
     loadCommunityPosts();
   } catch (e) { showToast('지우지 못했어요. 다시 눌러 주세요.'); }
 }
+// ── 사용자 차단 · 글쓰기 전 약관 동의 ──
+// Google Play 사용자 제작 콘텐츠 정책: 공개 게시판이 있는 앱은 신고·차단 기능과 글쓰기 전 약관 동의가 있어야 한다.
+// 차단 목록 { uid, name } 은 내 데이터에만 저장되고, 상대에게는 알리지 않는다.
+function cmBlocked() { return Array.isArray(state.cmBlocked) ? state.cmBlocked : []; }
+function cmIsBlocked(uid) { return !!uid && uid !== cmUid() && cmBlocked().some(b => b.uid === uid); }
+function blockCommunityUser(pid) {
+  if (cmNeedLogin()) return;
+  const p = _cmPosts.find(x => x.id === pid);
+  if (!p || !p.uid || p.uid === cmUid()) return;
+  const name = p.author || '사장님';
+  if (!confirm(`'${name}' 님을 차단할까요?\n이 사용자가 쓴 글이 모두 보이지 않아요. 목록 맨 아래에서 다시 풀 수 있어요.`)) return;
+  state.cmBlocked = [...cmBlocked(), { uid: p.uid, name }];
+  saveState();
+  _cmPosts = _cmPosts.filter(x => !cmIsBlocked(x.uid));
+  renderCommunityList();
+  showToast('차단했어요. 이 사용자의 글은 보이지 않아요.');
+}
+function unblockAllCommunityUsers() {
+  const names = cmBlocked().map(b => b.name).join(', ');
+  if (!confirm(`차단을 모두 풀까요?\n${names}`)) return;
+  state.cmBlocked = [];
+  saveState();
+  showToast('차단을 풀었어요');
+  loadCommunityPosts();
+}
+// 처음 글을 쓸 때 한 번만 동의를 받는다
+function resetCommunityAgree() {
+  document.getElementById('cm-agree').checked = false;
+  document.getElementById('cm-agree-row').hidden = !!state.cmTermsAgreedAt;
+}
+function checkCommunityAgree() {
+  if (state.cmTermsAgreedAt) return true;
+  if (!document.getElementById('cm-agree').checked) { showToast('이용약관에 동의해 주세요'); return false; }
+  state.cmTermsAgreedAt = Date.now();
+  saveState();
+  return true;
+}
+
 async function reportCommunityPost(pid) {
   if (cmNeedLogin()) return;
   const reason = prompt('신고하는 이유를 짧게 적어 주세요 (광고, 욕설, 개인정보 등)');
