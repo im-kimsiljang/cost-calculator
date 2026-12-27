@@ -1621,6 +1621,7 @@
   }
   .vendor-add-row input {
     flex: 1;
+    min-width: 0; /* 좁은 화면에서 입력칸이 줄어들어 버튼이 밀려나지 않게 */
     height: 44px;
     padding: 0 14px;
     border: 1px solid var(--rule);
@@ -1635,6 +1636,8 @@
     box-shadow: 0 0 0 3px rgba(59,95,255,0.12);
   }
   .vendor-add-row button {
+    flex-shrink: 0;
+    white-space: nowrap;
     height: 44px;
     padding: 0 18px;
     border: none;
@@ -4994,7 +4997,7 @@
     <!-- 추가 폼 (상단) -->
     <div class="vendor-add-row" style="margin-bottom:16px;">
       <input id="cat-add-emoji" type="text" placeholder="🥐" maxlength="2"
-        style="width:44px;text-align:center;flex-shrink:0;border:1.5px solid var(--rule);border-radius:10px;padding:0 8px;height:44px;font-size:18px;background:var(--bg);outline:none;font-family:inherit;">
+        style="flex:0 0 44px;width:44px;text-align:center;border:1.5px solid var(--rule);border-radius:10px;padding:0 8px;height:44px;font-size:18px;background:var(--bg);outline:none;font-family:inherit;">
       <input id="cat-add-name" type="text" placeholder="분류 이름 (예: 제과재료)" maxlength="12">
       <button id="cat-add-btn" onclick="addCustomCategory()">추가</button>
     </div>
