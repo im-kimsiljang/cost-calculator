@@ -6476,7 +6476,20 @@ ${menuRatioHitCardHTML()}
       <div class="analysis-card">
         <div class="analysis-card-label">${piSelectedMonth + 1}월 구매금액</div>
         <div class="analysis-card-value">${thisMonthTotal > 0 ? thisMonthTotal.toLocaleString('ko-KR') + '원' : '—'}</div>
-        <div class="analysis-card-sub">${thisMonthItems.length}건</div>
+        <div class="analysis-card-sub">${(() => { const rc = new Set(thisMonthItems.map(pi => pi.receiptId).filter(Boolean)).size; return (rc ? `영수증 ${rc}건 · ` : '') + `식자재 ${thisMonthItems.length}개`; })()}</div>
+      </div>
+
+      <!-- 구매처 비중 -->
+      <div class="analysis-card">
+        <div class="analysis-card-label">구매처 비중</div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          ${pieSvg}
+          <div class="analysis-pie-legend">
+            <span><span class="analysis-pie-dot" style="background:${PIE_COLORS[0]};"></span>온라인 ${onlinePct}%</span>
+            <span><span class="analysis-pie-dot" style="background:${PIE_COLORS[1]};"></span>오프라인 ${offlinePct}%</span>
+            ${nonePct > 0 ? `<span><span class="analysis-pie-dot" style="background:${PIE_COLORS[2]};"></span>미분류 ${nonePct}%</span>` : ''}
+          </div>
+        </div>
       </div>
 
       <!-- 최다 구매 분류 -->
@@ -6496,19 +6509,6 @@ ${menuRatioHitCardHTML()}
           <div class="analysis-card-value" style="font-size:15px;word-break:keep-all;">${escapeHTML(topIng.name)}</div>
           <div class="analysis-card-sub">${topIng.count}회 구매</div>
         ` : '<div class="analysis-card-value">—</div>'}
-      </div>
-
-      <!-- 구매처 비중 -->
-      <div class="analysis-card">
-        <div class="analysis-card-label">구매처 비중</div>
-        <div style="display:flex;align-items:center;gap:10px;">
-          ${pieSvg}
-          <div class="analysis-pie-legend">
-            <span><span class="analysis-pie-dot" style="background:${PIE_COLORS[0]};"></span>온라인 ${onlinePct}%</span>
-            <span><span class="analysis-pie-dot" style="background:${PIE_COLORS[1]};"></span>오프라인 ${offlinePct}%</span>
-            ${nonePct > 0 ? `<span><span class="analysis-pie-dot" style="background:${PIE_COLORS[2]};"></span>미분류 ${nonePct}%</span>` : ''}
-          </div>
-        </div>
       </div>
 
     </div>`;
@@ -6562,9 +6562,9 @@ function priceRiseCardHTML() {
   const drops = changes.filter(c => c.pct <= -5).length;
   let body;
   if (!changes.length) {
-    body = `<div class="price-rise-note">같은 식자재를 두 번 이상 사면, 지난번보다 얼마나 올랐는지 알려드려요.</div>`;
+    body = `<div class="price-rise-note">📈 같은 식자재를 두 번 이상 사면, 얼마나 올랐는지 알려드려요.</div>`;
   } else if (!rises.length) {
-    body = `<div class="price-rise-note">지난번보다 5% 넘게 오른 식자재가 없어요.${drops ? ` 내린 식자재는 ${drops}개예요.` : ''}</div>`;
+    body = `<div class="price-rise-note">📈 5% 넘게 오른 식자재가 없어요.${drops ? ` 내린 식자재는 ${drops}개예요.` : ''}</div>`;
   } else {
     body = rises.map(c => `
       <div class="price-rise-row">
@@ -6577,7 +6577,7 @@ function priceRiseCardHTML() {
   }
   return `
       <div class="analysis-card span2">
-        <div class="analysis-card-label">📈 지난번보다 오른 식자재</div>
+        ${rises.length ? '<div class="analysis-card-label">📈 오른 식자재</div>' : ''}
         ${body}
       </div>`;
 }
