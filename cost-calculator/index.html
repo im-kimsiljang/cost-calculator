@@ -10897,7 +10897,8 @@ function cleanupFreeUserReceiptPhotos() {
 function renderSubscriptionCard() {
   const card = document.getElementById('subscription-card');
   if (!card) return;
-  if (FREE_FOR_ALL) { card.innerHTML = ''; card.style.display = 'none'; return; }
+  // 아이폰·안드로이드 앱(스토어 앱)은 결제를 안 보여 주므로 요금제 카드 자체를 숨긴다
+  if (FREE_FOR_ALL || IS_STORE_APP) { card.innerHTML = ''; card.style.display = 'none'; return; }
   const sub = getSubscriptionState();
   const menuCnt = (state.menus || []).length;
   const ingCnt = (state.ingredients || []).length;
