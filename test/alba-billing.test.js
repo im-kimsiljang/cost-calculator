@@ -63,6 +63,9 @@ function fakeToss() {
 }
 
 const alba = require('../lib/alba-billing');
+const pricing = require('../lib/pricing');
+const BUNDLE_OPEN_NOW = pricing.BUNDLE_OPEN;
+pricing.BUNDLE_OPEN = true; // 묶음을 다시 열 때를 위해 묶음 흐름도 계속 검증한다
 const DAY = 86400000;
 const OPEN = new Date('2027-02-01T00:00:00Z').getTime();
 const me = { uid: 'u1', email: 'a@b.c', email_verified: true };
@@ -91,6 +94,19 @@ test('알바 단독: 5,900원, 30일. 원가 계산기는 그대로', async () =
   assert.equal(db.at('users/u1').data.subscription, undefined);
   assert.equal((await alba.status(db, me, OPEN + DAY)).subscription.product, 'alba');
   assert.equal((await alba.status(db, me, OPEN + 31 * DAY)).subscription, null);
+});
+test('묶음 새 가입을 닫아 두면 카드 등록·결제 없이 거절하고, 이미 쓰는 묶음은 카드만 바꿀 수 있다', async () => {
+  assert.equal(BUNDLE_OPEN_NOW, false);
+  pricing.BUNDLE_OPEN = false;
+  try {
+    const db = fakeDb({ 'admins/a@b.c': {} }), toss = fakeToss();
+    await rejects(alba.subscribe({ db, toss }, me, req('bundle', 9800), OPEN), 'BUNDLE_CLOSED');
+    assert.equal(toss.charges.length, 0); assert.equal(db.at('billings/u1'), undefined);
+    assert.equal((await alba.subscribe({ db, toss }, me, req('alba', 5900), OPEN)).charged, true);
+    await rejects(alba.subscribe({ db, toss }, me, req('bundle', 2950), OPEN + DAY), 'BUNDLE_CLOSED');
+    const old = fakeDb({ 'subscriptions/u1': { product: 'bundle', status: 'active', amount: 9800, expiresAt: new Date(OPEN + 10 * DAY).toISOString() } });
+    assert.equal((await alba.subscribe({ db: old, toss }, me, req('bundle', 9800), OPEN)).charged, false);
+  } finally { pricing.BUNDLE_OPEN = true; }
 });
 test('묶음: 9,800원, 원가 계산기도 프리미엄. 처음 쓰는 회원 문서도 만든다', async () => {
   for (const seed of [{}, { 'users/u1': { data: { menus: [1] } } }]) {
