@@ -25,6 +25,11 @@ if ! /usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes" "$PLIST" >/dev/null 2>
   /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string $REVERSED" "$PLIST"
 fi
 
+# 앱 아이콘 (주판). 기본 Capacitor 아이콘 자리에 덮어쓴다
+for f in ios/App/App/Assets.xcassets/AppIcon.appiconset/*.png; do
+  [ -f "$f" ] && cp assets/AppIcon-1024.png "$f"
+done
+
 npx cap sync ios
 echo ""
 echo "준비 끝! Xcode가 열리면 README.md 4단계부터 따라 해 주세요."
