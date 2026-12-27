@@ -27,6 +27,19 @@ if ! /usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes" "$PLIST" >/dev/null 2>
   /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string $REVERSED" "$PLIST"
 fi
 
+# 카메라·사진 사용 안내 문구 (없으면 아이폰이 사진 찍기·고르기를 막는다)
+set_usage() {
+  if /usr/libexec/PlistBuddy -c "Print :$1" "$PLIST" >/dev/null 2>&1; then
+    /usr/libexec/PlistBuddy -c "Set :$1 $2" "$PLIST"
+  else
+    /usr/libexec/PlistBuddy -c "Add :$1 string $2" "$PLIST"
+  fi
+}
+set_usage NSCameraUsageDescription "영수증과 메뉴판을 찍어 식자재와 메뉴를 등록할 때 카메라를 사용해요."
+set_usage NSPhotoLibraryUsageDescription "앨범에 있는 영수증·메뉴판·음식 사진을 골라 등록할 때 사진을 사용해요."
+set_usage NSPhotoLibraryAddUsageDescription "찍은 사진을 앨범에 저장할 때 사용해요."
+echo "카메라·사진 사용 안내: 넣었어요"
+
 # 앱 아이콘 (주판). 기본 Capacitor 아이콘 자리에 덮어쓴다
 for f in ios/App/App/Assets.xcassets/AppIcon.appiconset/*.png; do
   [ -f "$f" ] && cp assets/AppIcon-1024.png "$f"
