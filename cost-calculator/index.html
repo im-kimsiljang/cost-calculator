@@ -5406,6 +5406,7 @@ let state = loadState();
 // 지난번에 받아 둔 관리자 분류·업종 목록을 먼저 적용 (최신 목록은 시작할 때 다시 받는다)
 try { applyRemoteCategories(JSON.parse(localStorage.getItem(REMOTE_CATS_KEY) || 'null')); } catch (_) {}
 let editing = null; // menu id being edited, or null
+const _ingImgBusy = new Set(); // 식자재 사진 찾는 중 (fetchIngredientImages)
 let currentFilter = 'active';
 let ingFilter = 'active'; // 식자재 필터: all | active | done (기본값은 사용중)
 
@@ -6869,6 +6870,22 @@ function renderMenus() {
   // 사진 없는 메뉴는 음식 사진을 자동으로 찾아 넣는다 (데모에서는 안 함)
   if (typeof DEMO_MODE === 'undefined' || !DEMO_MODE) fetchMenuImages();
 }
+// 정렬 선택은 이 기기에 기억해 둔다 — 바꾸기 전까지 고른 정렬 그대로 (메뉴·식자재 품목·식자재)
+(function rememberSorts() {
+  const SORTS = { 'menus-sort': 'updateMenuSortLabel', 'pi-sort': 'updateSortLabel', 'ing-sort': 'updateIngSortLabel' };
+  Object.keys(SORTS).forEach(id => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    const key = 'ksj-sort-' + id;
+    try {
+      const saved = localStorage.getItem(key);
+      if (saved && [...sel.options].some(o => o.value === saved)) sel.value = saved;
+    } catch (_) {}
+    sel.addEventListener('change', () => { try { localStorage.setItem(key, sel.value); } catch (_) {} });
+  });
+  // 라벨 함수가 모두 정의된 뒤에 버튼 글자를 맞춘다
+  setTimeout(() => Object.values(SORTS).forEach(fn => { if (typeof window[fn] === 'function') window[fn](); }), 0);
+})();
 function updateMenuSortLabel() {
   const sel = document.getElementById('menus-sort');
   const lbl = document.getElementById('menus-sort-label');
@@ -9886,6 +9903,12 @@ function renderIngredients() {
   list.querySelectorAll('.ing-card').forEach(el => {
     el.addEventListener('click', () => openIngredientEditor(el.dataset.id));
   });
+  // 사진 없는 식자재는 네이버 이미지 검색으로 사진을 찾아 넣는다 (데모에서는 안 함)
+  if (typeof DEMO_MODE === 'undefined' || !DEMO_MODE) {
+    const noImg = ings.filter(i => i && i.name && !i.autoImage && !(Array.isArray(i.photos) && i.photos[0]) && !i.photo
+      && i.autoImageTriedFor !== i.name && !_ingImgBusy.has(i.id)).map(i => i.id);
+    if (noImg.length) fetchIngredientImages(noImg);
+  }
 }
 
 // ── 월별 필터 ──
@@ -10410,12 +10433,15 @@ async function fetchIngredientImagesFromReceipt(ingIds, receiptBase64) {
 }
 
 // ── 2순위: 네이버 식재료 이미지 자동 페치 ──
+// 한 번 못 찾은 식자재는 이름이 바뀔 때까지 다시 찾지 않는다 (autoImageTriedFor)
 async function fetchIngredientImages(ingIds) {
   if (!ingIds || ingIds.length === 0) return;
+  ingIds = ingIds.filter(id => !_ingImgBusy.has(id));
+  ingIds.forEach(id => _ingImgBusy.add(id)); // 화면이 여러 번 그려져도 같은 식자재를 두 번 찾지 않게
   for (const ingId of ingIds) {
     const ing = (state.ingredients || []).find(i => i.id === ingId);
-    if (!ing || ing.autoImage) continue; // 이미 이미지 있으면 스킵
     try {
+      if (!ing || ing.autoImage) continue; // 이미 이미지 있으면 스킵
       const res = await fetch('/api/naver-image', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -10428,9 +10454,14 @@ async function fetchIngredientImages(ingIds) {
         if (!Array.isArray(ing.photos) || ing.photos.length === 0) ing.photos = [data.imageUrl];
         saveState();
         renderIngredients(); // 이미지 한 개씩 나타나게
+      } else {
+        ing.autoImageTriedFor = ing.name;
+        saveState();
       }
     } catch (e) {
-      console.warn('[fetchIngredientImages] 실패:', ing.name, e);
+      console.warn('[fetchIngredientImages] 실패:', ing && ing.name, e);
+    } finally {
+      _ingImgBusy.delete(ingId);
     }
   }
 }
