@@ -77,7 +77,7 @@ const rejects = (p, code) => assert.rejects(p, (e) => e.code === code || assert.
 const cron = (db, toss, now, gone = false) => alba.runCron({ db, toss, userGone: async () => gone }, now);
 
 test('시작일 전에는 일반 회원은 결제할 수 없고, 관리자는 할 수 있다', async () => {
-  const early = new Date('2026-12-28T00:00:00Z').getTime();
+  const early = new Date('2026-12-01T00:00:00Z').getTime();
   const db = fakeDb(), toss = fakeToss();
   await rejects(alba.subscribe({ db, toss }, me, req('alba', 5900), early), 'NOT_OPEN');
   assert.equal(toss.charges.length, 0);
@@ -242,7 +242,7 @@ test('연간: 시작일 전에는 일반 회원은 거절(카드 등록·결제 
     assert.equal((await alba.subscribe({ db: adb, toss: atoss }, me, yreq(59000), OPEN)).charged, true);
     assert.equal(atoss.charges[0].amount, 59000);
   } finally { pricing.ANNUAL_OPENS_AT = keep; }
-  assert.equal(new Date(pricing.ANNUAL_OPENS_AT).getTime(), new Date('2027-01-27T00:00:00+09:00').getTime());
+  assert.equal(new Date(pricing.ANNUAL_OPENS_AT).getTime(), new Date('2026-12-28T00:00:00+09:00').getTime());
   await rejects(alba.subscribe({ db: fakeDb(), toss: fakeToss() }, me, { ...req('bundle', 9800), period: 'year' }, OPEN), 'BAD_PERIOD');
   await rejects(alba.subscribe({ db: fakeDb(), toss: fakeToss() }, me, { ...req('alba', 5900), period: 'week' }, OPEN), 'BAD_PERIOD');
 });
@@ -385,7 +385,7 @@ test('API: 로그인 없이 부르면 401, 시작일 전 결제는 403', async (
   db = fakeDb(); toss = fakeToss();
   assert.equal((await call('alba', {}, 'GET', {})).code, 401);
   assert.equal((await call('alba', null, 'GET')).code, 200);
-  assert.equal((await call('alba', { action: 'subscribe', ...req('alba', 5900) })).code, now < new Date('2027-01-27T00:00:00+09:00') ? 403 : 200);
+  assert.equal((await call('alba', { action: 'subscribe', ...req('alba', 5900) })).code, now < new Date(pricing.ALBA_OPENS_AT) ? 403 : 200);
 });
 test('API: 자동결제가 묶음을 한 번만 청구하고, 원가 계산기 단독도 그대로 청구', async () => {
   db = fakeDb({ ...bundleDocs(0.5), 'users/u2': calSub(now, 0.5), 'billings/u2': { billingKey: 'bk2', customerKey: 'u2' } }); toss = fakeToss();

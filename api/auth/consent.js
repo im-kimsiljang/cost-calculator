@@ -6,7 +6,7 @@
 // 이메일 등 개인정보는 로그에 남기지 않는다.
 const { verifyIdToken, getFirestore } = require('../../lib/firebase-admin');
 
-const AGREEMENT_VERSION = '2026-12-27';
+const AGREEMENT_VERSION = '2026-12-28';
 const APPS = ['cal', 'alba', 'price'];
 
 module.exports = async function handler(req, res) {
