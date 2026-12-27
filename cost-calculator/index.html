@@ -11297,7 +11297,7 @@ async function loadCommunityNotice() {
     if (!items.length) { wrap.innerHTML = ''; return; }
     const n = items[0];
     wrap.innerHTML = `
-      <div class="cm-section">📢 김실장 소식</div>
+      <div class="cm-section">📢 소식</div>
       <div class="cm-notice" onclick="this.querySelector('.cm-notice-body').hidden = !this.querySelector('.cm-notice-body').hidden">
         <div class="cm-notice-top"><span class="cm-notice-badge">공지</span><span>${escapeHTML(n.date || '')}</span></div>
         <div class="cm-notice-title">${escapeHTML(n.title || '')}</div>
