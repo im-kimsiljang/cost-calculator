@@ -6004,7 +6004,7 @@ async function handleGoogleCredential(response) {
   saveState();
   closeSheet();
   renderAll();
-  showToast('👋 ' + state.user.name + '님 환영합니다');
+  showToast('👋 ' + withNim(state.user.name) + ' 환영합니다');
 }
 
 function initGoogleSignIn() {
@@ -6046,7 +6046,7 @@ async function handleFirebaseUser(u) {
   if (state.onboarded) { if (typeof navToStartPage === 'function') navToStartPage(); else navTo('ingredients'); window._startPage = null; }
   // 처음 가입한 사장님(첫 안내 화면에서 로그인): 업종 고르기로 바로 넘어간다
   else if (onboardEl && !onboardEl.classList.contains('hidden') && _onbStep === 0) onbNext();
-  showToast('👋 ' + getDisplayName() + '님 환영합니다');
+  showToast('👋 ' + withNim(getDisplayName()) + ' 환영합니다');
 }
 
 // ── 같은 이메일 계정 연결 + 지난번 로그인 방법 ──
@@ -7135,6 +7135,8 @@ function avatarInitials(name) {
   return n.slice(-2);
 }
 
+// '행운가득 사장님' 처럼 이미 '님'으로 끝나면 '님'을 또 붙이지 않는다
+function withNim(n){ n = String(n || '').trim(); return /님$/.test(n) ? n : n + '님'; }
 function getDisplayName() {
   const u = state.user;
   if (!u) return '';
