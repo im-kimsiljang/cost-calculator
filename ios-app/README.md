@@ -28,8 +28,9 @@ sh setup-mac.sh
 끝나면 Xcode가 열려요.
 
 ### 4. Xcode에서
-1. 왼쪽 파일 목록의 **App > App** 폴더에 `GoogleService-Info.plist`가 보이는지 확인.
+1. 왼쪽 파일 목록의 **App > App** 폴더에 `GoogleService-Info.plist`가 보이는지 확인 (스크립트가 넣어 줘요).
    안 보이면 Finder에서 `ios-app/ios/App/App/GoogleService-Info.plist`를 그 폴더로 끌어다 놓고, "Add to targets: App" 체크.
+   이게 빠지면 구글 로그인이 "Google sign-in provider is not enabled" 로 실패해요.
 2. 왼쪽 맨 위 **App** 클릭 → TARGETS **App** → **Signing & Capabilities**
    - Team: 사장님 Apple 계정 선택 (없으면 "Add an Account…")
    - Bundle Identifier: `com.kimsiljang.cal`
