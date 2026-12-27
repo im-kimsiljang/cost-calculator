@@ -494,6 +494,11 @@
     align-self: flex-end; /* 카드 하단 정렬 (ing-cost와 동일) */
     line-height: 1;
   }
+  .menu-move { display: flex; flex-direction: column; justify-content: center; gap: 6px; flex-shrink: 0; margin-left: -4px; }
+  .menu-move-btn { width: 34px; height: 30px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 12px; cursor: pointer; }
+  .menu-move-btn:disabled { opacity: 0.3; cursor: default; }
+  .menu-move-btn:active:not(:disabled) { background: var(--primary-soft); }
+  .menu-order-hint { font-size: 12px; color: var(--ink-mute); margin: 0 4px 8px; }
   .menu-ratio.good { color: var(--success); }
   .menu-ratio.warn { color: var(--warn); }
   .menu-ratio.bad  { color: var(--danger); }
@@ -3516,6 +3521,7 @@
         <select id="menus-sort" onchange="updateMenuSortLabel();renderMenus();" style="position:absolute;inset:0;opacity:0;cursor:pointer;font-size:16px;width:100%;height:100%;border:none;">
           <option value="added-desc" selected>최근 등록순</option>
           <option value="added-asc">먼저 등록한 순</option>
+          <option value="custom">내가 정한 순서</option>
           <option value="ratio-desc">원가율 높은순</option>
           <option value="ratio-asc">원가율 낮은순</option>
           <option value="price-desc">판매가 높은순</option>
@@ -6798,7 +6804,7 @@ function renderGuestHome() {
   }).join('');
 }
 
-function menuItemHTML(menu, ratio) {
+function menuItemHTML(menu, ratio, move) {
   const cls = ratioClass(ratio, state.target);
   const icon = (CATEGORIES.find(c => c.id === state.category) || {}).icon || '🍽';
   // 사장님 사진이 없으면 자동으로 찾아 둔 음식 사진(autoImage)을 보여준다
@@ -6816,7 +6822,33 @@ function menuItemHTML(menu, ratio) {
         <div class="menu-meta">${fmtWon(menu.price)}  ·  원가 ${fmtWon(cost)}</div>
       </div>
       <div class="menu-ratio ${cls}">${fmtPct(ratio)}</div>
+      ${move ? `<div class="menu-move">
+        <button type="button" class="menu-move-btn" data-id="${menu.id}" data-dir="-1" aria-label="위로" ${move.first ? 'disabled' : ''}>▲</button>
+        <button type="button" class="menu-move-btn" data-id="${menu.id}" data-dir="1" aria-label="아래로" ${move.last ? 'disabled' : ''}>▼</button>
+      </div>` : ''}
     </div>`;
+}
+// ── 내가 정한 순서: 메뉴마다 order 숫자를 두고, ▲▼로 바로 옆 메뉴와 자리를 바꾼다 ──
+// order 가 없는 메뉴는 등록한 순서(목록 위치) 뒤로 붙는다.
+function menuOrderOf(x) {
+  const o = Number(x.m.order);
+  return Number.isFinite(o) ? o : 100000 + x.added;
+}
+function moveMenu(id, dir, shownIds) {
+  const menus = state.menus || [];
+  // 처음 순서를 바꿀 때: 지금 보이는 순서대로 모든 메뉴에 번호를 매긴다
+  if (menus.some(m => !Number.isFinite(Number(m.order)))) {
+    const rank = new Map(menus.map((m, i) => [m.id, menuOrderOf({ m, added: i })]));
+    menus.slice().sort((a, b) => rank.get(a.id) - rank.get(b.id)).forEach((m, i) => { m.order = i; });
+  }
+  const i = shownIds.indexOf(id);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= shownIds.length) return;
+  const a = menus.find(m => m.id === id), b = menus.find(m => m.id === shownIds[j]);
+  if (!a || !b) return;
+  const t = a.order; a.order = b.order; b.order = t;
+  saveState();
+  renderMenus();
 }
 function escapeHTML(s) { return (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
@@ -6876,15 +6908,24 @@ function renderMenus() {
     if (sortVal === 'price-desc') return (Number(b.m.price) || 0) - (Number(a.m.price) || 0);
     if (sortVal === 'price-asc') return (Number(a.m.price) || 0) - (Number(b.m.price) || 0);
     if (sortVal === 'name-asc') return (a.m.name || '').localeCompare(b.m.name || '', 'ko');
+    if (sortVal === 'custom') return menuOrderOf(a) - menuOrderOf(b);
     if (sortVal === 'added-desc') return b.added - a.added;
     if (sortVal === 'added-asc') return a.added - b.added;
     return b.ratio - a.ratio; // ratio-desc 기본
   });
 
-  list.innerHTML = filtered.map(x => menuItemHTML(x.m, x.ratio)).join('');
+  const customOrder = sortVal === 'custom';
+  list.innerHTML = (customOrder ? `<div class="menu-order-hint">▲▼ 버튼으로 순서를 바꿀 수 있어요</div>` : '')
+    + filtered.map((x, i) => menuItemHTML(x.m, x.ratio, customOrder ? { first: i === 0, last: i === filtered.length - 1 } : null)).join('');
   list.querySelectorAll('.menu-item').forEach(el => {
     el.addEventListener('click', () => openMenuEditor(el.dataset.id));
   });
+  if (customOrder) {
+    const shownIds = filtered.map(x => x.m.id);
+    list.querySelectorAll('.menu-move-btn').forEach(btn => {
+      btn.addEventListener('click', e => { e.stopPropagation(); moveMenu(btn.dataset.id, Number(btn.dataset.dir), shownIds); });
+    });
+  }
   // 사진 없는 메뉴는 음식 사진을 자동으로 찾아 넣는다 (데모에서는 안 함)
   if (typeof DEMO_MODE === 'undefined' || !DEMO_MODE) fetchMenuImages();
 }
