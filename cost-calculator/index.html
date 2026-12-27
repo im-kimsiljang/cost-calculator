@@ -5077,7 +5077,7 @@
 <div class="signup-consent" id="signup-consent" hidden role="dialog" aria-modal="true" aria-labelledby="sc-title">
   <div class="sc-box">
     <div class="sc-title" id="sc-title">김실장 가입하기</div>
-    <div class="sc-sub" id="sc-sub">처음 오셨네요! 버튼 하나면 가입이 끝나요.</div>
+    <div class="sc-sub" id="sc-sub">처음 오셨네요! 버튼 하나면 가입이 끝나요.<br>원가 계산기·알바 관리·식자재 가격 알림을 이 계정 하나로 써요.</div>
     <div class="sc-text">만 14세 이상이며, <a class="sc-view" data-doc="terms">이용약관</a>과 <a class="sc-view" data-doc="privacy">개인정보 수집·이용</a>에 동의해요.</div>
     <button class="sc-ok" id="sc-ok">동의하고 시작하기</button>
     <button class="sc-cancel" id="sc-cancel">가입하지 않을래요</button>
@@ -5702,7 +5702,8 @@ async function loadFromFirestore(uid) {
   try {
     const ref = window.fbDoc(window.fbDb, 'users', uid);
     const snap = await window.fbGetDoc(ref);
-    _lastCloudHadData = !!(snap.exists() && snap.data().data);
+    // 데이터가 있거나, 김실장 다른 앱(알바 관리·가격 알림)에서 이미 가입 동의했으면 가입된 계정
+    _lastCloudHadData = !!(snap.exists() && (snap.data().data || snap.data().agreements));
     if (snap.exists() && snap.data().data) {
       const cloud = snap.data().data;
       // 클라우드 데이터가 로컬보다 메뉴가 많으면 클라우드 우선
@@ -6108,6 +6109,7 @@ async function handleFirebaseUser(u) {
     if (!agreed) { await cancelSignup(); return false; }
     state.agreements = agreed;
     _justSignedUp = true;
+    recordSignupConsent('cal');
   }
   // Firestore에 nickname/profilePhoto가 없으면 이전 값 복원
   if (!state.user.nickname && prevNickname) state.user.nickname = prevNickname;
@@ -6164,6 +6166,14 @@ function askSignupConsent() {
     ok.onclick = () => { box.hidden = true; resolve({ version: AGREEMENT_VERSION, terms: true, privacy: true, age14: true, at: new Date().toISOString() }); };
     document.getElementById('sc-cancel').onclick = () => { box.hidden = true; resolve(null); };
   });
+}
+// 김실장 가입 동의를 서버 계정에 기록 (원가 계산기·알바 관리·가격 알림 공통 — 한 곳에서 가입하면 모두 가입)
+async function recordSignupConsent(app) {
+  try {
+    const cu = window.fbAuth && window.fbAuth.currentUser;
+    if (!cu) return;
+    await fetch('/api/auth/consent', { method: 'POST', headers: { Authorization: 'Bearer ' + await cu.getIdToken(), 'Content-Type': 'application/json' }, body: JSON.stringify({ app }) });
+  } catch (e) {}
 }
 async function cancelSignup() {
   const cu = window.fbAuth && window.fbAuth.currentUser;
