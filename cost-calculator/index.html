@@ -5442,10 +5442,15 @@ const IS_IOS_APP = (() => {
     return sessionStorage.getItem('kimsiljangApp') === 'ios';
   } catch (_) { return false; }
 })();
-// 스토어 앱(안드로이드·아이폰) 안에서는 결제를 받거나 웹 결제로 안내하지 않는다
 const IS_STORE_APP = IS_ANDROID_APP || IS_IOS_APP;
-// 토스 결제 스크립트는 웹에서만 불러온다 (앱에는 결제 기능 자체를 싣지 않음)
-if (!IS_STORE_APP) {
+// ── 안드로이드 앱 토스 결제 스위치 ──
+// 반드시 구글 '개발자 제공 결제' 등록과 구글이 요구하는 연동(결제 선택 화면·거래 보고)을 끝낸 뒤에만 true.
+// 켤 때 함께: alba-manager/alba/index.html 의 같은 이름 스위치, 약관의 '결제는 웹에서만' 조항.
+const ANDROID_PAY_OPEN = false;
+// 결제·가격·업그레이드 화면을 숨길지. 아이폰 앱은 항상 숨긴다 (애플 인앱결제는 따로 만든다)
+const HIDE_PAY = IS_IOS_APP || (IS_ANDROID_APP && !ANDROID_PAY_OPEN);
+// 토스 결제 스크립트는 결제를 여는 곳에서만 불러온다
+if (!HIDE_PAY) {
   const tossScript = document.createElement('script');
   tossScript.src = 'https://js.tosspayments.com/v2/standard';
   document.head.appendChild(tossScript);
@@ -11237,7 +11242,7 @@ async function openReceiptViewer() {
     return;
   }
   if (!isPremium()) {
-    if (IS_STORE_APP) { showToast('무료 플랜에서는 영수증 사진을 볼 수 없어요'); return; }
+    if (HIDE_PAY) { showToast('무료 플랜에서는 영수증 사진을 볼 수 없어요'); return; }
     showToast('💎 영수증 보기는 프리미엄 사용자에게만 제공됩니다');
     setTimeout(() => openPremiumSheet(), 700);
     return;
@@ -11355,7 +11360,7 @@ function renderSubscriptionCard() {
   const card = document.getElementById('subscription-card');
   if (!card) return;
   // 아이폰·안드로이드 앱(스토어 앱)은 결제를 안 보여 주므로 요금제 카드 자체를 숨긴다
-  if (FREE_FOR_ALL || IS_STORE_APP) { card.innerHTML = ''; card.style.display = 'none'; return; }
+  if (FREE_FOR_ALL || HIDE_PAY) { card.innerHTML = ''; card.style.display = 'none'; return; }
   const sub = getSubscriptionState();
   const menuCnt = (state.menus || []).length;
   const ingCnt = (state.ingredients || []).length;
@@ -11398,7 +11403,7 @@ function renderSubscriptionCard() {
     const trialUsed = !!(state.subscription && state.subscription.trialUsed);
     const showTrialCTA = ENABLE_FREE_TRIAL && !trialUsed;
     const ctaText = showTrialCTA ? '첫 달 무료 체험 시작 →' : '프리미엄 업그레이드 →';
-    if (IS_STORE_APP) {
+    if (HIDE_PAY) {
       card.innerHTML = `
       <div class="sub-card sub-card-free">
         <div class="sub-card-badge">🆓 무료 플랜</div>
@@ -11429,7 +11434,7 @@ function openPremiumSheet() {
   if (!state.user) { openLoginSheet(); return; }
   const sub = getSubscriptionState();
   // 앱: 결제한 구독자(관리·취소)만 연다. 그 외에는 결제 UI 를 띄우지 않음
-  if (IS_STORE_APP && !(sub.plan === 'premium' && state.subscription && state.subscription.lastOrderId)) return;
+  if (HIDE_PAY && !(sub.plan === 'premium' && state.subscription && state.subscription.lastOrderId)) return;
   const trialUsed = !!(state.subscription && state.subscription.trialUsed);
   // 무료체험 비활성화 모드: 체험 상태(결제 X)는 신규 결제로 취급
   const isTrialOnly = !!(state.subscription && state.subscription.trialUsed && !state.subscription.lastOrderId);
@@ -11476,7 +11481,7 @@ function openPremiumSheet() {
     }
   }
   if (billingRow) {
-    billingRow.style.display = IS_STORE_APP ? 'none' : '';
+    billingRow.style.display = HIDE_PAY ? 'none' : '';
     billingRow.innerHTML = ENABLE_FREE_TRIAL
       ? `<span class="check">✓</span> 첫 달 무료, 이후 매월 ${PREMIUM_PRICE_TEXT} 원 자동 결제 · 언제든 해지`
       : `<span class="check">✓</span> 매월 ${alreadyPaid ? renewalPriceText() : PREMIUM_PRICE_TEXT} 원 자동 결제`;
@@ -11490,7 +11495,7 @@ function openPremiumSheet() {
       if (isCancelled) {
         secondaryBtn.textContent = '취소 철회하기 (자동 갱신 재개)';
         secondaryBtn.onclick = confirmResumeSubscription;
-        if (IS_STORE_APP) secondaryWrap.style.display = 'none'; // 자동 결제를 다시 켜는 것은 웹에서만
+        if (HIDE_PAY) secondaryWrap.style.display = 'none'; // 자동 결제를 다시 켜는 것은 웹에서만
       } else {
         secondaryBtn.textContent = '정기결제 취소하기';
         secondaryBtn.onclick = confirmCancelSubscription;
@@ -11541,7 +11546,7 @@ function startFreeTrial() {
 
 async function payPremium() {
   if (FREE_FOR_ALL) return;
-  if (IS_STORE_APP) return; // 앱 안에서는 결제하지 않음
+  if (HIDE_PAY) return; // 앱 안에서는 결제하지 않음
   if (!state.user) { openLoginSheet(); return; }
   const btn = document.getElementById('premium-pay-btn');
   if (!btn) return;
@@ -11617,7 +11622,7 @@ function confirmCancelSubscription() {
 }
 
 function confirmResumeSubscription() {
-  if (IS_STORE_APP) return;
+  if (HIDE_PAY) return;
   const msg =
     '정기결제 취소를 철회하시겠어요?\n\n' +
     `다음 결제일에 자동으로 ${renewalPriceText()}원이 청구되고 30일이 연장돼요.\n\n` +
@@ -11637,7 +11642,7 @@ function openLimitSheet(kind) {
   if (descEl) descEl.innerHTML = `무료 플랜에서는 ${label}를 최대 <strong>${limit}개</strong>까지 등록할 수 있어요.<br>프리미엄으로 업그레이드하면 무제한으로 등록할 수 있어요.`;
   if (cntEl) cntEl.textContent = `${count} / ${limit}`;
   const upgradeBtn = document.querySelector('#limit-sheet .limit-primary');
-  if (IS_STORE_APP) {
+  if (HIDE_PAY) {
     if (descEl) descEl.innerHTML = `무료 플랜에서는 ${label}를 최대 <strong>${limit}개</strong>까지 등록할 수 있어요.`;
     if (upgradeBtn) upgradeBtn.style.display = 'none';
   } else if (upgradeBtn) {
