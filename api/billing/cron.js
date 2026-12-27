@@ -7,12 +7,29 @@
 //  4. 실패: subscription.failCount 증가, expiresAt 그대로 (자연 만료)
 //  5. failCount >= 7 도달 시 plan='free' 로 강제 만료 (재시도 중단)
 
-const { getFirestore } = require('../../lib/firebase-admin');
-const { chargeBilling } = require('../../lib/toss');
+const { getFirestore, admin } = require('../../lib/firebase-admin');
+const toss = require('../../lib/toss');
+const alba = require('../../lib/alba-billing');
+const { chargeBilling } = toss;
 const { recordBillingError, saveChargeWithRetry } = require('../../lib/billing-save');
 const { PREMIUM_AMOUNT } = require('../../lib/pricing');
 
 const PREMIUM_DAYS = 30;
+// 탈퇴한 계정이면 true. 탈퇴 때 로그인 계정이 안 지워지는 경우가 있어 탈퇴 기록도 본다.
+async function userGone(db, uid) {
+  try {
+    await admin.auth().getUser(uid);
+  } catch (e) {
+    if (e.code === 'auth/user-not-found') return true;
+    throw e;
+  }
+  const [gone, user] = await Promise.all([
+    db.collection('deleted_users').doc(uid).get(),
+    db.collection('users').doc(uid).get(),
+  ]);
+  return gone.exists && !user.exists;
+}
+
 const MAX_RETRY_DAYS = 7;
 const CHARGE_WINDOW_BEFORE_MS = 24 * 60 * 60 * 1000; // 만료 24시간 전부터 시도
 
@@ -41,6 +58,14 @@ module.exports = async function handler(req, res) {
     details: [],
   };
 
+  // 알바 관리·묶음 자동결제. 여기서 오류가 나도 원가 계산기 결제는 이어서 한다.
+  try {
+    summary.alba = await alba.runCron({ db, toss, userGone: (uid) => userGone(db, uid) }, now);
+  } catch (e) {
+    console.error('[billing/cron] alba error:', e);
+    summary.alba = { error: e.message };
+  }
+
   try {
     // 만료 임박 (24시간 안에 만료) 또는 이미 만료된 premium 구독 조회
     // Firestore는 단일 inequality만 허용하므로 expiresAt <= chargeFrom 로 필터
@@ -58,6 +83,12 @@ module.exports = async function handler(req, res) {
       const sub = userData.subscription || {};
       const expiresAt = sub.expiresAt ? new Date(sub.expiresAt).getTime() : 0;
       const failCount = sub.failCount || 0;
+
+      // 묶음 구독은 위의 alba.runCron 이 결제·종료한다
+      if (sub.bundle) {
+        summary.skipped++;
+        continue;
+      }
 
       // 취소된 구독: 청구 skip. 만료 시각이 지나면 자동으로 free 전환.
       if (sub.cancelled) {

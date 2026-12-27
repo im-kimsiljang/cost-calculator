@@ -4,6 +4,7 @@
 // - 새 결제는 발생하지 않음 (이미 결제된 기간은 그대로 사용)
 
 const { verifyIdToken, getFirestore } = require('../../lib/firebase-admin');
+const alba = require('../../lib/alba-billing');
 
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -32,6 +33,12 @@ module.exports = async function handler(req, res) {
     }
     if (!sub.cancelled) {
       return res.status(400).json({ error: '이미 정상 구독 상태예요.', code: 'NOT_CANCELLED' });
+    }
+
+    // 묶음 구독이면 알바 관리 쪽 기록과 함께 바꾼다
+    if (sub.bundle) {
+      await alba.setCancelled(db, uid, false);
+      return res.status(200).json({ success: true, subscription: { ...sub, cancelled: false } });
     }
 
     const resumedAt = new Date().toISOString();

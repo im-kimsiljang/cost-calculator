@@ -4,6 +4,7 @@
 // - expiresAt 까지 프리미엄 혜택 유지, 그 후 자동으로 free 전환 (cron 또는 getSubscriptionState)
 
 const { verifyIdToken, getFirestore } = require('../../lib/firebase-admin');
+const alba = require('../../lib/alba-billing');
 
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -32,6 +33,12 @@ module.exports = async function handler(req, res) {
     }
     if (sub.cancelled) {
       return res.status(400).json({ error: '이미 취소된 구독이에요.', code: 'ALREADY_CANCELLED' });
+    }
+
+    // 묶음 구독이면 알바 관리 쪽 기록과 함께 바꾼다
+    if (sub.bundle) {
+      await alba.setCancelled(db, uid, true);
+      return res.status(200).json({ success: true, subscription: { ...sub, cancelled: true } });
     }
 
     const cancelledAt = new Date().toISOString();
