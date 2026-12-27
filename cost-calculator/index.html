@@ -6931,21 +6931,21 @@ function applyManualAddVisibility() {
   if (btn) btn.style.display = emptyScreen ? 'none' : 'flex';
 }
 
-// 이름이 없는 계정의 별명: uid 로 한 번 정해지면 늘 같다. 앞 두 글자가 아바타에 나온다.
-// 외모·장애·비하를 떠올리게 하는 말은 쓰지 않는다.
-const BOSS_NICKS = ['손맛', '불맛', '꿀맛', '육즙', '육수', '정성', '단골', '대박', '맛집', '든든', '푸짐', '숯불', '한솥', '화력', '웍질', '새벽'];
+// 이름이 없는 계정의 별명: uid 로 한 번 정해지면 늘 같다. 첫 글자가 아바타에 나온다.
+// 칭찬하는 말만 쓴다 (외모·장애·비하를 떠올리게 하는 말 금지).
+const BOSS_NICKS = ['멋쟁이', '센스 만점', '인기 만점', '매력 만점', '열정 가득', '행운 가득', '웃음 가득', '부지런한', '든든한', '친절한', '꼼꼼한', '성실한', '믿음직한', '따뜻한', '잘나가는', '대박 나는', '반짝이는', '똑소리 나는'];
 function bossNickname(uid) {
   let h = 0;
   for (const ch of String(uid || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return BOSS_NICKS[h % BOSS_NICKS.length] + ' 사장님';
 }
-// 아바타 글자: 실명(김경임)은 끝 두 글자, '○○ 사장님' 같은 호칭은 앞 두 글자 ('장님' 같은 글자가 나오지 않게)
+// 아바타 글자: 실명(김경임)은 끝 두 글자, '○○ 사장님' 같은 호칭은 첫 글자 ('장님' 같은 글자가 나오지 않게)
 function avatarInitials(name) {
   const n = String(name || '').trim();
   if (!n) return '?';
   const base = n.replace(/\s*(사장님|사장|님)$/, '').trim();
   if (!base) return '사장';
-  if (base !== n) return base.slice(0, 2);
+  if (base !== n) return base.slice(0, 1);
   return n.slice(-2);
 }
 
