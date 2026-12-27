@@ -36,6 +36,26 @@ if ! /usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes" "$PLIST" | grep -q "co
 fi
 echo "카카오 로그인 돌아오기 주소: 넣었어요"
 
+# 카카오톡 앱 로그인(카카오 SDK): 카카오톡에서 돌아오는 주소 kakao{네이티브 앱 키} + 카카오톡 열기 허용
+KAKAO_KEY=$(python3 -c "import json;print(json.load(open('capacitor.config.json'))['plugins']['KimsiljangKakao']['nativeAppKey'])")
+if [ -n "$KAKAO_KEY" ]; then
+  if ! /usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes" "$PLIST" | grep -q "kakao$KAKAO_KEY$"; then
+    N=$(/usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes" "$PLIST" | grep -c "CFBundleURLSchemes")
+    /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:$N dict" "$PLIST"
+    /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:$N:CFBundleURLSchemes array" "$PLIST"
+    /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:$N:CFBundleURLSchemes:0 string kakao$KAKAO_KEY" "$PLIST"
+  fi
+  /usr/libexec/PlistBuddy -c "Delete :LSApplicationQueriesSchemes" "$PLIST" >/dev/null 2>&1 || true
+  /usr/libexec/PlistBuddy -c "Add :LSApplicationQueriesSchemes array" "$PLIST"
+  i=0
+  for sch in kakaokompassauth kakaolink kakaotalk "kakao$KAKAO_KEY"; do
+    /usr/libexec/PlistBuddy -c "Add :LSApplicationQueriesSchemes:$i string $sch" "$PLIST"; i=$((i+1))
+  done
+  echo "카카오톡 로그인 설정: 넣었어요"
+else
+  echo "카카오 네이티브 앱 키가 아직 없어요 (capacitor.config.json). 카카오는 기본 브라우저 창으로 로그인해요."
+fi
+
 # 카메라·사진 사용 안내 문구 (없으면 아이폰이 사진 찍기·고르기를 막는다)
 set_usage() {
   if /usr/libexec/PlistBuddy -c "Print :$1" "$PLIST" >/dev/null 2>&1; then

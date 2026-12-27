@@ -24,6 +24,9 @@
         "google.com",
         "apple.com"
       ]
+    },
+    "KimsiljangKakao": {
+      "nativeAppKey": ""
     }
   },
   "experimental": {

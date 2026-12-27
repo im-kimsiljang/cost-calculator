@@ -15,6 +15,9 @@
 //   com.kimsiljang.cal://kakao#d=<암호문> 으로 돌려보낸다. 토큰은 pk 로 암호화(AES-GCM)하므로
 //   같은 앱 주소를 가로채는 다른 앱이 있어도 토큰을 읽을 수 없다 (pk 는 앱 메모리에만 있음).
 //
+// 아이폰 앱(카카오 SDK, 카카오톡 앱 로그인): POST /api/auth/kakao  {"accessToken": "<카카오 액세스 토큰>"}
+//   → 이 토큰이 김실장 카카오 앱(KAKAO_APP_ID)에서 나온 것인지 카카오에 확인한 뒤 {"token": <Firebase 커스텀 토큰>}.
+//
 // 환경 변수: KAKAO_REST_API_KEY, KAKAO_CLIENT_SECRET (Sensitive), FIREBASE_SERVICE_ACCOUNT
 const crypto = require('crypto');
 const { admin, init: initAdmin } = require('../../lib/firebase-admin');
@@ -23,6 +26,7 @@ const SITE = 'https://www.kimsiljang.com';
 const REDIRECT_URI = `${SITE}/api/auth/kakao`;
 const STATE_COOKIE = 'ksj_kakao_state';
 const STATE_TTL_MS = 10 * 60 * 1000;
+const KAKAO_APP_ID = Number(process.env.KAKAO_APP_ID || 1713155); // 카카오 개발자 콘솔의 앱 ID (공개 값)
 
 // state = nonce.만료시각.돌아갈곳.서명 — 서버 비밀값으로 서명하므로, 카카오톡 앱을 거쳐 다른 창·브라우저로
 // 돌아와 쿠키가 없어도 위조 여부를 확인할 수 있다. 쿠키가 남아 있으면 쿠키와도 맞춰 본다.
@@ -129,7 +133,67 @@ async function kakaoMe(accessToken) {
   return j;
 }
 
+// 카카오 회원 정보 → Firebase 로그인 표
+async function firebaseTokenFor(me) {
+  const acct = me.kakao_account || {};
+  const profile = acct.profile || {};
+  const name = String(profile.nickname || '').slice(0, 40);
+  const photo = /^https:\/\//.test(profile.profile_image_url || '') && !profile.is_default_image ? profile.profile_image_url : undefined;
+  const email = acct.email && acct.is_email_valid && acct.is_email_verified ? String(acct.email).toLowerCase() : '';
+
+  initAdmin();
+  const auth = admin.auth();
+  let uid = `kakao:${me.id}`;
+  let exists = false;
+  try { await auth.getUser(uid); exists = true; } catch (_) {}
+  if (!exists && email) {
+    // 같은 이메일로 이미 가입한 계정(구글·애플)이 있으면 그 계정으로
+    try { uid = (await auth.getUserByEmail(email)).uid; exists = true; } catch (_) {}
+  }
+  if (!exists) {
+    const create = { uid, displayName: name || undefined, photoURL: photo };
+    if (email) { create.email = email; create.emailVerified = true; }
+    try { await auth.createUser(create); }
+    catch (e) {
+      // 이메일이 겹치는 등으로 실패하면 이메일 없이 만든다
+      if (create.email) { delete create.email; delete create.emailVerified; await auth.createUser(create); }
+      else throw e;
+    }
+  }
+  return auth.createCustomToken(uid, { provider: 'kakao' });
+}
+
+async function readJson(req) {
+  if (req.body && typeof req.body === 'object') return req.body;
+  if (typeof req.body === 'string') { try { return JSON.parse(req.body); } catch (_) { return {}; } }
+  return {};
+}
+
+// 아이폰 앱: 카카오 SDK가 받은 액세스 토큰 → Firebase 로그인 표
+async function appLogin(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  const body = await readJson(req);
+  const access = typeof body.accessToken === 'string' ? body.accessToken.trim() : '';
+  if (!access || access.length > 2000) return res.status(400).json({ error: 'bad_request' });
+  try {
+    // 다른 앱에서 받은 카카오 토큰으로 로그인하지 못하게, 이 토큰을 만든 앱이 김실장인지 확인
+    const r = await fetch('https://kapi.kakao.com/v1/user/access_token_info', { headers: { Authorization: `Bearer ${access}` } });
+    const info = await r.json().catch(() => ({}));
+    if (!r.ok || Number(info.app_id) !== KAKAO_APP_ID) {
+      console.warn('[kakao] app token rejected:', r.status, info.app_id === undefined ? 'no app_id' : 'other app');
+      return res.status(401).json({ error: 'invalid_token' });
+    }
+    const me = await kakaoMe(access);
+    if (Number(info.id) !== Number(me.id)) return res.status(401).json({ error: 'invalid_token' });
+    return res.status(200).json({ token: await firebaseTokenFor(me) });
+  } catch (e) {
+    console.warn('[kakao] app login failed:', e && e.message, e && e.why);
+    return res.status(500).json({ error: 'failed' });
+  }
+}
+
 module.exports = async function handler(req, res) {
+  if (req.method === 'POST') return appLogin(req, res);
   if (req.method !== 'GET') { res.statusCode = 405; return res.end(); }
   const q = req.query || {};
   if (!process.env.KAKAO_REST_API_KEY) return back(res, '/cal/', 'kakao_error=not_configured');
@@ -167,32 +231,7 @@ module.exports = async function handler(req, res) {
   try {
     const access = await kakaoToken(String(q.code));
     const me = await kakaoMe(access);
-    const acct = me.kakao_account || {};
-    const profile = acct.profile || {};
-    const name = String(profile.nickname || '').slice(0, 40);
-    const photo = /^https:\/\//.test(profile.profile_image_url || '') && !profile.is_default_image ? profile.profile_image_url : undefined;
-    const email = acct.email && acct.is_email_valid && acct.is_email_verified ? String(acct.email).toLowerCase() : '';
-
-    initAdmin();
-    const auth = admin.auth();
-    let uid = `kakao:${me.id}`;
-    let exists = false;
-    try { await auth.getUser(uid); exists = true; } catch (_) {}
-    if (!exists && email) {
-      // 같은 이메일로 이미 가입한 계정(구글·애플)이 있으면 그 계정으로
-      try { uid = (await auth.getUserByEmail(email)).uid; exists = true; } catch (_) {}
-    }
-    if (!exists) {
-      const create = { uid, displayName: name || undefined, photoURL: photo };
-      if (email) { create.email = email; create.emailVerified = true; }
-      try { await auth.createUser(create); }
-      catch (e) {
-        // 이메일이 겹치는 등으로 실패하면 이메일 없이 만든다
-        if (create.email) { delete create.email; delete create.emailVerified; await auth.createUser(create); }
-        else throw e;
-      }
-    }
-    const token = await auth.createCustomToken(uid, { provider: 'kakao' });
+    const token = await firebaseTokenFor(me);
     return back(res, ret, `kakao_token=${encodeURIComponent(token)}`, pk);
   } catch (e) {
     console.warn('[kakao] login failed:', e && e.message, e && e.why);

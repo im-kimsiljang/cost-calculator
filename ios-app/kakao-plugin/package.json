@@ -1,0 +1,14 @@
+{
+  "name": "kimsiljang-kakao",
+  "version": "1.0.0",
+  "private": true,
+  "description": "김실장 아이폰 앱 전용 카카오 로그인 부품 (카카오톡 앱으로 로그인). 카카오 iOS SDK 사용",
+  "capacitor": {
+    "ios": {
+      "src": "ios"
+    }
+  },
+  "peerDependencies": {
+    "@capacitor/core": ">=9.0.0"
+  }
+}
