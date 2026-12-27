@@ -531,10 +531,6 @@
   .menu-move-btn { width: 32px; height: 24px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); color: var(--ink-mute); font-size: 11px; cursor: pointer; }
   .menu-move-btn:disabled { opacity: 0.3; cursor: default; }
   .menu-move-btn:active:not(:disabled) { background: var(--primary-soft); }
-  .lb-zoom-bar { display: flex; align-items: center; gap: 14px; margin-top: 12px; flex-shrink: 0; }
-  .lb-zoom-bar button { width: 44px; height: 44px; border-radius: 22px; border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.1); color: #fff; font-size: 20px; cursor: pointer; }
-  .lb-zoom-bar span { color: #fff; font-size: 13px; min-width: 48px; text-align: center; }
-  .lb-zoom-hint { color: rgba(255,255,255,0.55); font-size: 12px; margin: 8px 0 6px; flex-shrink: 0; }
   .menu-ratio.good { color: var(--success); }
   .menu-ratio.warn { color: var(--warn); }
   .menu-ratio.bad  { color: var(--danger); }
@@ -4587,20 +4583,14 @@
 </div>
 
 <!-- ── RECEIPT LIGHTBOX ── -->
-<div id="receipt-lightbox" style="display:none;position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,0.92);flex-direction:column;align-items:center;justify-content:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);">
-  <div style="display:flex;align-items:center;justify-content:space-between;width:100%;max-width:480px;padding:0 16px 14px;flex-shrink:0;">
-    <span id="receipt-lightbox-title" style="color:rgba(255,255,255,0.7);font-size:14px;font-weight:600;">영수증 사진</span>
-    <button onclick="closeReceiptLightbox()" style="background:none;border:none;color:#fff;font-size:22px;cursor:pointer;padding:4px 8px;line-height:1;">✕</button>
+<div id="receipt-lightbox" style="display:none;position:fixed;inset:0;z-index:9990;background:#000;">
+  <div id="receipt-lightbox-stage" style="position:absolute;inset:0;overflow:hidden;display:flex;align-items:center;justify-content:center;touch-action:none;">
+    <img id="receipt-lightbox-img" src="" alt="사진" draggable="false" style="max-width:100%;max-height:100%;transform-origin:center center;will-change:transform;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;">
   </div>
-  <div id="receipt-lightbox-stage" style="flex:1;overflow:hidden;width:100%;max-width:480px;display:flex;align-items:center;justify-content:center;padding:0 16px;touch-action:none;">
-    <img id="receipt-lightbox-img" src="" alt="영수증" draggable="false" style="max-width:100%;max-height:100%;border-radius:12px;box-shadow:0 4px 24px rgba(0,0,0,0.6);transform-origin:center center;will-change:transform;user-select:none;-webkit-user-select:none;">
+  <div id="receipt-lightbox-top" style="position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 8px) 8px 24px 16px;background:linear-gradient(rgba(0,0,0,0.55),rgba(0,0,0,0));pointer-events:none;">
+    <span id="receipt-lightbox-title" style="color:rgba(255,255,255,0.85);font-size:14px;font-weight:600;">영수증 사진</span>
+    <button onclick="closeReceiptLightbox()" aria-label="닫기" style="pointer-events:auto;background:none;border:none;color:#fff;font-size:22px;cursor:pointer;width:44px;height:44px;line-height:1;">✕</button>
   </div>
-  <div class="lb-zoom-bar">
-    <button type="button" onclick="lbZoomBy(1/1.5)" aria-label="작게">－</button>
-    <span id="lb-zoom-pct">100%</span>
-    <button type="button" onclick="lbZoomBy(1.5)" aria-label="크게">＋</button>
-  </div>
-  <div class="lb-zoom-hint">두 손가락으로 벌리거나, 두 번 톡 누르면 크게 볼 수 있어요</div>
 </div>
 
 <!-- ── PREMIUM SUBSCRIPTION SHEET (프리미엄 구독) ── -->
@@ -11007,21 +10997,49 @@ async function openMenuSourcePhoto() {
   showLightbox(photo, '메뉴판 사진');
 }
 
-// ── 사진 크게 보기: 두 손가락 확대, 두 번 톡(또는 더블클릭) 확대, 끌어서 옮기기, ＋/－ 버튼 ──
+// ── 사진 크게 보기 (사진 앨범처럼) ──
+// 두 손가락: 손가락 사이를 중심으로 확대·축소하며 같이 옮긴다. 한 손가락: 확대했을 때 끌어서 옮긴다.
+// 두 번 톡: 누른 자리를 2.5배로, 다시 두 번 톡이면 원래대로. 확대하지 않은 상태에서 아래로 끌면 닫힌다.
+// PC: 휠은 마우스 자리를 중심으로 확대, 더블클릭, 끌어서 옮기기.
 const _lb = { scale: 1, x: 0, y: 0 };
-function lbApply() {
-  const img = document.getElementById('receipt-lightbox-img');
-  if (!img) return;
-  if (_lb.scale <= 1.01) { _lb.scale = 1; _lb.x = 0; _lb.y = 0; }
-  // 사진이 화면 밖으로 너무 나가지 않게
-  const maxX = img.clientWidth * (_lb.scale - 1) / 2, maxY = img.clientHeight * (_lb.scale - 1) / 2;
+const LB_MAX = 5;
+function lbEls() {
+  return { stage: document.getElementById('receipt-lightbox-stage'), img: document.getElementById('receipt-lightbox-img') };
+}
+// 사진이 화면보다 클 때만, 가장자리가 화면 안으로 들어오지 않는 만큼만 옮길 수 있다
+function lbClamp() {
+  const { stage, img } = lbEls();
+  if (!stage || !img) return;
+  const maxX = Math.max(0, (img.clientWidth * _lb.scale - stage.clientWidth) / 2);
+  const maxY = Math.max(0, (img.clientHeight * _lb.scale - stage.clientHeight) / 2);
   _lb.x = Math.max(-maxX, Math.min(maxX, _lb.x));
   _lb.y = Math.max(-maxY, Math.min(maxY, _lb.y));
-  img.style.transform = `translate(${_lb.x}px, ${_lb.y}px) scale(${_lb.scale})`;
-  const pct = document.getElementById('lb-zoom-pct');
-  if (pct) pct.textContent = Math.round(_lb.scale * 100) + '%';
 }
-function lbZoomBy(f) { _lb.scale = Math.max(1, Math.min(5, _lb.scale * f)); lbApply(); }
+function lbApply(animate) {
+  const { img } = lbEls();
+  if (!img) return;
+  img.style.transition = animate ? 'transform 0.22s ease-out' : 'none';
+  img.style.transform = `translate(${_lb.x}px, ${_lb.y}px) scale(${_lb.scale})`;
+}
+// (fx, fy) 화면 좌표의 점이 손가락 아래에 그대로 있도록 배율을 바꾼다
+function lbZoomAt(newScale, fx, fy, base) {
+  const { stage } = lbEls();
+  if (!stage) return;
+  const b = base || { scale: _lb.scale, x: _lb.x, y: _lb.y, fx, fy };
+  const r = stage.getBoundingClientRect();
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const k = newScale / b.scale;
+  _lb.x = fx - cx - k * (b.fx - cx - b.x);
+  _lb.y = fy - cy - k * (b.fy - cy - b.y);
+  _lb.scale = newScale;
+}
+// 손을 뗐을 때: 너무 작거나 크면 범위 안으로, 화면 밖으로 나갔으면 안으로 부드럽게 되돌린다
+function lbSettle() {
+  if (_lb.scale < 1.02) { _lb.scale = 1; _lb.x = 0; _lb.y = 0; }
+  if (_lb.scale > LB_MAX) _lb.scale = LB_MAX;
+  lbClamp();
+  lbApply(true);
+}
 function showLightbox(photo, title) {
   const lb = document.getElementById('receipt-lightbox');
   const img = document.getElementById('receipt-lightbox-img');
@@ -11030,41 +11048,92 @@ function showLightbox(photo, title) {
   if (t) t.textContent = title || '사진';
   _lb.scale = 1; _lb.x = 0; _lb.y = 0;
   img.src = photo;
-  lb.style.display = 'flex';
+  lb.style.display = 'block';
+  lb.style.background = '#000';
   document.body.style.overflow = 'hidden';
-  lbApply();
+  lbApply(false);
 }
 (function initLightboxZoom() {
   const stage = document.getElementById('receipt-lightbox-stage');
-  if (!stage) return;
-  let pinch = null, pan = null, lastTap = 0;
+  const lb = document.getElementById('receipt-lightbox');
+  if (!stage || !lb) return;
+  let pinch = null, pan = null, lastTap = 0, lastTapPos = null, moved = false;
   const dist = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+  const mid = (a, b) => ({ x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 });
+  const toggleAt = (x, y) => {
+    if (_lb.scale > 1.02) { _lb.scale = 1; _lb.x = 0; _lb.y = 0; }
+    else lbZoomAt(2.5, x, y);
+    lbClamp(); lbApply(true);
+  };
   stage.addEventListener('touchstart', e => {
     if (e.touches.length === 2) {
-      pinch = { d: dist(e.touches[0], e.touches[1]), s: _lb.scale }; pan = null;
+      const m = mid(e.touches[0], e.touches[1]);
+      pinch = { d: dist(e.touches[0], e.touches[1]), base: { scale: _lb.scale, x: _lb.x, y: _lb.y, fx: m.x, fy: m.y } };
+      pan = null; lastTap = 0;
     } else if (e.touches.length === 1) {
-      const now = Date.now();
-      if (now - lastTap < 300) { _lb.scale = _lb.scale > 1 ? 1 : 2.5; lbApply(); lastTap = 0; pan = null; return; }
-      lastTap = now;
-      pan = { x: e.touches[0].clientX - _lb.x, y: e.touches[0].clientY - _lb.y };
+      const t = e.touches[0];
+      pan = { sx: t.clientX, sy: t.clientY, x: _lb.x, y: _lb.y, zoomed: _lb.scale > 1.02 };
+      moved = false;
     }
   }, { passive: true });
   stage.addEventListener('touchmove', e => {
+    e.preventDefault();
     if (pinch && e.touches.length === 2) {
-      e.preventDefault();
-      _lb.scale = Math.max(1, Math.min(5, pinch.s * dist(e.touches[0], e.touches[1]) / pinch.d)); lbApply();
-    } else if (pan && e.touches.length === 1 && _lb.scale > 1) {
-      e.preventDefault();
-      _lb.x = e.touches[0].clientX - pan.x; _lb.y = e.touches[0].clientY - pan.y; lbApply();
+      const m = mid(e.touches[0], e.touches[1]);
+      // 범위를 조금 넘겨도 따라오게 두고(고무줄), 손을 떼면 lbSettle 이 되돌린다
+      const sc = Math.max(0.6, Math.min(LB_MAX * 1.3, pinch.base.scale * dist(e.touches[0], e.touches[1]) / pinch.d));
+      lbZoomAt(sc, m.x, m.y, pinch.base);
+      lbApply(false);
+    } else if (pan && e.touches.length === 1) {
+      const t = e.touches[0];
+      const dx = t.clientX - pan.sx, dy = t.clientY - pan.sy;
+      if (Math.abs(dx) + Math.abs(dy) > 8) moved = true;
+      if (pan.zoomed) {
+        _lb.x = pan.x + dx; _lb.y = pan.y + dy; lbClamp(); lbApply(false);
+      } else if (dy > 0) {
+        // 확대하지 않은 상태에서 아래로 끌기: 사진이 따라 내려오고 배경이 옅어진다
+        _lb.x = 0; _lb.y = dy; lbApply(false);
+        lb.style.background = `rgba(0,0,0,${Math.max(0.3, 1 - dy / 400)})`;
+      }
     }
   }, { passive: false });
-  stage.addEventListener('touchend', e => { if (e.touches.length < 2) pinch = null; if (!e.touches.length) pan = null; });
-  // PC: 더블클릭 확대, 휠 확대, 끌어서 옮기기
-  stage.addEventListener('dblclick', () => { _lb.scale = _lb.scale > 1 ? 1 : 2.5; lbApply(); });
-  stage.addEventListener('wheel', e => { e.preventDefault(); lbZoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15); }, { passive: false });
+  stage.addEventListener('touchend', e => {
+    if (pinch) {
+      if (e.touches.length < 2) {
+        pinch = null;
+        // 한 손가락이 남아 있으면 그 손가락으로 이어서 옮길 수 있게
+        if (e.touches.length === 1) { const t = e.touches[0]; pan = { sx: t.clientX, sy: t.clientY, x: _lb.x, y: _lb.y, zoomed: true }; moved = true; }
+        lbSettle();
+      }
+      return;
+    }
+    if (e.touches.length) return;
+    const t = e.changedTouches[0];
+    if (pan && !pan.zoomed && _lb.y > 0) {
+      if (_lb.y > 110) { closeReceiptLightbox(); pan = null; return; }
+      _lb.x = 0; _lb.y = 0; lb.style.background = '#000'; lbApply(true);
+    }
+    if (!moved && t) {
+      const now = Date.now();
+      if (now - lastTap < 300 && lastTapPos && Math.hypot(t.clientX - lastTapPos.x, t.clientY - lastTapPos.y) < 40) {
+        toggleAt(t.clientX, t.clientY); lastTap = 0;
+      } else { lastTap = now; lastTapPos = { x: t.clientX, y: t.clientY }; }
+    }
+    pan = null;
+  });
+  stage.addEventListener('touchcancel', () => { pinch = null; pan = null; lb.style.background = '#000'; lbSettle(); });
+  // PC
+  stage.addEventListener('dblclick', e => toggleAt(e.clientX, e.clientY));
+  stage.addEventListener('wheel', e => {
+    e.preventDefault();
+    const sc = Math.max(1, Math.min(LB_MAX, _lb.scale * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
+    lbZoomAt(sc, e.clientX, e.clientY);
+    if (_lb.scale <= 1.02) { _lb.scale = 1; _lb.x = 0; _lb.y = 0; }
+    lbClamp(); lbApply(false);
+  }, { passive: false });
   let drag = null;
-  stage.addEventListener('mousedown', e => { if (_lb.scale > 1) drag = { x: e.clientX - _lb.x, y: e.clientY - _lb.y }; });
-  window.addEventListener('mousemove', e => { if (drag) { _lb.x = e.clientX - drag.x; _lb.y = e.clientY - drag.y; lbApply(); } });
+  stage.addEventListener('mousedown', e => { if (_lb.scale > 1) { drag = { sx: e.clientX, sy: e.clientY, x: _lb.x, y: _lb.y }; e.preventDefault(); } });
+  window.addEventListener('mousemove', e => { if (drag) { _lb.x = drag.x + e.clientX - drag.sx; _lb.y = drag.y + e.clientY - drag.sy; lbClamp(); lbApply(false); } });
   window.addEventListener('mouseup', () => { drag = null; });
 })();
 
