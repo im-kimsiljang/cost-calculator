@@ -5239,6 +5239,27 @@ async function saveToFirestore() {
   const seq = _saveSeq;
   try {
     const ref = window.fbDoc(window.fbDb, 'users', uid);
+    // 올리기 전에 서버를 먼저 본다. 다른 기기가 그 사이에 저장했으면(내가 마지막으로 본 것과 다르면)
+    // 통째로 덮어쓰지 않고, 서버에만 있는 메뉴·식자재·구매 내역을 이 기기에 합친 뒤 올린다.
+    // (예전에는 오래 켜 둔 기기가 저장하면 다른 기기에서 넣은 메뉴가 통째로 사라졌다)
+    try {
+      const cur = await window.fbGetDoc(ref);
+      const curAt = cur.exists() ? (cur.data().updatedAt || '') : '';
+      if (cur.exists() && cur.data().data && curAt !== _cloudUpdatedAt) {
+        const cloud = cur.data().data;
+        let added = 0;
+        ['menus', 'ingredients', 'purchaseItems'].forEach(key => {
+          const mine = Array.isArray(state[key]) ? state[key] : (state[key] = []);
+          const have = new Set(mine.map(x => x && x.id));
+          (Array.isArray(cloud[key]) ? cloud[key] : []).forEach(x => { if (x && x.id && !have.has(x.id)) { mine.push(x); added++; } });
+        });
+        _cloudUpdatedAt = curAt;
+        if (added) {
+          try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (_) {}
+          if (typeof renderAll === 'function' && !document.querySelector('.sheet.show')) renderAll();
+        }
+      }
+    } catch (e) { console.warn('cloud merge check failed:', e); throw e; }
     // 구독(subscription)은 서버(결제·취소·웹훅 API)가 관리한다.
     // 클라이언트가 로컬 사본으로 덮어쓰면 환불로 종료된 구독이 되살아나므로 저장에서 제외.
     // (merge: true 라 Firestore 의 data.subscription 은 그대로 유지됨)
