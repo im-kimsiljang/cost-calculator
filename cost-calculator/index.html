@@ -310,6 +310,23 @@
   }
   .account-card .acc-name { font-size: 16px; font-weight: 700; margin-bottom: 2px; }
   .account-card .acc-email { font-size: 13px; color: var(--ink-mute); }
+  .signup-consent { position: fixed; inset: 0; z-index: 250; background: rgba(15,18,30,.55); display: flex; align-items: flex-end; justify-content: center; }
+  .signup-consent[hidden] { display: none; }
+  .sc-box { width: 100%; max-width: 480px; background: #fff; border-radius: 22px 22px 0 0; padding: 26px 22px calc(22px + env(safe-area-inset-bottom)); }
+  .sc-title { font-size: 20px; font-weight: 800; color: var(--ink); }
+  .sc-sub { margin-top: 6px; font-size: 14px; color: var(--ink-mute); }
+  .sc-row { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; color: var(--ink); cursor: pointer; }
+  .sc-row input { width: 22px; height: 22px; accent-color: var(--primary); flex-shrink: 0; }
+  .sc-row span { flex: 1; }
+  .sc-row b { color: var(--primary); font-weight: 700; }
+  .sc-text { margin-top: 18px; font-size: 14px; line-height: 1.6; color: var(--ink-soft, #4b5060); }
+  .sc-text .sc-view { color: var(--primary); font-size: 14px; padding: 0; }
+  .sc-all { margin-top: 18px; padding: 6px 12px; border-radius: 12px; background: var(--bg, #f4f5f9); font-weight: 700; }
+  .sc-list { padding: 6px 12px 4px; }
+  .sc-view { font-size: 13px; color: var(--ink-mute); text-decoration: underline; padding: 10px 4px; }
+  .sc-ok { width: 100%; margin-top: 16px; height: 52px; border: none; border-radius: 14px; background: var(--primary); color: #fff; font-size: 16px; font-weight: 700; }
+  .sc-ok:disabled { opacity: .4; }
+  .sc-cancel { width: 100%; margin-top: 6px; height: 44px; border: none; background: none; color: var(--ink-mute); font-size: 14px; }
   .acc-provider { flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
   .acc-provider[hidden] { display: none; }
   .acc-provider svg { width: 22px; height: 22px; }
@@ -5057,6 +5074,15 @@
 </div>
 
 <!-- ── LOGIN SHEET ── -->
+<div class="signup-consent" id="signup-consent" hidden role="dialog" aria-modal="true" aria-labelledby="sc-title">
+  <div class="sc-box">
+    <div class="sc-title" id="sc-title">김실장 가입하기</div>
+    <div class="sc-sub" id="sc-sub">처음 오셨네요! 버튼 하나면 가입이 끝나요.</div>
+    <div class="sc-text">만 14세 이상이며, <a class="sc-view" data-doc="terms">이용약관</a>과 <a class="sc-view" data-doc="privacy">개인정보 수집·이용</a>에 동의해요.</div>
+    <button class="sc-ok" id="sc-ok">동의하고 시작하기</button>
+    <button class="sc-cancel" id="sc-cancel">가입하지 않을래요</button>
+  </div>
+</div>
 <div class="sheet" id="login-sheet">
   <div class="sheet-handle"></div>
   <div class="sheet-header">
@@ -5086,7 +5112,7 @@
       Apple로 계속하기
       <span class="last-login-badge">지난번에 사용</span>
     </button>
-    <div class="login-note">로그인 시 <a onclick="closeSheet();openLegalPage('terms','home')" style="color:var(--primary);text-decoration:underline;cursor:pointer;">서비스 이용약관</a>과 <a onclick="closeSheet();openLegalPage('privacy','home')" style="color:var(--primary);text-decoration:underline;cursor:pointer;">개인정보 처리방침</a>에<br>동의하는 것으로 간주됩니다.</div>
+    <div class="login-note"><a onclick="closeSheet();openLegalPage('terms','home')" style="color:var(--primary);text-decoration:underline;cursor:pointer;">서비스 이용약관</a>과 <a onclick="closeSheet();openLegalPage('privacy','home')" style="color:var(--primary);text-decoration:underline;cursor:pointer;">개인정보 처리방침</a>을 확인할 수 있어요.<br>처음 오셨다면 다음 화면에서 동의하고 가입해요.</div>
   </div>
 </div>
 
@@ -5669,11 +5695,14 @@ async function migrateReceiptPhotos() {
     _migratingReceiptPhotos = false;
   }
 }
+let _lastCloudHadData = true; // 서버에 이 계정 데이터가 있었는지 (없으면 처음 가입)
 async function loadFromFirestore(uid) {
+  _lastCloudHadData = true;
   if (!uid || !window.firebaseReady) return;
   try {
     const ref = window.fbDoc(window.fbDb, 'users', uid);
     const snap = await window.fbGetDoc(ref);
+    _lastCloudHadData = !!(snap.exists() && snap.data().data);
     if (snap.exists() && snap.data().data) {
       const cloud = snap.data().data;
       // 클라우드 데이터가 로컬보다 메뉴가 많으면 클라우드 우선
@@ -5940,6 +5969,7 @@ function openLegalPage(name, from) {
 }
 function legalBack() {
   navTo(_legalBackTarget || 'settings');
+  if (_consentReturn) { _consentReturn = false; document.getElementById('signup-consent').hidden = false; }
 }
 document.querySelectorAll('.nav-item').forEach(n => n.addEventListener('click', () => navTo(n.dataset.page)));
 
@@ -6071,6 +6101,14 @@ async function handleFirebaseUser(u) {
     uid: u.uid,
   };
   await loadFromFirestore(u.uid);
+  // 처음 가입(서버에 데이터 없음): 약관 동의를 받아야 가입이 끝난다. 취소하면 방금 만든 계정을 지우고 로그아웃
+  _justSignedUp = false;
+  if (!DEMO_MODE && !_lastCloudHadData) {
+    const agreed = await askSignupConsent();
+    if (!agreed) { await cancelSignup(); return false; }
+    state.agreements = agreed;
+    _justSignedUp = true;
+  }
   // Firestore에 nickname/profilePhoto가 없으면 이전 값 복원
   if (!state.user.nickname && prevNickname) state.user.nickname = prevNickname;
   if (!state.user.profilePhoto && prevPhoto) state.user.profilePhoto = prevPhoto;
@@ -6108,14 +6146,47 @@ function offerLinkLogin(cred, triedMethod, otherMethod) {
   _pendingLinkMethod = triedMethod;
   if (otherMethod === 'google') loginWithGoogle(); else loginWithApple();
 }
+// ── 소셜 가입: 약관 동의 ──
+const AGREEMENT_VERSION = '2026-12-27'; // 이용약관·개인정보 처리방침 개정일
+let _justSignedUp = false;
+let _consentReturn = false;
+function askSignupConsent() {
+  const box = document.getElementById('signup-consent');
+  const ok = document.getElementById('sc-ok');
+  box.querySelectorAll('.sc-view').forEach(a => a.onclick = (e) => {
+    e.preventDefault(); e.stopPropagation();
+    box.hidden = true; _consentReturn = true;
+    openLegalPage(a.dataset.doc, 'home');
+  });
+  closeSheet();
+  box.hidden = false;
+  return new Promise(resolve => {
+    ok.onclick = () => { box.hidden = true; resolve({ version: AGREEMENT_VERSION, terms: true, privacy: true, age14: true, at: new Date().toISOString() }); };
+    document.getElementById('sc-cancel').onclick = () => { box.hidden = true; resolve(null); };
+  });
+}
+async function cancelSignup() {
+  const cu = window.fbAuth && window.fbAuth.currentUser;
+  // 방금(15분 안) 만들어진 계정만 지운다. 오래된 계정이면 로그아웃만
+  const made = cu && cu.metadata && Date.parse(cu.metadata.creationTime || '');
+  if (cu && made && Date.now() - made < 15 * 60000) await deleteAuthAccount();
+  else if (window.fbSignOut) await window.fbSignOut(window.fbAuth).catch(() => {});
+  state.user = null;
+  saveState();
+  try { renderAll(); } catch (e) {}
+  showToast('가입을 취소했어요. 언제든 다시 가입할 수 있어요');
+}
+
 async function finishLogin(user, method) {
   _loginAttemptCred = null;
   try { localStorage.setItem(LAST_LOGIN_KEY, method); } catch (_) {}
   const pend = _pendingLinkCred, pendMethod = _pendingLinkMethod;
   _pendingLinkCred = null; _pendingLinkMethod = null;
-  await handleFirebaseUser(user);
-  // 카카오톡 로그인은 순식간에 끝나서 됐는지 헷갈리기 쉽다 → 어떤 방법으로 로그인했는지 조금 더 오래 보여 준다
-  showToast(`✅ ${LOGIN_LABEL[method] || ''}로 로그인했어요 · ${withNim(getDisplayName())}`, 3500);
+  if ((await handleFirebaseUser(user)) === false) return; // 가입 동의를 취소함
+  // 카카오톡 로그인은 순식간에 끝나서 됐는지 헷갈리기 쉽다 → 가입인지 로그인인지, 어떤 방법인지 조금 더 오래 보여 준다
+  showToast(_justSignedUp
+    ? `🎉 ${LOGIN_LABEL[method] || ''}로 가입했어요 · 반가워요, ${withNim(getDisplayName())}`
+    : `✅ ${LOGIN_LABEL[method] || ''}로 로그인했어요 · ${withNim(getDisplayName())}`, 3500);
   if (pend && window.fbLinkWithCredential) {
     try {
       await window.fbLinkWithCredential(user, pend);
