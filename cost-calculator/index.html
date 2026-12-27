@@ -7037,6 +7037,8 @@ function getDisplayName() {
   const u = state.user;
   if (!u) return '';
   // 예전에 '사장님'으로 저장된 이름 없는 계정은 별명으로 바꿔 준다 (다시 로그인하지 않아도)
+  // (프로필 저장 때 '사장님'이 닉네임으로 굳은 경우도 별명으로 되돌린다)
+  if (u.nickname === '사장님') delete u.nickname;
   if (!u.nickname && u.name === '사장님' && u.uid) { u.name = bossNickname(u.uid); u.initial = u.name[0]; }
   return u.nickname || u.name || '';
 }
@@ -11355,7 +11357,6 @@ async function loadCommunityNotice() {
     if (!items.length) { wrap.innerHTML = ''; return; }
     const n = items[0];
     wrap.innerHTML = `
-      <div class="cm-section">📢 소식</div>
       <div class="cm-notice" onclick="this.querySelector('.cm-notice-body').hidden = !this.querySelector('.cm-notice-body').hidden">
         <div class="cm-notice-top"><span class="cm-notice-badge">공지</span><span>${escapeHTML(n.date || '')}</span></div>
         <div class="cm-notice-title">${escapeHTML(n.title || '')}</div>
