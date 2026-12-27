@@ -6999,6 +6999,11 @@ function renderMenus() {
 
   // added: 등록한 순서 (메뉴는 등록할 때마다 목록 끝에 붙으므로 목록 위치가 곧 등록 순서)
   const metrics = menus.map((m, added) => ({ m, added, ...calcMetrics(m) }));
+  // 메뉴판 사진 한 장으로 같이 등록한 메뉴는 한 묶음으로 보고, 묶음 안에서는 언제나 메뉴판에 적힌 순서대로 둔다.
+  // (최근 등록순에서 메뉴판이 거꾸로 뒤집혀 나오던 문제) blockAt = 그 묶음의 마지막 메뉴가 등록된 자리
+  const blockLast = {};
+  metrics.forEach(x => { const b = x.m.boardId || x.m.sourcePhotoId; if (b) blockLast[b] = x.added; });
+  metrics.forEach(x => { const b = x.m.boardId || x.m.sourcePhotoId; x.blockAt = b ? blockLast[b] : x.added; });
   let filtered = searchQ
     ? metrics.filter(x => (x.m.name || '').toLowerCase().includes(searchQ))
     : metrics;
@@ -7021,8 +7026,8 @@ function renderMenus() {
     if (sortVal === 'price-asc') return (Number(a.m.price) || 0) - (Number(b.m.price) || 0);
     if (sortVal === 'name-asc') return (a.m.name || '').localeCompare(b.m.name || '', 'ko');
     if (sortVal === 'custom') return menuOrderOf(a) - menuOrderOf(b);
-    if (sortVal === 'added-desc') return b.added - a.added;
-    if (sortVal === 'added-asc') return a.added - b.added;
+    if (sortVal === 'added-desc') return (b.blockAt - a.blockAt) || (a.added - b.added);
+    if (sortVal === 'added-asc') return (a.blockAt - b.blockAt) || (a.added - b.added);
     return b.ratio - a.ratio; // ratio-desc 기본
   });
 
@@ -8749,6 +8754,7 @@ function saveMenuBoard() {
   let added = 0, skipped = 0;
   // 메뉴판 사진은 영수증 사진 저장소에 한 장만 저장하고, 메뉴마다 id 로 연결한다
   const sourcePhotoId = menuBoardPhoto ? 'mbp_' + newReceiptId().slice(3) : null;
+  const boardId = sourcePhotoId || ('mb_' + Date.now()); // 같이 등록한 메뉴 묶음 (목록에서 메뉴판 순서를 지키는 데 쓴다)
   rows.forEach((r, i) => {
     if (!canAddMenu()) { skipped++; return; }
     state.menus.push({
@@ -8762,6 +8768,7 @@ function saveMenuBoard() {
       photos: [],
       photo: null,
       sourcePhotoId,
+      boardId,
       createdAt: Date.now(),
     });
     added++;
