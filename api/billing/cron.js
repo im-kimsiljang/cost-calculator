@@ -10,7 +10,7 @@
 const { getFirestore } = require('../../lib/firebase-admin');
 const { chargeBilling } = require('../../lib/toss');
 const { recordBillingError, saveChargeWithRetry } = require('../../lib/billing-save');
-const { renewalAmount } = require('../../lib/pricing');
+const { PREMIUM_AMOUNT } = require('../../lib/pricing');
 
 const PREMIUM_DAYS = 30;
 const MAX_RETRY_DAYS = 7;
@@ -105,13 +105,12 @@ module.exports = async function handler(req, res) {
       //  - 카드 거절 등으로 실패하면 failCount 가 올라가 다음 시도는 새 orderId 로 청구한다.
       const periodKey = (sub.expiresAt || '').slice(0, 10).replace(/-/g, '') || 'none';
       const orderId = `sub_${uid}_${periodKey}_${failCount}`.slice(0, 64);
-      const amount = renewalAmount(sub);
       let charge;
       try {
         charge = await chargeBilling({
           billingKey: billing.billingKey,
           customerKey: billing.customerKey,
-          amount,
+          amount: PREMIUM_AMOUNT,
           orderId,
           orderName: '김실장 프리미엄 1개월 (자동)',
           customerEmail: userData.user?.email || '',
@@ -138,7 +137,7 @@ module.exports = async function handler(req, res) {
       }
 
       // 토스 응답 확인: 승인 완료 + 금액 일치가 아니면 구독을 늘리지 않고 기록만 남긴다
-      if (charge.status !== 'DONE' || Number(charge.totalAmount) !== amount) {
+      if (charge.status !== 'DONE' || Number(charge.totalAmount) !== PREMIUM_AMOUNT) {
         await recordBillingError(db, {
           uid, where: 'cron', reason: 'unexpected_charge_response',
           orderId, paymentKey: charge.paymentKey || null,
