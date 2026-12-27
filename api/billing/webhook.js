@@ -15,6 +15,8 @@
 const { getFirestore } = require('../../lib/firebase-admin');
 const { getPayment } = require('../../lib/toss');
 
+const alba = require('../../lib/alba-billing');
+
 const CANCEL_STATUSES = ['CANCELED', 'PARTIAL_CANCELED'];
 
 module.exports = async function handler(req, res) {
@@ -60,6 +62,12 @@ module.exports = async function handler(req, res) {
     const uid = payDoc.uid;
     if (!uid || payDoc.type === 'coffee') {
       return res.status(200).json({ ok: true, status: payment.status, subscription: 'n/a' });
+    }
+
+    // 알바 관리·묶음 결제
+    if (payDoc.product) {
+      const ended = await alba.endByRefund(db, uid, paymentKey);
+      return res.status(200).json({ ok: true, status: payment.status, subscription: ended ? 'ended' : 'unchanged' });
     }
 
     const userRef = db.collection('users').doc(uid);

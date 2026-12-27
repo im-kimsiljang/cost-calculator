@@ -8,5 +8,8 @@
   "dependencies": {
     "@google-cloud/firestore": "^8.5.0",
     "firebase-admin": "^12.6.0"
+  },
+  "scripts": {
+    "test": "node test/alba-billing.test.js"
   }
 }

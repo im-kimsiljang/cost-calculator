@@ -2,6 +2,7 @@ const { verifyIdToken, getFirestore } = require('../../lib/firebase-admin');
 const { issueBillingKey, chargeBilling } = require('../../lib/toss');
 const { saveChargeWithRetry, recordBillingError } = require('../../lib/billing-save');
 const { PREMIUM_AMOUNT } = require('../../lib/pricing');
+const alba = require('../../lib/alba-billing');
 
 const PREMIUM_DAYS = 30;
 
@@ -49,6 +50,10 @@ module.exports = async function handler(req, res) {
     // 새 카드만 저장하고(다음 자동결제부터 이 카드로), 해지 예약했던 경우엔 다시 이어지게 한다.
     if (prev.plan === 'premium' && prevExpiry > Date.now()) {
       const subscription = { ...prev, cancelled: false };
+      if (prev.bundle) {
+        await alba.setCancelled(db, uid, false);
+        return res.status(200).json({ success: true, charged: false, subscription });
+      }
       await userRef.update({
         'data.subscription.cancelled': false,
         updatedAt: new Date().toISOString(),
@@ -91,6 +96,8 @@ module.exports = async function handler(req, res) {
     // 여기서부터는 돈이 이미 나갔다. 저장이 실패해도 사용자에게 "결제 실패"라고 하지 않는다.
     try {
       await saveChargeWithRetry(async () => {
+        // 결제가 밀려 만료된 묶음이 남아 있으면 끝낸다 → 나중에 묶음까지 두 번 결제되지 않게
+        if (prev.bundle && prev.plan === 'premium') await alba.end(db, uid, 'replaced_by_premium');
         const batch = db.batch();
         // 프론트는 users/{uid}.data.subscription 경로에서 읽는다
         if (userSnap.exists) {

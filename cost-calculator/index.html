@@ -5331,6 +5331,9 @@ const FREE_FOR_ALL = false;
 const OCR_MONTHLY_LIMIT = 30;
 const PREMIUM_MONTHLY_PRICE = 5900; // 서버 금액은 lib/pricing.js
 const PREMIUM_PRICE_TEXT = PREMIUM_MONTHLY_PRICE.toLocaleString('ko-KR');
+// 알바 관리와 묶음으로 쓰는 회원 (결제는 알바 관리 화면에서, 금액은 lib/pricing.js 의 BUNDLE_AMOUNT)
+const isBundle = () => !!(state.subscription && state.subscription.bundle);
+const renewalPriceText = () => isBundle() ? '9,800' : PREMIUM_PRICE_TEXT;
 const PREMIUM_MONTH_DAYS = 30;
 
 // ── 토스페이먼츠 클라이언트 키 (API 개별 연동 키, MID별) ──
@@ -10909,7 +10912,7 @@ function openPremiumSheet() {
     if (alreadyPaid && isCancelled) {
       heroTitle.textContent = '구독이 취소되었어요';
     } else if (alreadyPaid) {
-      heroTitle.textContent = '프리미엄 구독중입니다';
+      heroTitle.textContent = isBundle() ? '알바 관리와 묶음으로 이용 중이에요' : '프리미엄 구독중입니다';
     } else {
       heroTitle.textContent = ENABLE_FREE_TRIAL ? '첫 달은 무료로 써보세요' : '프리미엄으로 업그레이드하세요';
     }
@@ -10927,7 +10930,7 @@ function openPremiumSheet() {
     billingRow.style.display = IS_STORE_APP ? 'none' : '';
     billingRow.innerHTML = ENABLE_FREE_TRIAL
       ? `<span class="check">✓</span> 첫 달 무료, 이후 매월 ${PREMIUM_PRICE_TEXT} 원 자동 결제 · 언제든 해지`
-      : `<span class="check">✓</span> 매월 ${PREMIUM_PRICE_TEXT} 원 자동 결제`;
+      : `<span class="check">✓</span> 매월 ${alreadyPaid ? renewalPriceText() : PREMIUM_PRICE_TEXT} 원 자동 결제`;
   }
 
   if (alreadyPaid) {
@@ -11058,6 +11061,7 @@ function confirmCancelSubscription() {
   const msg =
     '정기결제를 취소하시겠어요?\n\n' +
     (dateStr ? `${dateStr}까지는 프리미엄을 계속 이용할 수 있어요.\n` : '') +
+    (isBundle() ? '묶음이라 알바 관리 유료 플랜도 같은 날 끝나요.\n' : '') +
     '그 이후엔 자동 갱신되지 않아요.\n\n' +
     '계속하시겠어요?';
   callBillingAction('/api/billing/cancel', msg, '😢 정기결제가 취소되었어요. ' + (dateStr ? dateStr + '까지 이용 가능' : ''));
@@ -11067,7 +11071,7 @@ function confirmResumeSubscription() {
   if (IS_STORE_APP) return;
   const msg =
     '정기결제 취소를 철회하시겠어요?\n\n' +
-    `다음 결제일에 자동으로 ${PREMIUM_PRICE_TEXT}원이 청구되고 30일이 연장돼요.\n\n` +
+    `다음 결제일에 자동으로 ${renewalPriceText()}원이 청구되고 30일이 연장돼요.\n\n` +
     '계속하시겠어요?';
   callBillingAction('/api/billing/resume', msg, '🎉 정기결제가 다시 시작됐어요.');
 }
