@@ -8046,9 +8046,7 @@ function renderRecipeItems() {
     const baseUnit = getIngredientBaseUnit(ing);
     const unitCost = calcIngredientUnitCost(ing);
     const lineCost = unitCost * (Number(r.qty) || 0);
-    const thumb = ing.photo
-      ? `<img src="${ing.photo}">`
-      : (cat.icon || '📦');
+    const thumb = ingThumbHTML(ing, cat.icon || '📦');
     const mRi = getIngCostMultiplier(ing.category, baseUnit);
     const riDispUnit = baseUnit === '개' ? '개' : `${mRi}${baseUnit}`;
     const riDispCost = unitCost * mRi;
@@ -9906,12 +9904,14 @@ function renderIngredients() {
   list.querySelectorAll('.ing-card').forEach(el => {
     el.addEventListener('click', () => openIngredientEditor(el.dataset.id));
   });
-  // 사진 없는 식자재는 네이버 이미지 검색으로 사진을 찾아 넣는다 (데모에서는 안 함)
-  if (typeof DEMO_MODE === 'undefined' || !DEMO_MODE) {
-    const noImg = ings.filter(i => i && i.name && !i.autoImage && !(Array.isArray(i.photos) && i.photos[0]) && !i.photo
-      && i.autoImageTriedFor !== i.name && !_ingImgBusy.has(i.id)).map(i => i.id);
-    if (noImg.length) fetchIngredientImages(noImg);
-  }
+  fetchMissingIngredientImages();
+}
+// 사진 없는 식자재는 네이버 이미지 검색으로 사진을 찾아 넣는다 (데모에서는 안 함)
+function fetchMissingIngredientImages() {
+  if (typeof DEMO_MODE !== 'undefined' && DEMO_MODE) return;
+  const noImg = (state.ingredients || []).filter(i => i && i.name && !i.autoImage && !(Array.isArray(i.photos) && i.photos[0]) && !i.photo
+    && i.autoImageTriedFor !== i.name && !_ingImgBusy.has(i.id)).map(i => i.id);
+  if (noImg.length) fetchIngredientImages(noImg);
 }
 
 // ── 월별 필터 ──
@@ -10437,6 +10437,13 @@ async function fetchIngredientImagesFromReceipt(ingIds, receiptBase64) {
 
 // ── 2순위: 네이버 식재료 이미지 자동 페치 ──
 // 한 번 못 찾은 식자재는 이름이 바뀔 때까지 다시 찾지 않는다 (autoImageTriedFor)
+// 식자재 썸네일: 사장님 사진 → 네이버 자동 사진 → 분류 아이콘
+function ingThumbHTML(ing, fallback) {
+  const own = (Array.isArray(ing.photos) && ing.photos[0]) || ing.photo;
+  if (own && own !== ing.autoImage) return `<img src="${own}">`;
+  if (ing.autoImage) return `<img src="${ing.autoImage}" style="width:100%;height:100%;object-fit:contain;border-radius:10px;background:#fff;">`;
+  return fallback;
+}
 async function fetchIngredientImages(ingIds) {
   if (!ingIds || ingIds.length === 0) return;
   ingIds = ingIds.filter(id => !_ingImgBusy.has(id));
@@ -10457,6 +10464,10 @@ async function fetchIngredientImages(ingIds) {
         if (!Array.isArray(ing.photos) || ing.photos.length === 0) ing.photos = [data.imageUrl];
         saveState();
         renderIngredients(); // 이미지 한 개씩 나타나게
+        const ed = document.getElementById('editor-sheet');
+        if (ed && ed.classList.contains('show')) renderRecipeItems();
+        const pk = document.getElementById('picker-sheet');
+        if (pk && pk.classList.contains('show')) renderPickerList();
       } else {
         ing.autoImageTriedFor = ing.name;
         saveState();
@@ -10546,7 +10557,7 @@ function renderPickerList() {
     const cat = getAllIngCats().find(c => c.id === ing.category) || otherIngCat();
     const unitCost = calcIngredientUnitCost(ing);
     const baseUnit = getIngredientBaseUnit(ing);
-    const thumb = ing.photo ? `<img src="${ing.photo}">` : cat.icon;
+    const thumb = ingThumbHTML(ing, cat.icon);
     const alreadyAdded = draftRecipeItems.some(r => r.ingredientId === ing.id);
     const mPk = getIngCostMultiplier(ing.category, baseUnit);
     const pkDispUnit = baseUnit === '개' ? '개' : `${mPk}${baseUnit}`;
@@ -10576,6 +10587,7 @@ function renderPickerList() {
       recalc();
     });
   });
+  fetchMissingIngredientImages();
 }
 
 // ── SHEETS ──
