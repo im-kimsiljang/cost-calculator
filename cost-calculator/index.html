@@ -8222,7 +8222,8 @@ function recalc() {
   renderMenuAdvice({ cost, price, ratio, hasRecipe });
 
   const saveBtn = document.getElementById('save-btn');
-  if (saveBtn) saveBtn.disabled = !(name && price > 0 && hasRecipe);
+  // 이미 있는 메뉴는 레시피가 없어도 저장할 수 있다 (메뉴판 사진으로 등록한 메뉴의 그룹·이름·가격을 고칠 때)
+  if (saveBtn) saveBtn.disabled = !(name && price > 0 && (hasRecipe || !!editing));
 }
 
 // ── 메뉴 상세 어드바이스 (가격 조정 / 양 조절 / 재료 비중) ──
