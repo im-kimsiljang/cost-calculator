@@ -6097,7 +6097,7 @@ function markLastLogin() {
 // 카카오 로그인 화면 → 김실장 서버(/api/auth/kakao)가 카카오에 확인하고 Firebase 로그인 표를 만들어
 // /cal/#kakao_token=… 으로 돌려보낸다. 여기서 그 표로 로그인한다. (웹·안드로이드·아이폰 앱 모두 같은 방식)
 // 카카오 개발자 앱 설정과 Vercel 키(KAKAO_REST_API_KEY, KAKAO_CLIENT_SECRET)가 끝나면 true 로 켠다.
-const KAKAO_LOGIN_ENABLED = false;
+const KAKAO_LOGIN_ENABLED = true;
 function loginWithKakao() {
   closeSheet();
   const ret = location.pathname + location.search;
