@@ -493,10 +493,10 @@
   .menu-item {
     background: var(--surface);
     border-radius: 16px;
-    padding: 16px;
-    margin-bottom: 12px;
+    padding: 12px 16px;
+    margin-bottom: 8px;
     display: flex;
-    gap: 14px;
+    gap: 12px;
     align-items: stretch;
     box-shadow: var(--shadow);
     cursor: pointer;
@@ -504,12 +504,12 @@
   }
   .menu-item:active { transform: scale(0.99); }
   .menu-icon {
-    width: 76px; height: 76px;
-    border-radius: 14px;
+    width: 56px; height: 56px;
+    border-radius: 12px;
     background: var(--primary-soft);
     color: var(--primary);
     display: flex; align-items: center; justify-content: center;
-    font-size: 32px;
+    font-size: 26px;
     flex-shrink: 0;
     align-self: center;
   }
@@ -525,10 +525,10 @@
     align-self: flex-end; /* 카드 하단 정렬 (ing-cost와 동일) */
     line-height: 1;
   }
-  .menu-move { display: flex; flex-direction: column; justify-content: center; gap: 6px; flex-shrink: 0; margin-left: 2px; }
+  .menu-move { display: flex; flex-direction: column; justify-content: center; gap: 4px; flex-shrink: 0; margin-left: 0; }
   /* 순서 버튼이 있을 때는 원가율을 버튼 옆 가운데에 둔다 (아래 ▼ 버튼에 붙어 보이지 않게) */
   .menu-item:has(.menu-move) .menu-ratio { align-self: center; }
-  .menu-move-btn { width: 34px; height: 30px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); color: var(--ink-mute); font-size: 11px; cursor: pointer; }
+  .menu-move-btn { width: 32px; height: 24px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); color: var(--ink-mute); font-size: 11px; cursor: pointer; }
   .menu-move-btn:disabled { opacity: 0.3; cursor: default; }
   .menu-move-btn:active:not(:disabled) { background: var(--primary-soft); }
   .lb-zoom-bar { display: flex; align-items: center; gap: 14px; margin-top: 12px; flex-shrink: 0; }
@@ -1892,11 +1892,11 @@
   /* ── INGREDIENT CARD (in list) ── */
   .ing-card {
     display: flex;
-    gap: 14px;
+    gap: 12px;
     background: var(--surface);
     border-radius: 16px;
-    padding: 16px;
-    margin-bottom: 12px;
+    padding: 12px 16px;
+    margin-bottom: 8px;
     box-shadow: var(--shadow);
     cursor: pointer;
     align-items: stretch;
@@ -1904,12 +1904,12 @@
   }
   .ing-card:active { transform: scale(0.99); }
   .ing-card .ing-thumb {
-    width: 76px; height: 76px;
-    border-radius: 14px;
+    width: 56px; height: 56px;
+    border-radius: 12px;
     background: var(--primary-soft);
     display: flex; align-items: center; justify-content: center;
     color: var(--primary);
-    font-size: 32px;
+    font-size: 26px;
     flex-shrink: 0;
     overflow: hidden;
     align-self: center;
@@ -2100,8 +2100,8 @@
 
   /* ── MENU LIST WITH PHOTO ── */
   .menu-item .menu-photo {
-    width: 76px; height: 76px;
-    border-radius: 14px;
+    width: 56px; height: 56px;
+    border-radius: 12px;
     object-fit: cover;
     flex-shrink: 0;
     align-self: center;
