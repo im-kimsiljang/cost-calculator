@@ -11,11 +11,37 @@
 //
 // 환경 변수: KAKAO_REST_API_KEY, KAKAO_CLIENT_SECRET (Sensitive), FIREBASE_SERVICE_ACCOUNT
 const crypto = require('crypto');
-const { admin } = require('../../lib/firebase-admin');
+const { admin, init: initAdmin } = require('../../lib/firebase-admin');
 
 const SITE = 'https://www.kimsiljang.com';
 const REDIRECT_URI = `${SITE}/api/auth/kakao`;
 const STATE_COOKIE = 'ksj_kakao_state';
+const STATE_TTL_MS = 10 * 60 * 1000;
+
+// state = nonce.만료시각.돌아갈곳.서명 — 서버 비밀값으로 서명하므로, 카카오톡 앱을 거쳐 다른 창·브라우저로
+// 돌아와 쿠키가 없어도 위조 여부를 확인할 수 있다. 쿠키가 남아 있으면 쿠키와도 맞춰 본다.
+function stateKey() {
+  return process.env.KAKAO_STATE_SECRET || process.env.KAKAO_CLIENT_SECRET || process.env.KAKAO_REST_API_KEY || '';
+}
+function sign(body) {
+  return crypto.createHmac('sha256', stateKey()).update(body).digest('base64url');
+}
+function makeState(nonce, ret) {
+  const body = `${nonce}.${Date.now() + STATE_TTL_MS}.${Buffer.from(ret).toString('base64url')}`;
+  return `${body}.${sign(body)}`;
+}
+function readState(state) {
+  const parts = String(state || '').split('.');
+  if (parts.length !== 4) return null;
+  const [nonce, exp, retB64, sig] = parts;
+  const want = sign(`${nonce}.${exp}.${retB64}`);
+  const a = Buffer.from(sig), b = Buffer.from(want);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  if (!(Number(exp) > Date.now())) return { expired: true };
+  let ret = '/cal/';
+  try { ret = safeReturn(Buffer.from(retB64, 'base64url').toString()); } catch (_) {}
+  return { nonce, ret };
+}
 
 // 로그인 뒤 돌아갈 곳은 김실장 /cal/ 아래만 허용 (다른 사이트로 보내는 데 쓰이지 않게)
 function safeReturn(v) {
@@ -76,7 +102,7 @@ module.exports = async function handler(req, res) {
   if (!q.code && !q.error) {
     const nonce = crypto.randomBytes(16).toString('hex');
     const ret = safeReturn(q.return);
-    const state = `${nonce}.${Buffer.from(ret).toString('base64url')}`;
+    const state = makeState(nonce, ret);
     res.setHeader('Set-Cookie', `${STATE_COOKIE}=${nonce}; Path=/api/auth; Max-Age=600; HttpOnly; Secure; SameSite=Lax`);
     res.setHeader('Cache-Control', 'no-store');
     const url = new URL('https://kauth.kakao.com/oauth/authorize');
@@ -90,13 +116,15 @@ module.exports = async function handler(req, res) {
   }
 
   // 2) 카카오가 돌려보냄
-  const [nonce, retB64] = String(q.state || '').split('.');
-  let ret = '/cal/';
-  try { ret = safeReturn(Buffer.from(retB64 || '', 'base64url').toString()); } catch (_) {}
+  const st = readState(q.state);
+  const ret = st && st.ret ? st.ret : '/cal/';
   res.setHeader('Set-Cookie', `${STATE_COOKIE}=; Path=/api/auth; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
   if (q.error) return back(res, ret, 'kakao_error=cancelled');
+  if (!st) { console.warn('[kakao] state: bad signature'); return back(res, ret, 'kakao_error=state'); }
+  if (st.expired) { console.warn('[kakao] state: expired'); return back(res, ret, 'kakao_error=expired'); }
   const saved = readCookie(req, STATE_COOKIE);
-  if (!nonce || !saved || saved !== nonce) return back(res, ret, 'kakao_error=state');
+  if (saved && saved !== st.nonce) console.warn('[kakao] state: cookie differs (다른 시도에서 돌아옴), 서명으로 통과');
+  if (!saved) console.warn('[kakao] state: no cookie (다른 창·브라우저로 돌아옴), 서명으로 통과');
 
   try {
     const access = await kakaoToken(String(q.code));
@@ -107,6 +135,7 @@ module.exports = async function handler(req, res) {
     const photo = /^https:\/\//.test(profile.profile_image_url || '') && !profile.is_default_image ? profile.profile_image_url : undefined;
     const email = acct.email && acct.is_email_valid && acct.is_email_verified ? String(acct.email).toLowerCase() : '';
 
+    initAdmin();
     const auth = admin.auth();
     let uid = `kakao:${me.id}`;
     let exists = false;
