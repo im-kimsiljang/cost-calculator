@@ -3900,6 +3900,12 @@
         </div>
       </div>
 
+      <!-- 출처: 메뉴판 사진으로 등록한 메뉴 -->
+      <button type="button" id="menu-source-btn" hidden onclick="openMenuSourcePhoto()" style="margin-top:14px;width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border:1px solid var(--rule);border-radius:12px;background:var(--surface-2, #f5f6fa);font:inherit;font-size:14px;color:var(--ink);cursor:pointer;">
+        <span>📋 메뉴판 사진에서 등록한 메뉴예요</span>
+        <span style="color:var(--accent, #3b5bfd);font-weight:600;white-space:nowrap;">사진 보기 ›</span>
+      </button>
+
       <!-- 사진 (선택, 하단) -->
       <div style="margin-top:22px;padding-top:18px;border-top:1px solid var(--rule);">
         <div class="form-label" style="margin-bottom:10px;display:flex;align-items:center;gap:6px;">
@@ -5587,6 +5593,7 @@ async function syncPendingReceiptPhotos() {
   if (!state.user || DEMO_MODE) return;
   try {
     const ids = new Set((state.purchaseItems || []).map(pi => pi.receiptId).filter(Boolean));
+    (state.menus || []).forEach(m => { if (m.sourcePhotoId) ids.add(m.sourcePhotoId); });
     for (const id of await rpKeys()) if (ids.has(id)) await uploadReceiptPhoto(id);
   } catch (e) { console.warn('receipt photo sync error:', e); }
 }
@@ -6230,6 +6237,7 @@ async function deleteAccount() {
   // 2. Firestore 사용자 문서 삭제 (영수증 사진 문서 먼저)
   if (!DEMO_MODE && window.firebaseReady && uid && window.fbDb && window.fbDeleteDoc && window.fbDoc) {
     const rids = new Set((state.purchaseItems || []).map(pi => pi.receiptId).filter(Boolean));
+    (state.menus || []).forEach(m => { if (m.sourcePhotoId) rids.add(m.sourcePhotoId); });
     try { (await rpKeys()).forEach(k => rids.add(k)); } catch (e) {}
     for (const rid of rids) {
       try { await window.fbDeleteDoc(window.fbDoc(window.fbDb, 'users', uid, 'receipts', rid)); } catch (e) {}
@@ -7937,6 +7945,11 @@ function openMenuEditor(id, opts) {
   }
   document.getElementById('target-slider').value = draftTarget;
   document.getElementById('target-val').textContent = draftTarget + '%';
+  const srcBtn = document.getElementById('menu-source-btn');
+  if (srcBtn) {
+    const em = id ? state.menus.find(x => x.id === id) : null;
+    srcBtn.hidden = !(em && em.sourcePhotoId);
+  }
   updateMenuPhotoUI();
   renderRecipeItems();
   recalc();
@@ -8295,6 +8308,7 @@ function openIngredientManualAdd() {
 // 3. 확인 화면에서 고치고 체크 → saveMenuBoard(): 메뉴 여러 개를 한 번에 저장
 //    메뉴 목록(MENU_LIBRARY)에 같은 이름이 있으면 가진 재료로 레시피를 미리 채운다.
 let menuBoardDraft = [];
+let menuBoardPhoto = null; // 메뉴판 사진 (등록한 메뉴의 출처로 저장)
 
 function startMenuBoardOcr() {
   if (!state.user) { openLoginSheet(); return; }
@@ -8356,6 +8370,7 @@ async function handleMenuBoardFile(event) {
   showMenuBoardState('loading');
   try {
     const base64 = await resizeImageToBase64(file, 2000, 0.85);
+    menuBoardPhoto = base64;
     const res = await fetch('/api/ocr-menu', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken },
@@ -8459,6 +8474,8 @@ function saveMenuBoard() {
   const rows = menuBoardDraft.filter(r => r.checked && r.name.trim());
   if (!rows.length) return;
   let added = 0, skipped = 0;
+  // 메뉴판 사진은 영수증 사진 저장소에 한 장만 저장하고, 메뉴마다 id 로 연결한다
+  const sourcePhotoId = menuBoardPhoto ? 'mbp_' + newReceiptId().slice(3) : null;
   rows.forEach((r, i) => {
     if (!canAddMenu()) { skipped++; return; }
     state.menus.push({
@@ -8470,10 +8487,13 @@ function saveMenuBoard() {
       status: 'active',
       photos: [],
       photo: null,
+      sourcePhotoId,
       createdAt: Date.now(),
     });
     added++;
   });
+  if (sourcePhotoId && added) saveReceiptPhoto(sourcePhotoId, menuBoardPhoto, { vendor: '메뉴판', date: new Date().toISOString().slice(0, 10) });
+  menuBoardPhoto = null;
   saveState();
   closeSheet();
   renderAll();
@@ -10800,6 +10820,23 @@ async function openReceiptViewer() {
     return;
   }
   img.src = photo; // 완전한 dataURL
+  lb.style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+}
+
+// 메뉴판 사진 보기 (메뉴의 출처, 무료)
+async function openMenuSourcePhoto() {
+  const m = editing && state.menus.find(x => x.id === editing);
+  if (!m || !m.sourcePhotoId) return;
+  const lb = document.getElementById('receipt-lightbox');
+  const img = document.getElementById('receipt-lightbox-img');
+  if (!lb || !img) return;
+  const photo = await getReceiptPhoto(m.sourcePhotoId);
+  if (!photo) {
+    showToast(navigator.onLine === false ? '인터넷에 연결하면 메뉴판 사진을 볼 수 있어요' : '메뉴판 사진을 찾지 못했어요');
+    return;
+  }
+  img.src = photo;
   lb.style.display = 'flex';
   document.body.style.overflow = 'hidden';
 }
