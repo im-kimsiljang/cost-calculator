@@ -5331,6 +5331,18 @@ const IS_ANDROID_APP = (() => {
     return sessionStorage.getItem('kimsiljangApp') === 'android';
   } catch (_) { return false; }
 })();
+// ── iPhone 앱 (Capacitor, repo 의 ios-app/) ──
+// 앱은 https://www.kimsiljang.com/cal/?source=ios 를 연다. 안드로이드 앱처럼 결제·업그레이드 화면을 숨긴다.
+const IS_IOS_APP = (() => {
+  try {
+    const fromApp = new URLSearchParams(location.search).get('source') === 'ios'
+      || (window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'ios');
+    if (fromApp) sessionStorage.setItem('kimsiljangApp', 'ios');
+    return sessionStorage.getItem('kimsiljangApp') === 'ios';
+  } catch (_) { return false; }
+})();
+// 스토어 앱(안드로이드·아이폰) 안에서는 결제를 받거나 웹 결제로 안내하지 않는다
+const IS_STORE_APP = IS_ANDROID_APP || IS_IOS_APP;
 const DEFAULT_STATE = {
   onboarded: false,
   category: null,
@@ -5969,6 +5981,17 @@ async function loginWithGoogle() {
     return;
   }
   try {
+    // 아이폰 앱: 앱 안 웹 화면에서는 구글이 로그인을 막는다 → 아이폰 기본 구글 로그인 창으로 받은 토큰으로 로그인
+    const nativeAuth = IS_IOS_APP && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.FirebaseAuthentication;
+    if (nativeAuth) {
+      const r = await nativeAuth.signInWithGoogle({ skipNativeAuth: true });
+      const idToken = r && r.credential && r.credential.idToken;
+      if (!idToken) return; // 사장님이 로그인 창을 닫음
+      const credential = window.fbGoogleAuthProvider.credential(idToken);
+      const result = await window.fbSignInWithCredential(window.fbAuth, credential);
+      await handleFirebaseUser(result.user);
+      return;
+    }
     const result = await window.fbSignInWithPopup(window.fbAuth, window.fbGoogleProvider);
     await handleFirebaseUser(result.user);
   } catch (e) {
@@ -10681,7 +10704,7 @@ function renderSubscriptionCard() {
     const trialUsed = !!(state.subscription && state.subscription.trialUsed);
     const showTrialCTA = ENABLE_FREE_TRIAL && !trialUsed;
     const ctaText = showTrialCTA ? '첫 달 무료 체험 시작 →' : '프리미엄 업그레이드 →';
-    if (IS_ANDROID_APP) {
+    if (IS_STORE_APP) {
       card.innerHTML = `
       <div class="sub-card sub-card-free">
         <div class="sub-card-badge">🆓 무료 플랜</div>
@@ -10712,7 +10735,7 @@ function openPremiumSheet() {
   if (!state.user) { openLoginSheet(); return; }
   const sub = getSubscriptionState();
   // 앱: 결제한 구독자(관리·취소)만 연다. 그 외에는 결제 UI 를 띄우지 않음
-  if (IS_ANDROID_APP && !(sub.plan === 'premium' && state.subscription && state.subscription.lastOrderId)) return;
+  if (IS_STORE_APP && !(sub.plan === 'premium' && state.subscription && state.subscription.lastOrderId)) return;
   const trialUsed = !!(state.subscription && state.subscription.trialUsed);
   // 무료체험 비활성화 모드: 체험 상태(결제 X)는 신규 결제로 취급
   const isTrialOnly = !!(state.subscription && state.subscription.trialUsed && !state.subscription.lastOrderId);
@@ -10822,7 +10845,7 @@ function startFreeTrial() {
 
 async function payPremium() {
   if (FREE_FOR_ALL) return;
-  if (IS_ANDROID_APP) return; // 앱 안에서는 결제하지 않음
+  if (IS_STORE_APP) return; // 앱 안에서는 결제하지 않음
   if (!state.user) { openLoginSheet(); return; }
   const btn = document.getElementById('premium-pay-btn');
   if (!btn) return;
@@ -10916,7 +10939,7 @@ function openLimitSheet(kind) {
   if (descEl) descEl.innerHTML = `무료 플랜에서는 ${label}를 최대 <strong>${limit}개</strong>까지 등록할 수 있어요.<br>프리미엄으로 업그레이드하면 무제한으로 등록할 수 있어요.`;
   if (cntEl) cntEl.textContent = `${count} / ${limit}`;
   const upgradeBtn = document.querySelector('#limit-sheet .limit-primary');
-  if (IS_ANDROID_APP) {
+  if (IS_STORE_APP) {
     if (descEl) descEl.innerHTML = `무료 플랜에서는 ${label}를 최대 <strong>${limit}개</strong>까지 등록할 수 있어요.`;
     if (upgradeBtn) upgradeBtn.style.display = 'none';
   } else if (upgradeBtn) {
