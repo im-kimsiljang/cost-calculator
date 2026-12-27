@@ -5977,12 +5977,13 @@ async function handleFirebaseUser(u) {
   const prevNickname = state.user && state.user.nickname;
   const prevPhoto = state.user && state.user.profilePhoto;
   const currentPhotoURL = u.photoURL || '';  // Google 프로필 사진 URL 보존
-  // Apple 로그인은 이름을 안 주는 경우가 많아서 '사장님'으로 부른다 (설정에서 닉네임을 바꿀 수 있음)
+  // Apple 로그인은 이름을 안 주는 경우가 많아서 계정마다 정해지는 사장님 별명으로 부른다 (설정에서 닉네임을 바꿀 수 있음)
   const fbName = u.displayName || (u.providerData || []).map(p => p && p.displayName).find(Boolean) || '';
+  const shownName = fbName || bossNickname(u.uid);
   state.user = {
-    name: fbName || '사장님',
+    name: shownName,
     email: u.email || '',
-    initial: (fbName || '사')[0],
+    initial: shownName[0],
     picture: currentPhotoURL,
     sub: u.uid,
     uid: u.uid,
@@ -6930,6 +6931,24 @@ function applyManualAddVisibility() {
   if (btn) btn.style.display = emptyScreen ? 'none' : 'flex';
 }
 
+// 이름이 없는 계정의 별명: uid 로 한 번 정해지면 늘 같다. 앞 두 글자가 아바타에 나온다.
+// 외모·장애·비하를 떠올리게 하는 말은 쓰지 않는다.
+const BOSS_NICKS = ['손맛', '불맛', '꿀맛', '육즙', '육수', '정성', '단골', '대박', '맛집', '든든', '푸짐', '숯불', '한솥', '화력', '웍질', '새벽'];
+function bossNickname(uid) {
+  let h = 0;
+  for (const ch of String(uid || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return BOSS_NICKS[h % BOSS_NICKS.length] + ' 사장님';
+}
+// 아바타 글자: 실명(김경임)은 끝 두 글자, '○○ 사장님' 같은 호칭은 앞 두 글자 ('장님' 같은 글자가 나오지 않게)
+function avatarInitials(name) {
+  const n = String(name || '').trim();
+  if (!n) return '?';
+  const base = n.replace(/\s*(사장님|사장|님)$/, '').trim();
+  if (!base) return '사장';
+  if (base !== n) return base.slice(0, 2);
+  return n.slice(-2);
+}
+
 function getDisplayName() {
   const u = state.user;
   if (!u) return '';
@@ -6939,7 +6958,7 @@ function getDisplayName() {
 /// 아바타 렌더: 사진 > 이니셜 순
 function setAvatarContent(el, photo, displayName, emojiSize) {
   if (!el) return;
-  const initials = (displayName || '?').slice(-2);
+  const initials = avatarInitials(displayName);
   const fontPx = Math.round(parseFloat(emojiSize) * 0.5);
   const fallbackHTML = `<span style="font-weight:700;font-size:${fontPx}px;">${escapeHTML(initials)}</span>`;
   const applyFallback = () => {
