@@ -47,7 +47,7 @@
 <!-- Google Identity Services 제거됨 — Firebase Auth 사용 -->
 <script type="module">
   import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js';
-  import { getAuth, signInWithCredential, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, OAuthProvider, linkWithCredential, signOut, deleteUser } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
+  import { getAuth, signInWithCredential, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, OAuthProvider, linkWithCredential, signInWithCustomToken, signOut, deleteUser } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
   import { getFirestore, doc, setDoc, getDoc, deleteDoc, collection, query, where, orderBy, limit, getDocs, updateDoc, arrayUnion, arrayRemove, increment } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
 
   // 데모 모드에서는 Firebase 스킵
@@ -79,6 +79,7 @@
   window.fbGoogleProvider = new GoogleAuthProvider();
   window.fbOAuthProvider = OAuthProvider;
   window.fbLinkWithCredential = linkWithCredential;
+  window.fbSignInWithCustomToken = signInWithCustomToken;
   window.fbSignOut = signOut;
   window.fbDeleteUser = deleteUser;
   window.fbDeleteDoc = deleteDoc;
@@ -269,6 +270,10 @@
   .google-btn svg { width: 20px; height: 20px; flex-shrink: 0; }
   .apple-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; margin-top: 10px; padding: 15px; background: #000; color: #fff; border-radius: 12px; font-size: 15px; font-weight: 600; }
   .apple-btn[hidden] { display: none; }
+  .kakao-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; margin-top: 10px; padding: 15px; background: #FEE500; color: rgba(0,0,0,0.85); border-radius: 12px; font-size: 15px; font-weight: 600; position: relative; }
+  .kakao-btn[hidden] { display: none; }
+  .kakao-btn:active { opacity: 0.85; }
+  .kakao-btn svg { width: 20px; height: 20px; flex-shrink: 0; }
   .apple-btn:active { opacity: 0.85; }
   .apple-btn svg { width: 20px; height: 20px; flex-shrink: 0; }
   .google-btn, .apple-btn { position: relative; }
@@ -5058,6 +5063,11 @@
       Google 계정으로 계속하기
       <span class="last-login-badge">지난번에 사용</span>
     </button>
+    <button class="kakao-btn" id="kakao-login-btn" data-login="kakao" onclick="loginWithKakao()" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#191919" d="M12 3C6.48 3 2 6.48 2 10.77c0 2.77 1.86 5.2 4.66 6.57l-.95 3.5c-.08.3.26.54.52.37l4.17-2.77c.53.07 1.06.1 1.6.1 5.52 0 10-3.48 10-7.77S17.52 3 12 3z"/></svg>
+      카카오로 계속하기
+      <span class="last-login-badge">지난번에 사용</span>
+    </button>
     <button class="apple-btn" id="apple-login-btn" data-login="apple" onclick="loginWithApple()" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.37 12.6c-.02-2.13 1.74-3.15 1.82-3.2-.99-1.45-2.54-1.65-3.09-1.67-1.31-.13-2.57.78-3.23.78-.67 0-1.69-.76-2.78-.74-1.43.02-2.75.83-3.49 2.11-1.49 2.58-.38 6.4 1.07 8.5.71 1.02 1.55 2.17 2.66 2.13 1.07-.04 1.47-.69 2.76-.69 1.29 0 1.65.69 2.78.67 1.15-.02 1.88-1.04 2.58-2.07.81-1.19 1.15-2.34 1.17-2.4-.03-.01-2.24-.86-2.25-3.42zM14.25 6.34c.59-.71.98-1.7.87-2.69-.85.03-1.87.56-2.48 1.27-.55.63-1.02 1.63-.89 2.6.94.07 1.9-.48 2.5-1.18z"/></svg>
       Apple로 계속하기
@@ -5939,6 +5949,8 @@ function openLoginSheet() {
   if (state.user) { openAccountSheet(); return; }
   const appleBtn = document.getElementById('apple-login-btn');
   if (appleBtn) appleBtn.hidden = !APPLE_LOGIN_ENABLED;
+  const kakaoBtn = document.getElementById('kakao-login-btn');
+  if (kakaoBtn) kakaoBtn.hidden = !KAKAO_LOGIN_ENABLED;
   markLastLogin();
   const onb = document.getElementById('onboard');
   document.body.classList.toggle('over-onboard', !!(onb && !onb.classList.contains('hidden')));
@@ -6037,7 +6049,7 @@ async function handleFirebaseUser(u) {
 // 같은 이메일로 이미 다른 방법(Google/Apple)으로 가입돼 있으면 Firebase 가 새 계정을 만들지 않고 오류를 낸다.
 // 그때 원래 방법으로 로그인하게 하고, 로그인되면 방금 시도한 방법을 그 계정에 붙인다 → 다음부터는 둘 다 같은 계정.
 const LAST_LOGIN_KEY = 'ksj-last-login';   // 'google' | 'apple' (이 기기에서 마지막으로 쓴 방법, 개인정보 아님)
-const LOGIN_LABEL = { google: 'Google', apple: 'Apple' };
+const LOGIN_LABEL = { google: 'Google', apple: 'Apple', kakao: '카카오' };
 let _loginAttemptCred = null;   // 이번 로그인 시도의 자격 (연결용)
 let _pendingLinkCred = null;    // 원래 방법으로 로그인한 뒤 붙일 자격
 let _pendingLinkMethod = null;
@@ -6080,6 +6092,42 @@ function markLastLogin() {
     btn.classList.toggle('is-last', on);
   });
 }
+
+// ── 카카오 로그인 ──
+// 카카오 로그인 화면 → 김실장 서버(/api/auth/kakao)가 카카오에 확인하고 Firebase 로그인 표를 만들어
+// /cal/#kakao_token=… 으로 돌려보낸다. 여기서 그 표로 로그인한다. (웹·안드로이드·아이폰 앱 모두 같은 방식)
+// 카카오 개발자 앱 설정과 Vercel 키(KAKAO_REST_API_KEY, KAKAO_CLIENT_SECRET)가 끝나면 true 로 켠다.
+const KAKAO_LOGIN_ENABLED = false;
+function loginWithKakao() {
+  closeSheet();
+  const ret = location.pathname + location.search;
+  location.href = '/api/auth/kakao?return=' + encodeURIComponent(ret);
+}
+setTimeout(async function finishKakaoLogin() { // 화면 코드가 다 준비된 뒤에 실행
+  const h = location.hash || '';
+  if (!/^#kakao_(token|error)=/.test(h)) return;
+  const params = new URLSearchParams(h.slice(1));
+  history.replaceState(null, '', location.pathname + location.search); // 주소에서 토큰 지우기
+  const err = params.get('kakao_error');
+  if (err) {
+    if (err !== 'cancelled') showToast('카카오 로그인에 실패했어요. 다시 시도해주세요.' + `\n(${err})`);
+    return;
+  }
+  const token = params.get('kakao_token');
+  if (!token) return;
+  await new Promise(r => {
+    const check = setInterval(() => { if (window.firebaseReady) { clearInterval(check); r(); } }, 200);
+    setTimeout(() => { clearInterval(check); r(); }, 8000);
+  });
+  if (!window.firebaseReady || !window.fbSignInWithCustomToken) { showToast('로그인 준비 중이에요. 페이지를 새로고침 해주세요.'); return; }
+  try {
+    const result = await window.fbSignInWithCustomToken(window.fbAuth, token);
+    await finishLogin(result.user, 'kakao');
+  } catch (e) {
+    console.warn('Kakao login error:', e && e.code);
+    showToast('카카오 로그인에 실패했어요. 다시 시도해주세요.' + (e && e.code ? `\n(${e.code})` : ''));
+  }
+}, 0);
 
 // ── Apple 로그인 ──
 // 아이폰 앱: 아이폰 기본 Apple 로그인 창 → 받은 토큰으로 Firebase 로그인.
