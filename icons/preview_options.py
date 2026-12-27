@@ -164,7 +164,7 @@ H = 720
 canvas = Image.new('RGB', (W, H), (248, 249, 252))
 
 render_row(MAIN_OPTIONS, 60, canvas, '메인 「김실장」 아이콘 후보 (큰 것 = 앱아이콘 사이즈 / 작은 것 = favicon 사이즈)')
-render_row(CALC_OPTIONS, 60 + 160 + 60 + 80, canvas, '원가 계산기 아이콘 후보')
+render_row(CALC_OPTIONS, 60 + 160 + 60 + 80, canvas, '원가계산기 아이콘 후보')
 
 out = os.path.join(HERE, 'icon-options-preview.png')
 canvas.save(out, optimize=True)

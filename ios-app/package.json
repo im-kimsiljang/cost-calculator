@@ -2,7 +2,7 @@
   "name": "kimsiljang-ios",
   "private": true,
   "version": "1.0.0",
-  "description": "메뉴 원가 계산기 아이폰 앱 (Capacitor). 맥북에서만 빌드해요. README.md 참고.",
+  "description": "원가계산기 아이폰 앱 (Capacitor). 맥북에서만 빌드해요. README.md 참고.",
   "scripts": {
     "setup": "sh setup-mac.sh",
     "sync": "npx cap sync ios",

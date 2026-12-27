@@ -1,4 +1,4 @@
-// 김실장 가입 약관 동의 — 원가 계산기·알바 관리·식자재 가격 알림이 같이 쓴다 (한 곳에서 동의하면 모두 가입)
+// 김실장 가입 약관 동의 — 원가계산기·알바 관리·식자재 가격 알림이 같이 쓴다 (한 곳에서 동의하면 모두 가입)
 //
 // GET  /api/auth/consent   Authorization: Bearer <Firebase ID 토큰>  → { agreed: true|false }
 // POST /api/auth/consent   Authorization: Bearer <Firebase ID 토큰>  body { app: 'cal'|'alba'|'price' }
@@ -23,7 +23,7 @@ module.exports = async function handler(req, res) {
     if (req.method === 'GET') {
       const snap = await ref.get();
       const d = snap.exists ? snap.data() : {};
-      // 예전부터 쓰던 원가 계산기 사용자(data 가 있음)는 이미 가입한 것으로 본다
+      // 예전부터 쓰던 원가계산기 사용자(data 가 있음)는 이미 가입한 것으로 본다
       const agreed = !!(d && (d.agreements || (d.data && d.data.agreements)));
       return res.status(200).json({ agreed });
     }

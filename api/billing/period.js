@@ -1,4 +1,4 @@
-// 원가 계산기 프리미엄의 결제 주기 (월간·연간)
+// 원가계산기 프리미엄의 결제 주기 (월간·연간)
 //  GET                              → { annualOpen, annualOpensAt, period, nextPeriod }
 //      annualOpen: 이 사용자가 연간으로 결제할 수 있는지 (시작일 전에는 관리자만 true). 화면은 이 값이 true 일 때만 연간 칸을 보여 준다.
 //  POST { period: 'year' }          → 월간 이용 중: 지금 기간이 끝나는 날(다음 자동결제)부터 연간으로 결제하도록 예약

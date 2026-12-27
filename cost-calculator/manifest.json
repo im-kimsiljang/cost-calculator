@@ -1,7 +1,7 @@
 {
-  "name": "메뉴 원가 계산기",
+  "name": "원가계산기",
   "short_name": "원가계산기",
-  "description": "식당 사장님을 위한 메뉴 원가 계산기",
+  "description": "식당 사장님을 위한 원가계산기",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

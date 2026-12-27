@@ -1,5 +1,5 @@
 #!/bin/sh
-# 메뉴 원가 계산기 아이폰 앱 — 맥북에서 처음 한 번 실행
+# 원가계산기 아이폰 앱 — 맥북에서 처음 한 번 실행
 # 준비물: Xcode, Node.js, 이 폴더에 GoogleService-Info.plist (Firebase 콘솔에서 받기, README 2단계)
 set -e
 cd "$(dirname "$0")"
