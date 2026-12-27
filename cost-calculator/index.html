@@ -4025,7 +4025,7 @@
     <!-- 에러 상태 -->
     <div id="ocr-error" class="ocr-error" hidden>
       <div id="ocr-error-msg">영수증을 인식하지 못했어요.</div>
-      <button type="button" class="save-btn" style="margin-top:12px;" onclick="retryReceiptOcr()">다시 시도</button>
+      <button type="button" class="save-btn" id="ocr-error-btn" style="margin-top:12px;" onclick="ocrErrorAction(this, retryReceiptOcr)">다시 시도</button>
     </div>
 
     <!-- 결과 상태 -->
@@ -4324,7 +4324,7 @@
     </div>
     <div id="mb-error" class="ocr-error" hidden>
       <div id="mb-error-msg">메뉴판을 읽지 못했어요.</div>
-      <button type="button" class="save-btn" style="margin-top:12px;" onclick="startMenuBoardOcr()">다시 찍기</button>
+      <button type="button" class="save-btn" id="mb-error-btn" style="margin-top:12px;" onclick="ocrErrorAction(this, startMenuBoardOcr)">다시 찍기</button>
     </div>
     <div id="mb-result" hidden>
       <div class="mb-help">이름과 가격이 맞는지 보고, 등록할 메뉴만 체크해 주세요. 재료는 등록한 뒤 메뉴를 눌러 넣으면 원가가 계산돼요.</div>
@@ -8697,12 +8697,27 @@ function startMenuBoardOcr() {
   openPhotoSource('menu-board-input', '메뉴판 가져오기');
 }
 
-function showMenuBoardState(which, msg) {
+// 사진 인식 오류 상자의 버튼: 로그인이 필요해서 실패했으면 '로그인하기', 아니면 다시 찍기
+function setOcrErrorButton(id, needLogin, retryLabel) {
+  const b = document.getElementById(id);
+  if (!b) return;
+  b.dataset.login = needLogin ? '1' : '';
+  b.textContent = needLogin ? '로그인하기' : retryLabel;
+}
+function ocrErrorAction(btn, retry) {
+  if (btn && btn.dataset.login === '1') { closeSheetSoft(); openLoginSheet(); return; }
+  retry();
+}
+
+function showMenuBoardState(which, msg, needLogin) {
   ['loading', 'error', 'result'].forEach(k => {
     const el = document.getElementById('mb-' + k);
     if (el) el.hidden = k !== which;
   });
-  if (which === 'error') document.getElementById('mb-error-msg').textContent = msg || '메뉴판을 읽지 못했어요.';
+  if (which === 'error') {
+    document.getElementById('mb-error-msg').textContent = msg || '메뉴판을 읽지 못했어요.';
+    setOcrErrorButton('mb-error-btn', !!needLogin, '다시 찍기');
+  }
 }
 
 function menuMatchKey(name) {
@@ -8760,7 +8775,7 @@ async function handleMenuBoardFile(event) {
       saveState();
     }
     if (!res.ok || !json || !json.ok) {
-      showMenuBoardState('error', (json && json.error) || '메뉴판을 읽지 못했어요. 다시 시도해 주세요.');
+      showMenuBoardState('error', (json && json.error) || '메뉴판을 읽지 못했어요. 다시 시도해 주세요.', !!(json && json.code === 'LOGIN_REQUIRED'));
       return;
     }
     const existing = new Set((state.menus || []).map(m => normName(m.name)));
@@ -9011,7 +9026,7 @@ async function handleReceiptFileSelected(event) {
     }
     if (!res.ok || !json || !json.ok) {
       const errMsg = (json && json.error) || '영수증 인식에 실패했어요.';
-      showOcrError(errMsg);
+      showOcrError(errMsg, !!(json && json.code === 'LOGIN_REQUIRED'));
       return;
     }
     // 성공 — 이번 달 인식 횟수는 위에서 서버 값으로 반영됨. 드래프트에 저장 후 렌더
@@ -9074,7 +9089,8 @@ function showOcrLoading() {
   document.getElementById('ocr-result').hidden = true;
 }
 
-function showOcrError(msg) {
+function showOcrError(msg, needLogin) {
+  setOcrErrorButton('ocr-error-btn', !!needLogin, '다시 시도');
   document.getElementById('ocr-loading').hidden = true;
   document.getElementById('ocr-error').hidden = false;
   document.getElementById('ocr-result').hidden = true;
