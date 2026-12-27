@@ -2,7 +2,7 @@
 //
 // 동작:
 //  1. 만료 D-1 ~ 만료 후 7일 이내의 premium 구독을 모두 조회
-//  2. 각 구독에 대해 billingKey 로 3,900원 청구
+//  2. 각 구독에 대해 billingKey 로 월 요금 청구 (금액은 lib/pricing.js)
 //  3. 성공: subscription.expiresAt 을 마지막 expiresAt + 30일로 연장
 //  4. 실패: subscription.failCount 증가, expiresAt 그대로 (자연 만료)
 //  5. failCount >= 7 도달 시 plan='free' 로 강제 만료 (재시도 중단)
@@ -10,8 +10,8 @@
 const { getFirestore } = require('../../lib/firebase-admin');
 const { chargeBilling } = require('../../lib/toss');
 const { recordBillingError, saveChargeWithRetry } = require('../../lib/billing-save');
+const { renewalAmount } = require('../../lib/pricing');
 
-const PREMIUM_AMOUNT = 3900;
 const PREMIUM_DAYS = 30;
 const MAX_RETRY_DAYS = 7;
 const CHARGE_WINDOW_BEFORE_MS = 24 * 60 * 60 * 1000; // 만료 24시간 전부터 시도
@@ -105,12 +105,13 @@ module.exports = async function handler(req, res) {
       //  - 카드 거절 등으로 실패하면 failCount 가 올라가 다음 시도는 새 orderId 로 청구한다.
       const periodKey = (sub.expiresAt || '').slice(0, 10).replace(/-/g, '') || 'none';
       const orderId = `sub_${uid}_${periodKey}_${failCount}`.slice(0, 64);
+      const amount = renewalAmount(sub);
       let charge;
       try {
         charge = await chargeBilling({
           billingKey: billing.billingKey,
           customerKey: billing.customerKey,
-          amount: PREMIUM_AMOUNT,
+          amount,
           orderId,
           orderName: '김실장 프리미엄 1개월 (자동)',
           customerEmail: userData.user?.email || '',
@@ -137,7 +138,7 @@ module.exports = async function handler(req, res) {
       }
 
       // 토스 응답 확인: 승인 완료 + 금액 일치가 아니면 구독을 늘리지 않고 기록만 남긴다
-      if (charge.status !== 'DONE' || Number(charge.totalAmount) !== PREMIUM_AMOUNT) {
+      if (charge.status !== 'DONE' || Number(charge.totalAmount) !== amount) {
         await recordBillingError(db, {
           uid, where: 'cron', reason: 'unexpected_charge_response',
           orderId, paymentKey: charge.paymentKey || null,
