@@ -499,6 +499,10 @@
   .menu-move-btn:disabled { opacity: 0.3; cursor: default; }
   .menu-move-btn:active:not(:disabled) { background: var(--primary-soft); }
   .menu-order-hint { font-size: 12px; color: var(--ink-mute); margin: 0 4px 8px; }
+  .lb-zoom-bar { display: flex; align-items: center; gap: 14px; margin-top: 12px; flex-shrink: 0; }
+  .lb-zoom-bar button { width: 44px; height: 44px; border-radius: 22px; border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.1); color: #fff; font-size: 20px; cursor: pointer; }
+  .lb-zoom-bar span { color: #fff; font-size: 13px; min-width: 48px; text-align: center; }
+  .lb-zoom-hint { color: rgba(255,255,255,0.55); font-size: 12px; margin: 8px 0 6px; flex-shrink: 0; }
   .menu-ratio.good { color: var(--success); }
   .menu-ratio.warn { color: var(--warn); }
   .menu-ratio.bad  { color: var(--danger); }
@@ -4859,12 +4863,18 @@
 <!-- ── RECEIPT LIGHTBOX ── -->
 <div id="receipt-lightbox" style="display:none;position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,0.92);flex-direction:column;align-items:center;justify-content:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);">
   <div style="display:flex;align-items:center;justify-content:space-between;width:100%;max-width:480px;padding:0 16px 14px;flex-shrink:0;">
-    <span style="color:rgba(255,255,255,0.7);font-size:14px;font-weight:600;">영수증 사진</span>
+    <span id="receipt-lightbox-title" style="color:rgba(255,255,255,0.7);font-size:14px;font-weight:600;">영수증 사진</span>
     <button onclick="closeReceiptLightbox()" style="background:none;border:none;color:#fff;font-size:22px;cursor:pointer;padding:4px 8px;line-height:1;">✕</button>
   </div>
-  <div style="flex:1;overflow-y:auto;width:100%;max-width:480px;display:flex;align-items:center;justify-content:center;padding:0 16px;">
-    <img id="receipt-lightbox-img" src="" alt="영수증" style="max-width:100%;border-radius:12px;box-shadow:0 4px 24px rgba(0,0,0,0.6);">
+  <div id="receipt-lightbox-stage" style="flex:1;overflow:hidden;width:100%;max-width:480px;display:flex;align-items:center;justify-content:center;padding:0 16px;touch-action:none;">
+    <img id="receipt-lightbox-img" src="" alt="영수증" draggable="false" style="max-width:100%;max-height:100%;border-radius:12px;box-shadow:0 4px 24px rgba(0,0,0,0.6);transform-origin:center center;will-change:transform;user-select:none;-webkit-user-select:none;">
   </div>
+  <div class="lb-zoom-bar">
+    <button type="button" onclick="lbZoomBy(1/1.5)" aria-label="작게">－</button>
+    <span id="lb-zoom-pct">100%</span>
+    <button type="button" onclick="lbZoomBy(1.5)" aria-label="크게">＋</button>
+  </div>
+  <div class="lb-zoom-hint">두 손가락으로 벌리거나, 두 번 톡 누르면 크게 볼 수 있어요</div>
 </div>
 
 <!-- ── PREMIUM SUBSCRIPTION SHEET (프리미엄 구독) ── -->
@@ -10894,11 +10904,7 @@ async function openReceiptDetail(rid) {
   const img = box.querySelector('img');
   img.src = photo;
   img.onclick = () => {
-    const lbImg = document.getElementById('receipt-lightbox-img');
-    const lb = document.getElementById('receipt-lightbox');
-    if (!lb || !lbImg) return;
-    lbImg.src = photo;
-    lb.style.display = 'flex';
+    showLightbox(photo, '영수증 사진');
   };
 }
 
@@ -10925,9 +10931,7 @@ async function openReceiptViewer() {
     showToast(navigator.onLine === false ? '인터넷에 연결하면 영수증 사진을 볼 수 있어요' : '영수증 사진을 찾지 못했어요');
     return;
   }
-  img.src = photo; // 완전한 dataURL
-  lb.style.display = 'flex';
-  document.body.style.overflow = 'hidden';
+  showLightbox(photo, '영수증 사진'); // 완전한 dataURL
 }
 
 // 메뉴판 사진 보기 (메뉴의 출처, 무료)
@@ -10942,10 +10946,69 @@ async function openMenuSourcePhoto() {
     showToast(navigator.onLine === false ? '인터넷에 연결하면 메뉴판 사진을 볼 수 있어요' : '메뉴판 사진을 찾지 못했어요');
     return;
   }
+  showLightbox(photo, '메뉴판 사진');
+}
+
+// ── 사진 크게 보기: 두 손가락 확대, 두 번 톡(또는 더블클릭) 확대, 끌어서 옮기기, ＋/－ 버튼 ──
+const _lb = { scale: 1, x: 0, y: 0 };
+function lbApply() {
+  const img = document.getElementById('receipt-lightbox-img');
+  if (!img) return;
+  if (_lb.scale <= 1.01) { _lb.scale = 1; _lb.x = 0; _lb.y = 0; }
+  // 사진이 화면 밖으로 너무 나가지 않게
+  const maxX = img.clientWidth * (_lb.scale - 1) / 2, maxY = img.clientHeight * (_lb.scale - 1) / 2;
+  _lb.x = Math.max(-maxX, Math.min(maxX, _lb.x));
+  _lb.y = Math.max(-maxY, Math.min(maxY, _lb.y));
+  img.style.transform = `translate(${_lb.x}px, ${_lb.y}px) scale(${_lb.scale})`;
+  const pct = document.getElementById('lb-zoom-pct');
+  if (pct) pct.textContent = Math.round(_lb.scale * 100) + '%';
+}
+function lbZoomBy(f) { _lb.scale = Math.max(1, Math.min(5, _lb.scale * f)); lbApply(); }
+function showLightbox(photo, title) {
+  const lb = document.getElementById('receipt-lightbox');
+  const img = document.getElementById('receipt-lightbox-img');
+  if (!lb || !img) return;
+  const t = document.getElementById('receipt-lightbox-title');
+  if (t) t.textContent = title || '사진';
+  _lb.scale = 1; _lb.x = 0; _lb.y = 0;
   img.src = photo;
   lb.style.display = 'flex';
   document.body.style.overflow = 'hidden';
+  lbApply();
 }
+(function initLightboxZoom() {
+  const stage = document.getElementById('receipt-lightbox-stage');
+  if (!stage) return;
+  let pinch = null, pan = null, lastTap = 0;
+  const dist = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+  stage.addEventListener('touchstart', e => {
+    if (e.touches.length === 2) {
+      pinch = { d: dist(e.touches[0], e.touches[1]), s: _lb.scale }; pan = null;
+    } else if (e.touches.length === 1) {
+      const now = Date.now();
+      if (now - lastTap < 300) { _lb.scale = _lb.scale > 1 ? 1 : 2.5; lbApply(); lastTap = 0; pan = null; return; }
+      lastTap = now;
+      pan = { x: e.touches[0].clientX - _lb.x, y: e.touches[0].clientY - _lb.y };
+    }
+  }, { passive: true });
+  stage.addEventListener('touchmove', e => {
+    if (pinch && e.touches.length === 2) {
+      e.preventDefault();
+      _lb.scale = Math.max(1, Math.min(5, pinch.s * dist(e.touches[0], e.touches[1]) / pinch.d)); lbApply();
+    } else if (pan && e.touches.length === 1 && _lb.scale > 1) {
+      e.preventDefault();
+      _lb.x = e.touches[0].clientX - pan.x; _lb.y = e.touches[0].clientY - pan.y; lbApply();
+    }
+  }, { passive: false });
+  stage.addEventListener('touchend', e => { if (e.touches.length < 2) pinch = null; if (!e.touches.length) pan = null; });
+  // PC: 더블클릭 확대, 휠 확대, 끌어서 옮기기
+  stage.addEventListener('dblclick', () => { _lb.scale = _lb.scale > 1 ? 1 : 2.5; lbApply(); });
+  stage.addEventListener('wheel', e => { e.preventDefault(); lbZoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15); }, { passive: false });
+  let drag = null;
+  stage.addEventListener('mousedown', e => { if (_lb.scale > 1) drag = { x: e.clientX - _lb.x, y: e.clientY - _lb.y }; });
+  window.addEventListener('mousemove', e => { if (drag) { _lb.x = e.clientX - drag.x; _lb.y = e.clientY - drag.y; lbApply(); } });
+  window.addEventListener('mouseup', () => { drag = null; });
+})();
 
 function closeReceiptLightbox() {
   const lb = document.getElementById('receipt-lightbox');
