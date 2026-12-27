@@ -67,7 +67,7 @@ function sealForApp(pk, text) {
   return `${iv.toString('base64url')}.${ct.toString('base64url')}`;
 }
 
-// 로그인 뒤 돌아갈 곳은 김실장 앱(/cal/ 원가 계산기, /alba/ 알바 관리, /price/ 식자재 가격 알림) 아래만 허용
+// 로그인 뒤 돌아갈 곳은 김실장 앱(/cal/ 원가계산기, /alba/ 알바관리, /price/ 식자재 가격알림) 아래만 허용
 // (다른 사이트로 보내는 데 쓰이지 않게)
 function safeReturn(v) {
   const s = String(v || '');

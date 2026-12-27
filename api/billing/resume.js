@@ -35,7 +35,7 @@ module.exports = async function handler(req, res) {
       return res.status(400).json({ error: '이미 정상 구독 상태예요.', code: 'NOT_CANCELLED' });
     }
 
-    // 묶음 구독이면 알바 관리 쪽 기록과 함께 바꾼다
+    // 묶음 구독이면 알바관리 쪽 기록과 함께 바꾼다
     if (sub.bundle) {
       await alba.setCancelled(db, uid, false);
       return res.status(200).json({ success: true, subscription: { ...sub, cancelled: false } });

@@ -4,7 +4,7 @@ const { saveChargeWithRetry, recordBillingError } = require('../../lib/billing-s
 const plan = require('../../lib/plan');
 const alba = require('../../lib/alba-billing');
 
-// 원가 계산기 프리미엄: 카드 등록 + 첫 결제
+// 원가계산기 프리미엄: 카드 등록 + 첫 결제
 // body: { authKey, customerKey, period: 'month'|'year' (없으면 월간), amount: 화면에 보여 준 금액(있으면 서버 금액과 비교) }
 // 구독 정보(users/{uid}.data.subscription)에 period 를 적는다. 자동결제는 cron.js 가 period 를 보고 한다.
 

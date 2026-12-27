@@ -64,7 +64,7 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ ok: true, status: payment.status, subscription: 'n/a' });
     }
 
-    // 알바 관리·묶음 결제
+    // 알바관리·묶음 결제
     if (payDoc.product) {
       const ended = await alba.endByRefund(db, uid, paymentKey);
       return res.status(200).json({ ok: true, status: payment.status, subscription: ended ? 'ended' : 'unchanged' });

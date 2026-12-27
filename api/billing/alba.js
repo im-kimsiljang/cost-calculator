@@ -1,4 +1,4 @@
-// 알바 관리·묶음 구독 API (alba-manager 화면이 www.kimsiljang.com/api/billing/alba 로 부른다)
+// 알바관리·묶음 구독 API (alba-manager 화면이 www.kimsiljang.com/api/billing/alba 로 부른다)
 //  GET                                → 구독 상태, 결제할 금액 (quotes.alba 월간, quotes.albaYear 연간, annualOpen)
 //  POST { action: 'subscribe', product, period: 'month'|'year', ... } → 카드 등록 + 첫 결제 (period 가 없으면 월간)
 //  POST { action: 'cancel'|'resume' } → 해지 예약 / 철회

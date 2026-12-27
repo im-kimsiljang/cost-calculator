@@ -92,7 +92,7 @@ draw.text((text_x, 210), '당신의 사업을', font=font_title, fill=PRIMARY)
 draw.text((text_x, 308), '도와주는 김실장', font=font_title, fill=PRIMARY)
 # 서브 카피 — 짙은 네이비/소프트
 draw.text((text_x, 430), '자영업자를 위한 비서 서비스', font=font_sub, fill=INK)
-draw.text((text_x, 472), '원가 계산 · 정책 자금 · 알바 관리', font=font_sub, fill=INK_SOFT)
+draw.text((text_x, 472), '원가 계산 · 정책 자금 · 알바관리', font=font_sub, fill=INK_SOFT)
 
 bg.save(os.path.join(HERE, 'og-image.png'), optimize=True)
 print('✅ og-image.png (1200×630)')

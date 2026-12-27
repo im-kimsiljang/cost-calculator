@@ -1,7 +1,7 @@
 {
   "name": "김실장 - 자영업 사장들의 비서",
   "short_name": "김실장",
-  "description": "자영업자를 위한 비서 서비스. 원가 계산부터 정책 자금, 알바 관리까지.",
+  "description": "자영업자를 위한 비서 서비스. 원가 계산부터 정책 자금, 알바관리까지.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
