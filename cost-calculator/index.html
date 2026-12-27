@@ -6460,9 +6460,24 @@ function renderAnalysisInto(targetId) {
   });
   const thisMonthTotal = thisMonthItems.reduce((s, pi) => s + (Number(pi.purchasePrice) || 0), 0);
 
+  // 고른 달에 산 게 없으면 그 달은 비어 있다고만 보여준다 (아래 카드들은 고른 달 기준)
+  if (thisMonthItems.length === 0) {
+    wrap.innerHTML = `
+      <div class="analysis-grid">
+${priceRiseCardHTML()}
+${menuRatioHitCardHTML()}
+      </div>
+      <div class="empty-state" style="margin-top:8px;">
+        <div class="emoji">📭</div>
+        <div class="title">${piSelectedYear}년 ${piSelectedMonth + 1}월에는 구매 내역이 없어요</div>
+        <div class="desc">다른 달을 보거나, 이 달 영수증을 등록해 보세요</div>
+      </div>`;
+    return;
+  }
+
   // 2) 가장 많이 구매한 분류 (총 금액 기준)
   const catTotals = {};
-  items.forEach(pi => {
+  thisMonthItems.forEach(pi => {
     const id = pi.category || 'other';
     catTotals[id] = (catTotals[id] || 0) + (Number(pi.purchasePrice) || 0);
   });
@@ -6473,7 +6488,7 @@ function renderAnalysisInto(targetId) {
 
   // 3) 가장 많이 구매한 식자재 (구매 횟수 기준)
   const ingCount = {};
-  items.forEach(pi => {
+  thisMonthItems.forEach(pi => {
     const key = pi.shortName || pi.name || '';
     if (!key) return;
     if (!ingCount[key]) ingCount[key] = { name: key, count: 0, total: 0 };
@@ -6485,7 +6500,7 @@ function renderAnalysisInto(targetId) {
   // 4) 구매처 비중
   const ONLINE_KW = ['쿠팡', '컬리', '마켓컬리', '배민', '네이버', 'SSG', '이마트몰', 'G마켓', '지마켓', '11번가', '옥션', '인터파크', '홈쇼핑'];
   let onlineAmt = 0, offlineAmt = 0, noneAmt = 0;
-  items.forEach(pi => {
+  thisMonthItems.forEach(pi => {
     const amt = Number(pi.purchasePrice) || 0;
     if (!pi.vendor) noneAmt += amt;
     else if (ONLINE_KW.some(kw => pi.vendor.includes(kw))) onlineAmt += amt;
@@ -6509,7 +6524,7 @@ ${priceRiseCardHTML()}
 ${menuRatioHitCardHTML()}
       <!-- 이번달 구매금액 -->
       <div class="analysis-card">
-        <div class="analysis-card-label">이번달 구매금액</div>
+        <div class="analysis-card-label">${piSelectedMonth + 1}월 구매금액</div>
         <div class="analysis-card-value">${thisMonthTotal > 0 ? thisMonthTotal.toLocaleString('ko-KR') + '원' : '—'}</div>
         <div class="analysis-card-sub">${thisMonthItems.length}건</div>
       </div>
