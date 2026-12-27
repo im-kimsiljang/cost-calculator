@@ -3507,17 +3507,17 @@
       </div>
       <div style="position:relative;display:inline-flex;align-items:center;flex-shrink:0;">
         <button type="button" id="menus-sort-btn" style="display:flex;align-items:center;gap:5px;height:34px;padding:0 12px;border:1px solid var(--rule);border-radius:20px;background:var(--surface);color:var(--ink);font-size:13px;font-family:inherit;cursor:pointer;white-space:nowrap;">
-          <span id="menus-sort-label">원가율 높은순</span>
+          <span id="menus-sort-label">최근 등록순</span>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
         </button>
         <select id="menus-sort" onchange="updateMenuSortLabel();renderMenus();" style="position:absolute;inset:0;opacity:0;cursor:pointer;font-size:16px;width:100%;height:100%;border:none;">
-          <option value="ratio-desc" selected>원가율 높은순</option>
+          <option value="added-desc" selected>최근 등록순</option>
+          <option value="added-asc">먼저 등록한 순</option>
+          <option value="ratio-desc">원가율 높은순</option>
           <option value="ratio-asc">원가율 낮은순</option>
           <option value="price-desc">판매가 높은순</option>
           <option value="price-asc">판매가 낮은순</option>
           <option value="name-asc">메뉴 가나다순</option>
-          <option value="added-desc">최근 등록순</option>
-          <option value="added-asc">먼저 등록한 순</option>
         </select>
       </div>
     </div>
@@ -6834,7 +6834,7 @@ function renderMenus() {
 
   // 검색 필터
   const searchQ = (document.getElementById('menus-search')?.value || '').trim().toLowerCase();
-  const sortVal = document.getElementById('menus-sort')?.value || 'ratio-desc';
+  const sortVal = document.getElementById('menus-sort')?.value || 'added-desc';
 
   // added: 등록한 순서 (메뉴는 등록할 때마다 목록 끝에 붙으므로 목록 위치가 곧 등록 순서)
   const metrics = menus.map((m, added) => ({ m, added, ...calcMetrics(m) }));
