@@ -334,7 +334,7 @@ test('연간 갱신 안내 메일: 결제 7일 전에 한 번만, 해지했거�
 });
 test('안내 메일 내용: 서비스 이름, 결제 예정일, 59,000원, 해지 방법, 문의 메일', () => {
   const mail = require('../lib/renewal-mail');
-  for (const [product, name] of [['alba', '알바 관리'], ['premium', '식당 원가 계산기 프리미엄']]) {
+  for (const [product, name] of [['alba', '알바 관리'], ['premium', '메뉴 원가 계산기 프리미엄']]) {
     const m = mail.buildMail({ product, payDate: '2028-01-27T15:30:00.000Z', amount: 59000 });
     for (const body of [m.html, m.text]) for (const w of [name, '2028년 1월 28일', '59,000원', '설정 → 구독 정보', 'cony@yumyum.im']) assert.ok(body.includes(w), `${product}: ${w}`);
     assert.ok(m.subject.includes(name));
@@ -514,7 +514,7 @@ test('API 원가 계산기: 연간 결제 7일 전 안내 메일을 한 번만 �
     const r = await runCronApi();
     assert.equal(r.body.summary.noticed, 2, JSON.stringify(r.body));
     assert.equal(sent.length, 2); assert.ok(sent.every((s) => s.url === 'https://api.resend.com/emails' && s.body.to[0] === 'boss@example.com'));
-    assert.ok(sent[0].body.text.includes('59,000원') && sent[0].body.text.includes('식당 원가 계산기 프리미엄') && sent[0].body.text.includes('설정 → 구독 정보'));
+    assert.ok(sent[0].body.text.includes('59,000원') && sent[0].body.text.includes('메뉴 원가 계산기 프리미엄') && sent[0].body.text.includes('설정 → 구독 정보'));
     assert.equal(sub1().renewNoticeFor, sub1().expiresAt); assert.equal(db.at('users/u5').data.subscription.renewNoticeFor, db.at('users/u5').data.subscription.expiresAt);
     assert.equal((await runCronApi()).body.summary.noticed, 0); assert.equal(sent.length, 2);
     assert.equal(toss.charges.length, 0);

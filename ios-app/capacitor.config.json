@@ -1,6 +1,6 @@
 {
   "appId": "com.kimsiljang.cal",
-  "appName": "식당 원가 계산기",
+  "appName": "메뉴 원가 계산기",
   "webDir": "www",
   "server": {
     "url": "https://www.kimsiljang.com/cal/?source=ios",
