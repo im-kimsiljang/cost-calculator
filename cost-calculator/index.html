@@ -3536,6 +3536,7 @@
           </select>
         </div>
       </div>
+      <div id="ing-cat-chips" class="menu-group-chips" hidden></div>
       <div id="ingredients-list"></div>
     </div>
   </div>
@@ -3780,6 +3781,7 @@
       <input class="menu-name-input" id="in-name" placeholder="메뉴 이름을 입력하세요" maxlength="30">
       <input class="menu-group-input" id="in-group" list="menu-group-list" placeholder="그룹 (예: 구이, 식사, 주류) · 비워 둬도 돼요" maxlength="12" autocomplete="off">
       <datalist id="menu-group-list"></datalist>
+      <div class="menu-group-chips" id="in-group-chips" style="margin:8px 0 0;" hidden></div>
       <div class="price-box">
         <div style="width:100%;">
           <div class="price-label">판매가</div>
@@ -6830,6 +6832,30 @@ function menuGroups() {
   return seen;
 }
 function setMenuGroupFilter(g) { menuGroupFilter = g; renderMenus(); }
+// 메뉴 수정 창: 이미 쓰는 그룹을 눌러서 고른다. 글자를 치면 그 글자가 든 그룹만 남는다 (자동완성).
+function renderGroupPickChips() {
+  const box = document.getElementById('in-group-chips');
+  const inp = document.getElementById('in-group');
+  if (!box || !inp) return;
+  const cur = (inp.value || '').trim();
+  const all = menuGroups();
+  const shown = cur && !all.includes(cur) ? all.filter(g => g.includes(cur)) : all;
+  box.hidden = shown.length === 0;
+  box.innerHTML = shown.map(g => `<button type="button" class="${g === cur ? 'on' : ''}" data-g="${escapeHTML(g)}">${escapeHTML(g)}</button>`).join('');
+  box.querySelectorAll('button').forEach(b => {
+    // 누를 때 입력 칸의 커서가 풀려 자판이 들썩이지 않게
+    b.addEventListener('mousedown', e => e.preventDefault());
+    b.addEventListener('click', () => {
+      inp.value = inp.value.trim() === b.dataset.g ? '' : b.dataset.g;
+      renderGroupPickChips();
+      if (typeof recalc === 'function') recalc();
+    });
+  });
+}
+document.addEventListener('DOMContentLoaded', () => {
+  const inp = document.getElementById('in-group');
+  if (inp) inp.addEventListener('input', renderGroupPickChips);
+});
 function renderMenuGroupChips() {
   const el = document.getElementById('menus-group-chips');
   if (!el) return;
@@ -8050,6 +8076,7 @@ function openMenuEditor(id, opts) {
     document.getElementById('editor-title').textContent = '메뉴 수정';
     document.getElementById('in-name').value = m.name;
     document.getElementById('in-group').value = m.group || '';
+    renderGroupPickChips();
     document.getElementById('in-price').value = formatComma(m.price);
     draftRecipeItems = JSON.parse(JSON.stringify(m.recipeItems || []));
     draftTarget = m.target || state.target;
@@ -8058,11 +8085,14 @@ function openMenuEditor(id, opts) {
     draftMenuPhotos = Array.isArray(m.photos)
       ? m.photos.slice()
       : (m.photo ? [m.photo] : []);
+    // 자동으로 찾은 사진도 보여 준다 (직접 올린 사진이 있으면 그 뒤에). 여기서 지우면 목록에서도 사라진다.
+    if (m.autoImage && !draftMenuPhotos.includes(m.autoImage)) draftMenuPhotos.push(m.autoImage);
   } else {
     document.getElementById('editor-title').textContent = '새 메뉴 등록';
     document.getElementById('in-name').value = '';
     // 그룹을 골라 보고 있을 때 새 메뉴를 만들면 그 그룹으로 시작한다
     document.getElementById('in-group').value = menuGroupFilter && menuGroupFilter !== MENU_NO_GROUP ? menuGroupFilter : '';
+    renderGroupPickChips();
     document.getElementById('in-price').value = '';
     draftRecipeItems = [];
     draftTarget = state.target;
@@ -8381,13 +8411,17 @@ function saveMenu() {
     const idx = state.menus.findIndex(m => m.id === editing);
     if (idx >= 0) {
       const prev = state.menus[idx];
+      // 자동으로 찾은 사진은 직접 올린 사진과 따로 둔다. 수정 창에서 지웠으면 다시 찾지 않는다.
+      const autoRemoved = !!prev.autoImage && !draftMenuPhotos.includes(prev.autoImage);
+      const ownPhotos = draftMenuPhotos.filter(u => u !== prev.autoImage);
       state.menus[idx] = {
         ...prev,
         // 메뉴 이름이 바뀌면 자동 사진은 새 이름으로 다시 찾는다
         ...(prev.name !== name ? { autoImage: null, autoImageTriedFor: null } : {}),
+        ...(autoRemoved ? { autoImage: null, noAutoImage: true } : {}),
         name, group, price, recipeItems, target: draftTarget, status,
-        photos: draftMenuPhotos.slice(),
-        photo: draftMenuPhotos[0] || null, // 하위 호환(리스트 썸네일)
+        photos: ownPhotos,
+        photo: ownPhotos[0] || null, // 하위 호환(리스트 썸네일)
       };
     }
     showToast('✅ 수정했어요');
@@ -9952,6 +9986,26 @@ function saveIngredient() {
   renderAll();
 }
 
+// ── 식자재 분류별 보기: 목록 위 단추 (전체 / 실제로 있는 분류만, 분류 정한 순서대로) ──
+let ingCatFilter = '';
+function ingCatOf(ing) {
+  return getAllIngCats().find(c => c.id === ing.category) || INGREDIENT_CATEGORIES[INGREDIENT_CATEGORIES.length - 1];
+}
+function setIngCatFilter(id) { ingCatFilter = id; renderIngredients(); }
+function renderIngCatChips(ings) {
+  const box = document.getElementById('ing-cat-chips');
+  if (!box) return;
+  const count = {};
+  ings.forEach(ing => { const id = ingCatOf(ing).id; count[id] = (count[id] || 0) + 1; });
+  const cats = getAllIngCats().filter(c => count[c.id]);
+  if (ingCatFilter && !count[ingCatFilter]) ingCatFilter = '';
+  box.hidden = cats.length < 2;
+  if (box.hidden) { ingCatFilter = ''; box.innerHTML = ''; return; }
+  box.innerHTML = `<button type="button" class="${ingCatFilter ? '' : 'on'}" data-c="">전체 ${ings.length}</button>` +
+    cats.map(c => `<button type="button" class="${ingCatFilter === c.id ? 'on' : ''}" data-c="${escapeHTML(c.id)}">${c.icon} ${escapeHTML(c.name)} ${count[c.id]}</button>`).join('');
+  box.querySelectorAll('button').forEach(b => b.addEventListener('click', () => setIngCatFilter(b.dataset.c)));
+}
+
 // ── INGREDIENTS LIST RENDER ──
 function renderIngredients() {
   const list = document.getElementById('ingredients-list');
@@ -9963,6 +10017,7 @@ function renderIngredients() {
   // 검색+정렬 바 표시 여부
   const ingSortRow = document.getElementById('ing-sort-row');
   if (ingSortRow) ingSortRow.hidden = ings.length === 0;
+  renderIngCatChips(ings);
   if (ings.length === 0) {
     list.innerHTML = `
       <div class="empty-state">
@@ -9982,6 +10037,7 @@ function renderIngredients() {
   const filteredIngs = (ingSearchQ
     ? ings.filter(ing => (ing.name || '').toLowerCase().includes(ingSearchQ) || (ing.vendor || '').toLowerCase().includes(ingSearchQ))
     : ings.slice())
+    .filter(ing => !ingCatFilter || ingCatOf(ing).id === ingCatFilter)
     .sort((a, b) => {
       if (ingSortVal === 'recent-update') return (Number(b.updatedAt) || Number(b.createdAt) || 0) - (Number(a.updatedAt) || Number(a.createdAt) || 0);
       if (ingSortVal === 'recent-reg') return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0);
@@ -10624,7 +10680,7 @@ async function fetchIngredientImages(ingIds) {
 const _menuImgBusy = new Set();
 async function fetchMenuImages() {
   const targets = (state.menus || []).filter(m =>
-    m && m.name && !m.autoImage && !(Array.isArray(m.photos) && m.photos[0]) && !m.photo
+    m && m.name && !m.autoImage && !m.noAutoImage && !(Array.isArray(m.photos) && m.photos[0]) && !m.photo
     && m.autoImageTriedFor !== m.name && !_menuImgBusy.has(m.id));
   targets.forEach(m => _menuImgBusy.add(m.id)); // 화면이 여러 번 그려져도 같은 메뉴를 두 번 찾지 않게
   for (const m of targets) {
