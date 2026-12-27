@@ -47,7 +47,7 @@
 <!-- Google Identity Services 제거됨 — Firebase Auth 사용 -->
 <script type="module">
   import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js';
-  import { getAuth, signInWithCredential, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, OAuthProvider, linkWithCredential, signInWithCustomToken, signOut, deleteUser } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
+  import { getAuth, signInWithCredential, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, OAuthProvider, linkWithCredential, signInWithCustomToken, revokeAccessToken, signOut, deleteUser } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
   import { getFirestore, doc, setDoc, getDoc, deleteDoc, collection, query, where, orderBy, limit, getDocs, updateDoc, arrayUnion, arrayRemove, increment } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
 
   // 데모 모드에서는 Firebase 스킵
@@ -80,6 +80,7 @@
   window.fbOAuthProvider = OAuthProvider;
   window.fbLinkWithCredential = linkWithCredential;
   window.fbSignInWithCustomToken = signInWithCustomToken;
+  window.fbRevokeAccessToken = revokeAccessToken;
   window.fbSignOut = signOut;
   window.fbDeleteUser = deleteUser;
   window.fbDeleteDoc = deleteDoc;
@@ -1260,6 +1261,7 @@
   .onboard-footer { padding: 14px 24px calc(20px + env(safe-area-inset-bottom)); background: var(--bg); }
   .onb-login-row { margin-top: 14px; text-align: center; font-size: 14px; color: var(--ink-mute); }
   .onb-login-row[hidden] { display: none; }
+  .store-app [data-ks-services] { display: none !important; }
   .onb-login-row button { background: none; border: none; padding: 12px 14px; margin: -12px -14px; min-height: 44px; font: inherit; -webkit-tap-highlight-color: rgba(59,91,253,.15); border-radius: 8px; touch-action: manipulation; font-weight: 700; color: var(--primary); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .onboard-cta { width: 100%; background: var(--primary); color: #fff; border-radius: 14px; padding: 17px; font-size: 15px; font-weight: 700; }
   .onboard-cta:disabled { background: #cfd4e4; }
@@ -5410,6 +5412,8 @@ if (!IS_STORE_APP) {
   tossScript.src = 'https://js.tosspayments.com/v2/standard';
   document.head.appendChild(tossScript);
 } else {
+  // 앱 심사(결제 유도 금지): 앱 안에서는 알바 관리·가격 알림 등 다른 서비스 링크를 숨긴다 (그쪽에 결제 화면이 있음)
+  document.documentElement.classList.add('store-app');
   const bizPremiumNote = document.getElementById('biz-premium-note');
   if (bizPremiumNote) bizPremiumNote.remove(); // 사업자 정보의 프리미엄 가격 안내
 }
@@ -6280,8 +6284,55 @@ function confirmDeleteAccount() {
   deleteAccount();
 }
 
+// 탈퇴 전 Apple 연결 끊기 (Apple 심사 필수: Apple로 가입한 계정은 탈퇴 시 Apple 토큰을 해지)
+// 아이폰 앱에서 Apple 로그인 창을 한 번 더 띄워 받은 authorizationCode로 해지한다. 취소하면 탈퇴를 멈춘다.
+async function revokeAppleIfNeeded() {
+  const cu = window.fbAuth && window.fbAuth.currentUser;
+  const isApple = cu && (cu.providerData || []).some(p => p && p.providerId === 'apple.com');
+  if (!isApple) return true;
+  const nativeAuth = IS_IOS_APP && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.FirebaseAuthentication;
+  try {
+    let code = null;
+    if (nativeAuth) {
+      showToast('Apple 계정 연결을 끊으려면 한 번 더 확인해 주세요');
+      const r = await nativeAuth.signInWithApple({ skipNativeAuth: true });
+      code = r && r.credential && (r.credential.authorizationCode || r.credential.accessToken);
+    } else if (window.fbSignInWithPopup && window.fbOAuthProvider) {
+      const provider = new window.fbOAuthProvider('apple.com');
+      const res = await window.fbSignInWithPopup(window.fbAuth, provider);
+      const cred = window.fbOAuthProvider.credentialFromResult(res);
+      code = cred && cred.accessToken;
+    }
+    if (!code) { showToast('Apple 확인을 마치지 못해 탈퇴를 멈췄어요'); return false; }
+    await window.fbRevokeAccessToken(window.fbAuth, code);
+    return true;
+  } catch (e) {
+    const msg = String((e && (e.code || e.message)) || '');
+    if (/cancel|closed|1001/i.test(msg)) { showToast('탈퇴를 취소했어요'); return false; }
+    console.warn('[deleteAccount] Apple revoke error:', e && e.code);
+    showToast('Apple 연결을 끊지 못했어요. 다시 시도해 주세요.' + (e && e.code ? `\n(${e.code})` : ''));
+    return false;
+  }
+}
+
+// 로그인 계정 삭제: 서버(관리자 권한)로 지운다 — 브라우저 deleteUser는 '최근 로그인' 제한에 자주 걸림
+async function deleteAuthAccount() {
+  const cu = window.fbAuth && window.fbAuth.currentUser;
+  if (!cu) return true;
+  try {
+    const token = await cu.getIdToken();
+    const r = await fetch('/api/auth/delete-account', { method: 'POST', headers: { Authorization: 'Bearer ' + token } });
+    if (r.ok) { window.fbSignOut && window.fbSignOut(window.fbAuth).catch(() => {}); return true; }
+  } catch (e) {}
+  try { await window.fbDeleteUser(cu); return true; } catch (e) { console.warn('[deleteAccount] Auth delete error:', e && e.code); }
+  return false;
+}
+
 async function deleteAccount() {
   const uid = state.user && state.user.uid;
+
+  // 0. Apple로 가입한 계정이면 Apple 연결부터 끊는다 (취소·실패하면 아무것도 지우지 않음)
+  if (!DEMO_MODE && window.firebaseReady && !(await revokeAppleIfNeeded())) return;
 
   // 1. 탈퇴 기록 deleted_users 컬렉션에 보관 (어드민 확인용)
   if (!DEMO_MODE && window.firebaseReady && uid && window.fbDb && window.fbSetDoc && window.fbDoc) {
@@ -6318,19 +6369,11 @@ async function deleteAccount() {
     }
   }
 
-  // 2. Firebase Auth 계정 삭제 (requires-recent-login 에러 시 로그아웃만)
-  if (!DEMO_MODE && window.firebaseReady && window.fbAuth && window.fbDeleteUser) {
-    try {
-      const currentUser = window.fbAuth.currentUser;
-      if (currentUser) await window.fbDeleteUser(currentUser);
-    } catch (e) {
-      if (e.code === 'auth/requires-recent-login') {
-        // 구글 재인증 필요 — 데이터만 삭제 후 로그아웃 처리
-        window.fbSignOut && window.fbSignOut(window.fbAuth).catch(() => {});
-      } else {
-        console.warn('[deleteAccount] Auth delete error:', e);
-      }
-    }
+  // 3. Firebase Auth 로그인 계정 삭제 (서버 → 안 되면 브라우저)
+  let authDeleted = true;
+  if (!DEMO_MODE && window.firebaseReady && window.fbAuth) {
+    authDeleted = await deleteAuthAccount();
+    if (!authDeleted) window.fbSignOut && window.fbSignOut(window.fbAuth).catch(() => {});
   }
 
   // 3. 로컬 데이터 전체 삭제
@@ -6350,7 +6393,8 @@ async function deleteAccount() {
   document.getElementById('onboard').classList.remove('hidden');
   window.scrollTo(0, 0);
 
-  showToast('✅ 탈퇴 완료. 모든 데이터가 삭제됐어요');
+  showToast(authDeleted ? '✅ 탈퇴 완료. 모든 데이터가 삭제됐어요'
+    : '데이터는 모두 지웠지만 로그인 계정 삭제를 마치지 못했어요. 문의하기로 알려 주시면 바로 지워 드릴게요.');
 }
 
 // ── HOME RENDER ──
