@@ -6118,6 +6118,7 @@ async function handleFirebaseUser(u) {
   if (!state.user.picture && currentPhotoURL) state.user.picture = currentPhotoURL;
   saveState();
   renderAll();
+  syncSharedStore(); // 김실장 공통 가게 정보 (알바 관리·가격 알림에서 고친 값 받아오기 / 없으면 올리기)
   // 로그인 완료 후 UI 정리
   closeSheet();
   const onboardEl = document.getElementById('onboard');
@@ -8123,10 +8124,40 @@ function obActionDirect() {
   }, 350);
 }
 
+// ── 김실장 공통 가게 정보 (/api/auth/store, 원본은 이 계정 문서의 store 칸) ──
+// 원가 계산기·알바 관리·식자재 가격 알림이 같은 가게 이름·주소·업종을 쓴다. 더 최근에 고친 쪽 값을 따른다.
+async function sharedStoreApi(method, body) {
+  const cu = window.fbAuth && window.fbAuth.currentUser;
+  if (DEMO_MODE || !cu) return null;
+  const r = await fetch('/api/auth/store', { method, headers: { Authorization: 'Bearer ' + await cu.getIdToken(), 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  if (!r.ok) throw new Error('store_' + r.status);
+  return (await r.json()).store || null;
+}
+function pushSharedStore() {
+  const si = state.storeInfo || {};
+  const cat = (typeof CATEGORIES !== 'undefined' && CATEGORIES.find(c => c.id === state.category)) || null;
+  const store = { name: si.name || '', address: si.address || '' };
+  if (cat) store.category = cat.shopName || cat.name;
+  return sharedStoreApi('POST', { store, app: 'cal' }).catch(() => null);
+}
+async function syncSharedStore() {
+  try {
+    const remote = await sharedStoreApi('GET');
+    const si = state.storeInfo || {};
+    if (remote && remote.updatedAt && remote.by !== 'cal' && remote.updatedAt > (si.updatedAt || 0) && (remote.name || remote.address)) {
+      const address = [remote.address, remote.detail].filter(Boolean).join(' ');
+      state.storeInfo = { ...si, name: remote.name || si.name || '', address: address || si.address || '', updatedAt: remote.updatedAt };
+      saveState(); renderAll();
+    } else if ((!remote || remote.from) && (si.name || si.address)) {
+      pushSharedStore(); // 공통 칸이 아직 없으면 원가 계산기 값을 원본으로 올린다
+    }
+  } catch (e) {}
+}
 function saveStoreInfo() {
   const name = document.getElementById('store-name-input').value.trim();
   const address = document.getElementById('store-address-input').value.trim();
-  state.storeInfo = { name, address };
+  state.storeInfo = { ...(state.storeInfo || {}), name, address, updatedAt: Date.now() };
+  pushSharedStore();
   saveState();
   closeSheet();
   renderAll();
