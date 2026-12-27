@@ -48,7 +48,7 @@
 <script type="module">
   import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js';
   import { getAuth, signInWithCredential, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, OAuthProvider, linkWithCredential, signInWithCustomToken, revokeAccessToken, signOut, deleteUser } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
-  import { getFirestore, doc, setDoc, getDoc, deleteDoc, collection, query, where, orderBy, limit, getDocs, updateDoc, arrayUnion, arrayRemove, increment } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
+  import { getFirestore, doc, setDoc, getDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
 
   // 데모 모드에서는 Firebase 스킵
   if (new URLSearchParams(location.search).get('demo') === '1') {
@@ -69,6 +69,7 @@
   const fbDb = getFirestore(fbApp);
 
   // 전역에서 접근 가능하도록
+  window.fbApp = fbApp;   // 공통 커뮤니티 부품(/common/community.js)에 넘긴다
   window.fbAuth = fbAuth;
   window.fbDb = fbDb;
   window.fbSignInWithCredential = signInWithCredential;
@@ -94,8 +95,6 @@
   window.fbDoc = doc;
   window.fbSetDoc = setDoc;
   window.fbGetDoc = getDoc;
-  // 커뮤니티용
-  window.fbFs = { collection, query, where, orderBy, limit, getDocs, updateDoc, arrayUnion, arrayRemove, increment };
   window.firebaseReady = true;
   } // end if not demo
 </script>
@@ -406,6 +405,9 @@
   /* ── PAGE ── */
   .page { display: none; padding: 20px; animation: fadeIn 0.2s ease; }
   .page.active { display: block; }
+  /* 커뮤니티: 공통 부품의 글쓰기 버튼·글쓰기 창은 화면에 고정(fixed)이라, 움직이는(transform) 효과가 걸리면 그동안 엉뚱한 자리에 보인다 → 투명도만 바꾼다 */
+  #page-community { animation-name: fadeInFlat; }
+  @keyframes fadeInFlat { from { opacity: 0; } to { opacity: 1; } }
   @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
   .section-label { font-size: 13px; color: var(--ink-mute); margin-bottom: 10px; font-weight: 500; letter-spacing: 0.01em; }
@@ -2118,74 +2120,6 @@
   .mt-item .mt-have.full { background: var(--success-soft); color: #15803d; }
   .mt-empty { text-align: center; color: var(--ink-soft); font-size: 14px; padding: 24px 0 8px; }
   .mt-missing { margin: 8px 0 4px; padding: 12px 14px; border-radius: 12px; background: var(--warn-soft); color: var(--ink); font-size: 13px; line-height: 1.6; }
-  /* ── COMMUNITY ── */
-  .cm-head { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 18px; }
-  .cm-title { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
-  .cm-seg { display: flex; background: var(--rule); border-radius: 999px; padding: 3px; }
-  .cm-seg button { padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--ink-mute); }
-  .cm-seg button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
-  .cm-section { font-size: 13px; font-weight: 700; color: var(--ink-soft); margin: 0 0 8px; display: flex; align-items: center; gap: 6px; }
-  .cm-notice { background: var(--primary-soft); border-radius: 16px; padding: 14px 16px; margin-bottom: 6px; cursor: pointer; }
-  .cm-notice-top { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-mute); margin-bottom: 6px; }
-  .cm-notice-badge { background: var(--primary); color: #fff; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
-  .cm-notice-title { font-size: 15px; font-weight: 700; color: var(--ink); }
-  .cm-notice-body { font-size: 14px; line-height: 1.65; color: var(--ink-soft); white-space: pre-wrap; margin-top: 10px; }
-  .cm-more { display: block; width: 100%; text-align: center; font-size: 13px; font-weight: 600; color: var(--ink-soft); padding: 10px 0 14px; }
-  .cm-prompt { display: flex; align-items: center; gap: 12px; background: var(--surface); border: 1px solid var(--rule); border-radius: 16px; padding: 14px 14px 14px 16px; margin-bottom: 12px; cursor: pointer; }
-  .cm-prompt-icon { font-size: 22px; }
-  .cm-prompt-text { flex: 1; min-width: 0; }
-  .cm-prompt-title { font-size: 14px; font-weight: 700; }
-  .cm-prompt-sub { font-size: 12px; color: var(--ink-mute); margin-top: 2px; }
-  .cm-prompt-x { width: 30px; height: 30px; border-radius: 8px; color: var(--ink-mute); font-size: 16px; }
-  .cm-post { background: var(--surface); border: 1px solid var(--rule); border-radius: 16px; padding: 14px 16px; margin-bottom: 10px; }
-  .cm-post-meta { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-mute); flex-wrap: wrap; }
-  .cm-badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--bg); color: var(--ink-soft); }
-  .cm-badge.answered { background: var(--success-soft); color: var(--success); }
-  .cm-badge.mine { background: none; border: 1px solid var(--rule); color: var(--ink-mute); padding: 2px 7px; }
-  .cm-author { color: var(--ink-soft); max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .cm-stats { margin-left: auto; display: flex; gap: 10px; white-space: nowrap; }
-  .cm-post-title { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 15px; font-weight: 700; cursor: pointer; }
-  .cm-post-title span { flex: 1; min-width: 0; }
-  .cm-post-title .cm-chev { flex: none; margin-left: auto; display: flex; align-items: center; color: var(--ink-mute); transition: transform 0.2s; }
-  .cm-post.open .cm-chev { transform: rotate(180deg); }
-  .cm-detail { display: none; margin-top: 12px; border-top: 1px solid var(--rule); padding-top: 12px; }
-  .cm-post.open .cm-detail { display: block; }
-  .cm-body { font-size: 14px; line-height: 1.7; color: var(--ink-soft); white-space: pre-wrap; word-break: break-word; }
-  .cm-answer { margin-top: 14px; padding: 14px 16px 12px; border: 1px solid var(--rule); border-left: 4px solid #d1d5db; border-radius: 16px; background: var(--surface); }
-  .cm-answer-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-  .cm-answer-icon { width: 28px; height: 28px; border-radius: 50%; background: #f1f2f4; color: var(--ink-soft); display: flex; align-items: center; justify-content: center; flex: none; }
-  .cm-answer-name { font-size: 13px; font-weight: 800; color: var(--ink); }
-  .cm-answer-date { margin-left: auto; font-size: 12px; color: var(--ink-mute); }
-  .cm-answer .cm-body { color: var(--ink); }
-  .cm-answer-like { display: inline-flex; align-items: center; gap: 5px; margin-top: 10px; padding: 4px 2px; background: none; border: none; font-size: 14px; font-weight: 700; color: var(--ink-mute); font-family: inherit; cursor: pointer; }
-  .cm-answer-like.on { color: #e5484d; }
-  .cm-actions { display: flex; gap: 8px; margin-top: 12px; align-items: center; }
-  .cm-act { font-size: 13px; font-weight: 600; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--rule); color: var(--ink-soft); background: var(--surface); }
-  .cm-act.liked { color: #e11d48; border-color: #fecdd3; background: #fff1f2; }
-  .cm-act.quiet { border: none; padding: 7px 6px; color: var(--ink-mute); font-weight: 500; }
-  .cm-comments { margin-top: 12px; }
-  .cm-comment { padding: 10px 0; border-top: 1px solid var(--rule); font-size: 13px; }
-  .cm-comment-head { display: flex; gap: 8px; color: var(--ink-mute); font-size: 12px; margin-bottom: 3px; }
-  .cm-comment-head b { color: var(--ink-soft); }
-  .cm-comment-body { color: var(--ink); line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
-  .cm-comment-form { display: flex; gap: 8px; margin-top: 10px; }
-  .cm-comment-form input { flex: 1; min-width: 0; border: 1px solid var(--rule); border-radius: 999px; padding: 10px 14px; font-size: 14px; font-family: inherit; background: var(--bg); }
-  .cm-comment-form button { padding: 0 16px; border-radius: 999px; background: var(--primary); color: #fff; font-weight: 700; font-size: 13px; }
-  .cm-empty { text-align: center; color: var(--ink-mute); font-size: 14px; padding: 36px 0; line-height: 1.7; }
-  .cm-fab { position: fixed; right: max(20px, calc(50% - 240px + 20px)); bottom: calc(84px + env(safe-area-inset-bottom)); width: 56px; height: 56px; border-radius: 50%; background: var(--primary); color: #fff; display: none; align-items: center; justify-content: center; box-shadow: 0 6px 18px rgba(59,95,255,0.35); z-index: 44; }
-  .cm-fab.show { display: flex; }
-  .cm-fab svg { width: 24px; height: 24px; }
-  .cm-cats { display: flex; gap: 8px; margin-bottom: 14px; }
-  .cm-cats button { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--rule); font-size: 13px; font-weight: 600; color: var(--ink-soft); background: var(--surface); }
-  .cm-cats button.on { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
-  .cm-field { width: 100%; box-sizing: border-box; border: 1px solid var(--rule); border-radius: 12px; padding: 12px 14px; font-size: 15px; font-family: inherit; background: var(--surface); margin-bottom: 10px; }
-  textarea.cm-field { min-height: 150px; resize: vertical; line-height: 1.6; }
-  .cm-agree { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.6; color: var(--ink-soft); margin: 0 0 14px; padding: 4px 0; cursor: pointer; }
-  .cm-agree[hidden] { display: none; }
-  .cm-agree input { -webkit-appearance: auto; appearance: auto; width: 20px; height: 20px; margin: 0; flex-shrink: 0; accent-color: var(--primary); }
-  .cm-agree a { color: var(--primary); text-decoration: underline; }
-  .cm-label { font-size: 12px; font-weight: 600; color: var(--ink-mute); margin: 4px 0 6px; display: block; }
-  .cm-warn { font-size: 12px; color: var(--ink-mute); line-height: 1.6; background: var(--bg); border-radius: 10px; padding: 10px 12px; margin: 4px 0 14px; }
   .picker-item {
     display: flex;
     align-items: center;
@@ -3867,10 +3801,6 @@
   <span class="fab-label" id="fab-label">영수증으로 등록</span>
 </button>
 
-<button class="cm-fab" id="cm-fab" onclick="openCommunityWrite()" aria-label="글쓰기">
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-</button>
-
 <!-- ── BOTTOM NAV ── -->
 <nav class="bottom-nav">
   <button class="nav-item active" data-page="ingredients">
@@ -4348,31 +4278,6 @@
 </div>
 
 <!-- ── INGREDIENT PICKER SHEET (메뉴 에디터에서 재료 선택) ── -->
-<div class="sheet" id="community-write-sheet">
-  <div class="sheet-handle"></div>
-  <div class="sheet-header">
-    <div class="sheet-title" id="cm-write-sheet-title">글쓰기</div>
-    <button class="sheet-close" onclick="closeSheet()" aria-label="닫기">✕</button>
-  </div>
-  <div class="sheet-body" style="padding:0 20px 20px;overflow-y:auto;">
-    <div class="cm-cats" id="cm-write-cats">
-      <button data-cat="question" onclick="setCommunityWriteCat('question')">질문</button>
-      <button data-cat="tip" onclick="setCommunityWriteCat('tip')">정보 나눔</button>
-      <button data-cat="request" onclick="setCommunityWriteCat('request')">바라는 기능</button>
-    </div>
-    <input class="cm-field" id="cm-write-title" maxlength="60" placeholder="제목">
-    <textarea class="cm-field" id="cm-write-body" maxlength="2000" placeholder="내용을 써 주세요"></textarea>
-    <label class="cm-label" for="cm-write-nick">다른 사장님에게 보이는 이름</label>
-    <input class="cm-field" id="cm-write-nick" maxlength="16" placeholder="예: 한돈마당 사장님">
-    <div class="cm-warn">다른 사장님도 볼 수 있는 글이에요. 전화번호·주소 같은 개인정보는 쓰지 말아 주세요. 결제·환불처럼 나만 알아야 하는 문의는 설정 → 문의 및 의견 남기기를 이용해 주세요.</div>
-    <label class="cm-agree" id="cm-agree-row">
-      <input type="checkbox" id="cm-agree">
-      <span><a href="terms.html" target="_blank" rel="noopener">이용약관</a>에 동의해요. 욕설·광고·불법 정보·남의 개인정보가 담긴 글은 숨겨지고 이용이 제한될 수 있어요.</span>
-    </label>
-    <button class="cta-btn" id="cm-write-submit" onclick="submitCommunityPost()" style="width:100%;">올리기</button>
-  </div>
-</div>
-
 <input type="file" id="menu-board-input" accept="image/*" style="display:none;" onchange="handleMenuBoardFile(event)">
 <div class="sheet" id="receipt-detail-sheet">
   <div class="sheet-handle"></div>
@@ -4550,11 +4455,8 @@
 
 <!-- ── COMMUNITY PAGE ── -->
 <main class="page" id="page-community">
-  <div class="cm-head">
-    <div class="cm-title">커뮤니티</div>
-  </div>
-  <div id="cm-notice-wrap"></div>
-  <div id="cm-list"><div class="cm-empty">불러오는 중...</div></div>
+  <!-- 게시판은 공통 부품(/common/community.js)이 그린다 → renderCommunity() -->
+  <div id="cm-box"><div style="text-align:center;color:var(--ink-mute);font-size:14px;padding:36px 0;">불러오는 중...</div></div>
   <div style="height:80px;"></div>
 </main>
 
@@ -5957,8 +5859,6 @@ function navTo(page) {
     navKey = page.startsWith('settings') ? 'settings' : page;
   }
   document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.page === navKey));
-  const cmFab = document.getElementById('cm-fab');
-  if (cmFab) cmFab.classList.toggle('show', page === 'community');
   if (page === 'settings') window._noticesBack = 'settings';
   const gearEl = document.getElementById('appbar-settings');
   if (gearEl) gearEl.classList.toggle('active', navKey === 'settings');
@@ -11693,431 +11593,39 @@ function showNoticeDetail(idx) {
 }
 
 // ── COMMUNITY ──
-// posts/{pid}: { uid, author, cat, title, body, createdAt, likes:[uid], commentCount, answer?:{body,at}, hidden? }
-// posts/{pid}/comments/{cid}: { uid, author, body, createdAt }
-// answer·hidden 은 관리자 페이지에서만 바꾼다 (firestore.rules)
-const CM_CATS = { question: '질문', tip: '정보 나눔', request: '바라는 기능' };
-let _cmTab = 'all';
-let _cmPosts = [];
-let _cmOpen = new Set();
-let _cmComments = {};
-let _cmWriteCat = 'question';
-
-async function cmReady() {
-  if (!window.firebaseReady) {
-    await new Promise(r => { const c = setInterval(() => { if (window.firebaseReady) { clearInterval(c); r(); } }, 200); setTimeout(() => { clearInterval(c); r(); }, 5000); });
-  }
-  return !!(window.firebaseReady && window.fbFs);
-}
-function cmDate(ms) {
-  const d = new Date(ms || 0);
-  return `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.`;
-}
-function cmUid() { return state.user && state.user.uid; }
-function cmNeedLogin() {
-  if (cmUid()) return false;
-  showToast('로그인하면 글을 쓰고 댓글을 달 수 있어요');
-  setTimeout(() => openLoginSheet(), 500);
-  return true;
-}
-
-function setCommunityTab(tab) {
-  _cmTab = tab;
-  // 2026-12: '전체/내 글' 탭을 없앴다. 내가 쓴 글은 목록에 '내 글' 표시로 구분한다.
-  loadCommunityPosts();
-}
-function hideCommunityPrompt() {
-  state.hideCommunityPrompt = true;
-  saveState();
-}
-
-function renderCommunity() {
-  loadCommunityNotice();
-  loadCommunityPosts();
-}
-
-async function loadCommunityNotice() {
-  const wrap = document.getElementById('cm-notice-wrap');
-  if (!(await cmReady())) { wrap.innerHTML = ''; return; }
+// 게시판은 공통 부품(/common/community.js)이 그린다. 원가 계산기 글(svc 'cal')만 보여 준다.
+// 처음 열 때 한 번 붙이고, 열 때마다 새로 불러온다. 글쓰기 버튼·글쓰기 창·공지·신고·차단도 부품이 그린다.
+// 예전 state 의 cmBlocked · cmTermsAgreedAt · communityNick 은 지우지 않는다 (부품이 처음 한 번 이어받는다).
+let _cm = null, _cmMounting = false;
+async function renderCommunity() {
+  if (_cm) { _cm.refresh(); return; }
+  if (_cmMounting) return;
+  const box = document.getElementById('cm-box');
+  if (!box) return;
+  const say = (msg) => { box.innerHTML = '<div style="text-align:center;color:var(--ink-mute);font-size:14px;padding:36px 0;line-height:1.7;">' + msg + '</div>'; };
+  if (DEMO_MODE) { say('체험 화면에서는 커뮤니티를 볼 수 없어요.<br>로그인하면 다른 사장님들의 글을 볼 수 있어요.'); return; }
+  _cmMounting = true;
   try {
-    const snap = await window.fbGetDoc(window.fbDoc(window.fbDb, 'settings', 'notices'));
-    const items = (snap.exists() && Array.isArray(snap.data().items) ? snap.data().items : []).filter(n => n.published);
-    window._notices = items;
-    if (!items.length) { wrap.innerHTML = ''; return; }
-    const n = items[0];
-    wrap.innerHTML = `
-      <div class="cm-notice" onclick="this.querySelector('.cm-notice-body').hidden = !this.querySelector('.cm-notice-body').hidden">
-        <div class="cm-notice-top"><span class="cm-notice-badge">공지</span><span>${escapeHTML(n.date || '')}</span></div>
-        <div class="cm-notice-title">${escapeHTML(n.title || '')}</div>
-        <div class="cm-notice-body" hidden>${escapeHTML(n.content || '')}</div>
-      </div>
-      ${items.length > 1 ? `<button class="cm-more" onclick="openNoticesPage(); window._noticesBack='community';">지난 소식 ${items.length - 1}개 더보기</button>` : '<div style="height:10px;"></div>'}`;
-  } catch (e) { wrap.innerHTML = ''; }
-}
-
-async function loadCommunityPosts() {
-  const list = document.getElementById('cm-list');
-  if (_cmTab === 'mine' && !cmUid()) {
-    list.innerHTML = '<div class="cm-empty">로그인하면 내가 쓴 글을 모아 볼 수 있어요.</div>';
-    return;
-  }
-  if (!(await cmReady())) { list.innerHTML = '<div class="cm-empty">인터넷에 연결하면 볼 수 있어요.</div>'; return; }
-  const F = window.fbFs;
-  try {
-    const col = F.collection(window.fbDb, 'posts');
-    const q = _cmTab === 'mine'
-      ? F.query(col, F.where('uid', '==', cmUid()))
-      : F.query(col, F.orderBy('createdAt', 'desc'), F.limit(50));
-    const snap = await F.getDocs(q);
-    const posts = [];
-    snap.forEach(d => posts.push({ id: d.id, ...d.data() }));
-    posts.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-    // 관리자가 숨긴 글은 글쓴이 본인에게만 보인다
-    _cmPosts = posts.filter(p => (!p.hidden || p.uid === cmUid()) && !cmIsBlocked(p.uid));
-    renderCommunityList();
+    if (!window.firebaseReady) {
+      await new Promise(r => { const c = setInterval(() => { if (window.firebaseReady) { clearInterval(c); r(); } }, 200); setTimeout(() => { clearInterval(c); r(); }, 5000); });
+    }
+    if (!window.firebaseReady || !window.fbApp) throw new Error('offline');
+    const { mountCommunity } = await import('/common/community.js?v=1');
+    box.innerHTML = '';
+    _cm = mountCommunity(box, {
+      app: window.fbApp, auth: window.fbAuth, svc: 'cal',
+      login: { open: () => openLoginSheet() },   // 원가 계산기는 자체 로그인 화면을 쓴다
+      toast: showToast,
+      fabBottom: 84,   // 아래 탭 위로
+      width: 480,
+    });
+    _cm.refresh();
   } catch (e) {
     console.warn('community load error:', e);
-    list.innerHTML = '<div class="cm-empty">글을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</div>';
+    say('커뮤니티를 불러오지 못했어요.<br>인터넷 연결을 확인하고 다시 열어 주세요.');
+  } finally {
+    _cmMounting = false;
   }
-}
-
-function renderCommunityList() {
-  renderCommunityPostItems();
-  const n = cmBlocked().length;
-  if (n) document.getElementById('cm-list').insertAdjacentHTML('beforeend',
-    `<button class="cm-more" onclick="unblockAllCommunityUsers()">차단한 사용자 ${n}명 · 차단 풀기</button>`);
-}
-function renderCommunityPostItems() {
-  const list = document.getElementById('cm-list');
-  if (!_cmPosts.length) {
-    list.innerHTML = _cmTab === 'mine'
-      ? '<div class="cm-empty">아직 쓴 글이 없어요.<br>오른쪽 아래 연필 버튼으로 첫 글을 남겨 보세요.</div>'
-      : '<div class="cm-empty">아직 글이 없어요.<br>궁금한 점이나 원가 관리 노하우를 처음으로 나눠 주세요.</div>';
-    return;
-  }
-  const uid = cmUid();
-  list.innerHTML = _cmPosts.map(p => {
-    const likes = p.likes || [];
-    const liked = uid && likes.includes(uid);
-    const open = _cmOpen.has(p.id);
-    const badge = p.answer && p.answer.body
-      ? '<span class="cm-badge answered">✓ 답변 완료</span>'
-      : `<span class="cm-badge">${CM_CATS[p.cat] || '질문'}</span>`;
-    return `
-    <div class="cm-post ${open ? 'open' : ''}" id="cm-post-${p.id}">
-      <div class="cm-post-meta">
-        ${badge}
-        ${p.hidden ? '<span class="cm-badge">숨겨진 글</span>' : ''}
-        <span class="cm-author">${escapeHTML(p.author || '사장님')}</span>
-        ${uid && p.uid === uid ? '<span class="cm-badge mine">내 글</span>' : ''}
-        <span class="cm-stats"><span>♡ ${likes.length}</span><span>${cmDate(p.createdAt)}${p.editedAt ? ' · 수정됨' : ''}</span></span>
-      </div>
-      <div class="cm-post-title" onclick="toggleCommunityPost('${p.id}')"><span>${escapeHTML(p.title || '')}</span><span class="cm-chev"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span></div>
-      <div class="cm-detail">
-        <div class="cm-body">${escapeHTML(p.body || '')}</div>
-        ${p.answer && p.answer.body ? (() => {
-          const aLikes = p.answerLikes || [];
-          const aOn = uid && aLikes.includes(uid);
-          return `<div class="cm-answer">
-            <div class="cm-answer-head">
-              <span class="cm-answer-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span>
-              <span class="cm-answer-name">김실장 답변</span>
-              <span class="cm-answer-date">${cmDate(p.answer.at)}</span>
-            </div>
-            <div class="cm-body">${escapeHTML(p.answer.body)}</div>
-            <button type="button" class="cm-answer-like ${aOn ? 'on' : ''}" onclick="toggleAnswerLike('${p.id}')" aria-label="답변이 도움돼요">${aOn ? '♥' : '♡'} ${aLikes.length}</button>
-          </div>`;
-        })() : ''}
-        <div class="cm-actions">
-          <button class="cm-act ${liked ? 'liked' : ''}" onclick="toggleCommunityLike('${p.id}')">${liked ? '♥' : '♡'} 도움돼요 ${likes.length}</button>
-          <span style="flex:1"></span>
-          ${uid && p.uid === uid
-            ? (p.answer && p.answer.body
-              ? `<button class="cm-act quiet" onclick="requestHideCommunityPost('${p.id}')">숨김 요청하기</button>`
-              : `<button class="cm-act quiet" onclick="openCommunityEdit('${p.id}')">수정</button><button class="cm-act quiet" onclick="deleteCommunityPost('${p.id}')">삭제</button>`)
-            : `<button class="cm-act quiet" onclick="reportCommunityPost('${p.id}')">신고</button><button class="cm-act quiet" onclick="blockCommunityUser('${p.id}')">차단</button>`}
-        </div>
-      </div>
-    </div>`;
-  }).join('');
-}
-
-async function toggleCommunityPost(pid) {
-  if (_cmOpen.has(pid)) { _cmOpen.delete(pid); renderCommunityList(); return; }
-  _cmOpen.add(pid);
-  renderCommunityList();
-}
-async function loadCommunityComments(pid) {
-  const F = window.fbFs;
-  try {
-    const snap = await F.getDocs(F.query(F.collection(window.fbDb, 'posts', pid, 'comments'), F.orderBy('createdAt', 'asc'), F.limit(100)));
-    const arr = [];
-    snap.forEach(d => arr.push({ id: d.id, ...d.data() }));
-    _cmComments[pid] = arr;
-  } catch (e) {
-    console.warn('comments load error:', e);
-    _cmComments[pid] = [];
-  }
-  renderCommunityList();
-}
-
-// 커뮤니티 이름 규칙 (겹치지 않게):
-//  1) 가게 이름이 있으면 "가게이름 사장님"
-//  2) 없으면 가게 주소의 동네를 붙여 "망원동 고깃집 사장님"
-//  3) 동네도 없으면 계정마다 고정된 4자리 번호를 붙여 "고깃집 사장님 #3821"
-// 사장님이 글쓰기 창에서 이름을 직접 바꾸면 그 이름을 쓴다. 이메일은 절대 쓰지 않는다(공개 화면).
-function communityIndustryNick() {
-  const cat = CATEGORIES.find(c => c.id === state.category);
-  return cat ? `${cat.shopName} 사장님` : '사장님';
-}
-function communityNeighborhood() {
-  const addr = ((state.storeInfo && state.storeInfo.address) || '');
-  const tokens = addr.split(/[\s,()]+/).filter(Boolean);
-  for (let i = tokens.length - 1; i >= 0; i--) {
-    if (/^[가-힣]+[0-9]*(동|읍|면|가)$/.test(tokens[i]) && tokens[i].length <= 8) return tokens[i];
-  }
-  return '';
-}
-function communityShortNo() {
-  const uid = cmUid() || '';
-  let h = 0;
-  for (let i = 0; i < uid.length; i++) h = (h * 31 + uid.charCodeAt(i)) >>> 0;
-  return String(1000 + (h % 9000));
-}
-function communityDefaultNick() {
-  const store = ((state.storeInfo && state.storeInfo.name) || '').trim().replace(/\s*사장님$/, '');
-  if (store) return (store.slice(0, 12) + ' 사장님');
-  const base = communityIndustryNick();
-  const town = communityNeighborhood();
-  if (town) return (town + ' ' + base).slice(0, 16);
-  return cmUid() ? (base + ' #' + communityShortNo()).slice(0, 16) : base;
-}
-function communityNick() {
-  const saved = state.communityNick;
-  // 예전에는 처음 글을 쓸 때 기본 이름("고깃집 사장님")이 저장됐다 → 그건 직접 정한 이름으로 보지 않는다
-  if (saved && saved !== communityIndustryNick() && saved !== '사장님') return saved;
-  return communityDefaultNick();
-}
-function setCommunityWriteCat(cat) {
-  _cmWriteCat = cat;
-  document.querySelectorAll('#cm-write-cats button').forEach(b => b.classList.toggle('on', b.dataset.cat === cat));
-}
-let _cmEditId = null; // 내 글 수정 중이면 그 글 id
-function openCommunityWrite(cat) {
-  if (cmNeedLogin()) return;
-  _cmEditId = null;
-  document.getElementById('cm-write-sheet-title').textContent = '글쓰기';
-  setCommunityWriteCat(cat || 'question');
-  document.getElementById('cm-write-title').value = '';
-  document.getElementById('cm-write-body').value = '';
-  document.getElementById('cm-write-nick').value = communityNick();
-  resetCommunityAgree();
-  const btn = document.getElementById('cm-write-submit');
-  btn.disabled = false; btn.textContent = '올리기';
-  openSheet('community-write-sheet');
-  setTimeout(() => document.getElementById('cm-write-title').focus(), 250);
-}
-function openCommunityEdit(pid) {
-  if (cmNeedLogin()) return;
-  const p = _cmPosts.find(x => x.id === pid);
-  if (!p || p.uid !== cmUid()) return;
-  if (p.answer && p.answer.body) { showToast('답변이 달린 글은 고칠 수 없어요'); return; }
-  _cmEditId = pid;
-  document.getElementById('cm-write-sheet-title').textContent = '글 수정';
-  setCommunityWriteCat(p.cat || 'question');
-  document.getElementById('cm-write-title').value = p.title || '';
-  document.getElementById('cm-write-body').value = p.body || '';
-  document.getElementById('cm-write-nick').value = p.author || communityNick();
-  resetCommunityAgree();
-  const btn = document.getElementById('cm-write-submit');
-  btn.disabled = false; btn.textContent = '수정하기';
-  openSheet('community-write-sheet');
-}
-async function saveCommunityEdit(pid, title, body, nick) {
-  const btn = document.getElementById('cm-write-submit');
-  btn.disabled = true; btn.textContent = '고치는 중...';
-  try {
-    if (!(await cmReady())) throw new Error('offline');
-    const upd = { cat: _cmWriteCat, title: title.slice(0, 60), body: body.slice(0, 2000), author: nick.slice(0, 16), editedAt: Date.now() };
-    await window.fbFs.updateDoc(window.fbDoc(window.fbDb, 'posts', pid), upd);
-    const p = _cmPosts.find(x => x.id === pid); if (p) Object.assign(p, upd);
-    _cmEditId = null;
-    closeSheet();
-    showToast('글을 고쳤어요');
-    renderCommunityList();
-  } catch (e) {
-    console.warn('edit error:', e);
-    showToast('글을 고치지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.');
-    btn.disabled = false; btn.textContent = '수정하기';
-  }
-}
-function rememberCommunityNick(nick) {
-  // 기본 이름 그대로면 저장하지 않는다 (가게 이름을 나중에 넣어도 자동으로 따라가게)
-  const next = nick === communityDefaultNick() ? '' : nick.slice(0, 16);
-  if ((state.communityNick || '') !== next) { state.communityNick = next; saveState(); }
-}
-async function submitCommunityPost() {
-  if (cmNeedLogin()) return;
-  const title = document.getElementById('cm-write-title').value.trim();
-  const body = document.getElementById('cm-write-body').value.trim();
-  const nick = document.getElementById('cm-write-nick').value.trim() || communityNick();
-  if (!title) { showToast('제목을 써 주세요'); return; }
-  if (!body) { showToast('내용을 써 주세요'); return; }
-  if (!checkCommunityAgree()) return;
-  if (_cmEditId) return saveCommunityEdit(_cmEditId, title, body, nick);
-  const btn = document.getElementById('cm-write-submit');
-  btn.disabled = true; btn.textContent = '올리는 중...';
-  try {
-    if (!(await cmReady())) throw new Error('offline');
-    const pid = 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-    await window.fbSetDoc(window.fbDoc(window.fbDb, 'posts', pid), {
-      uid: cmUid(), author: nick.slice(0, 16), cat: _cmWriteCat,
-      title: title.slice(0, 60), body: body.slice(0, 2000),
-      createdAt: Date.now(), likes: [], commentCount: 0,
-    });
-    rememberCommunityNick(nick);
-    closeSheet();
-    showToast('글을 올렸어요');
-    _cmOpen = new Set([pid]);
-    _cmComments[pid] = [];
-    loadCommunityPosts();
-  } catch (e) {
-    console.warn('post error:', e);
-    showToast('글을 올리지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.');
-    btn.disabled = false; btn.textContent = '올리기';
-  }
-}
-async function toggleCommunityLike(pid) {
-  if (cmNeedLogin()) return;
-  const p = _cmPosts.find(x => x.id === pid); if (!p) return;
-  const uid = cmUid(), F = window.fbFs;
-  const liked = (p.likes || []).includes(uid);
-  p.likes = liked ? p.likes.filter(u => u !== uid) : [...(p.likes || []), uid];
-  renderCommunityList();
-  try {
-    await F.updateDoc(window.fbDoc(window.fbDb, 'posts', pid), { likes: liked ? F.arrayRemove(uid) : F.arrayUnion(uid) });
-  } catch (e) {
-    console.warn('like error:', e);
-    showToast('반영하지 못했어요. 다시 눌러 주세요.');
-    loadCommunityPosts();
-  }
-}
-async function toggleAnswerLike(pid) {
-  if (cmNeedLogin()) return;
-  const p = _cmPosts.find(x => x.id === pid); if (!p) return;
-  const uid = cmUid(), F = window.fbFs;
-  const cur = p.answerLikes || [];
-  const liked = cur.includes(uid);
-  p.answerLikes = liked ? cur.filter(u => u !== uid) : [...cur, uid];
-  renderCommunityList();
-  try {
-    await F.updateDoc(window.fbDoc(window.fbDb, 'posts', pid), { answerLikes: liked ? F.arrayRemove(uid) : F.arrayUnion(uid) });
-  } catch (e) {
-    console.warn('answer like error:', e);
-    showToast('반영하지 못했어요. 다시 눌러 주세요.');
-    loadCommunityPosts();
-  }
-}
-async function submitCommunityComment(pid) {
-  if (cmNeedLogin()) return;
-  const input = document.getElementById('cm-cin-' + pid);
-  const body = (input.value || '').trim();
-  if (!body) return;
-  input.disabled = true;
-  const F = window.fbFs;
-  try {
-    const cid = 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-    const c = { uid: cmUid(), author: communityNick().slice(0, 16), body: body.slice(0, 500), createdAt: Date.now() };
-    await window.fbSetDoc(window.fbDoc(window.fbDb, 'posts', pid, 'comments', cid), c);
-    F.updateDoc(window.fbDoc(window.fbDb, 'posts', pid), { commentCount: F.increment(1) }).catch(() => {});
-    (_cmComments[pid] = _cmComments[pid] || []).push({ id: cid, ...c });
-    const p = _cmPosts.find(x => x.id === pid); if (p) p.commentCount = (p.commentCount || 0) + 1;
-    renderCommunityList();
-  } catch (e) {
-    console.warn('comment error:', e);
-    showToast('댓글을 올리지 못했어요. 다시 눌러 주세요.');
-    input.disabled = false;
-  }
-}
-async function deleteCommunityComment(pid, cid) {
-  if (!confirm('이 댓글을 지울까요?')) return;
-  const F = window.fbFs;
-  try {
-    await window.fbDeleteDoc(window.fbDoc(window.fbDb, 'posts', pid, 'comments', cid));
-    F.updateDoc(window.fbDoc(window.fbDb, 'posts', pid), { commentCount: F.increment(-1) }).catch(() => {});
-    _cmComments[pid] = (_cmComments[pid] || []).filter(c => c.id !== cid);
-    const p = _cmPosts.find(x => x.id === pid); if (p) p.commentCount = Math.max(0, (p.commentCount || 1) - 1);
-    renderCommunityList();
-  } catch (e) { showToast('지우지 못했어요. 다시 눌러 주세요.'); }
-}
-async function deleteCommunityPost(pid) {
-  if (!confirm('이 글을 지울까요? 지운 글은 되돌릴 수 없어요.')) return;
-  try {
-    await window.fbDeleteDoc(window.fbDoc(window.fbDb, 'posts', pid));
-    showToast('글을 지웠어요');
-    loadCommunityPosts();
-  } catch (e) { showToast('지우지 못했어요. 다시 눌러 주세요.'); }
-}
-// ── 사용자 차단 · 글쓰기 전 약관 동의 ──
-// Google Play 사용자 제작 콘텐츠 정책: 공개 게시판이 있는 앱은 신고·차단 기능과 글쓰기 전 약관 동의가 있어야 한다.
-// 차단 목록 { uid, name } 은 내 데이터에만 저장되고, 상대에게는 알리지 않는다.
-function cmBlocked() { return Array.isArray(state.cmBlocked) ? state.cmBlocked : []; }
-function cmIsBlocked(uid) { return !!uid && uid !== cmUid() && cmBlocked().some(b => b.uid === uid); }
-function blockCommunityUser(pid) {
-  if (cmNeedLogin()) return;
-  const p = _cmPosts.find(x => x.id === pid);
-  if (!p || !p.uid || p.uid === cmUid()) return;
-  const name = p.author || '사장님';
-  if (!confirm(`'${name}' 님을 차단할까요?\n이 사용자가 쓴 글이 모두 보이지 않아요. 목록 맨 아래에서 다시 풀 수 있어요.`)) return;
-  state.cmBlocked = [...cmBlocked(), { uid: p.uid, name }];
-  saveState();
-  _cmPosts = _cmPosts.filter(x => !cmIsBlocked(x.uid));
-  renderCommunityList();
-  showToast('차단했어요. 이 사용자의 글은 보이지 않아요.');
-}
-function unblockAllCommunityUsers() {
-  const names = cmBlocked().map(b => b.name).join(', ');
-  if (!confirm(`차단을 모두 풀까요?\n${names}`)) return;
-  state.cmBlocked = [];
-  saveState();
-  showToast('차단을 풀었어요');
-  loadCommunityPosts();
-}
-// 처음 글을 쓸 때 한 번만 동의를 받는다
-function resetCommunityAgree() {
-  document.getElementById('cm-agree').checked = false;
-  document.getElementById('cm-agree-row').hidden = !!state.cmTermsAgreedAt;
-}
-function checkCommunityAgree() {
-  if (state.cmTermsAgreedAt) return true;
-  if (!document.getElementById('cm-agree').checked) { showToast('이용약관에 동의해 주세요'); return false; }
-  state.cmTermsAgreedAt = Date.now();
-  saveState();
-  return true;
-}
-
-async function reportCommunityPost(pid) {
-  if (cmNeedLogin()) return;
-  const reason = prompt('신고하는 이유를 짧게 적어 주세요 (광고, 욕설, 개인정보 등)');
-  if (reason === null) return;
-  try {
-    await window.fbSetDoc(window.fbDoc(window.fbDb, 'reports', pid + '__' + cmUid()), {
-      pid, uid: cmUid(), reason: String(reason).slice(0, 200), createdAt: Date.now(),
-    });
-    showToast('신고를 접수했어요. 확인 후 조치할게요.');
-  } catch (e) { showToast('신고를 보내지 못했어요. 다시 눌러 주세요.'); }
-}
-
-// 답변이 달린 내 글은 고치거나 지울 수 없어서, 운영자에게 숨김을 요청한다 (관리자 화면 '신고된 글'에 뜸)
-async function requestHideCommunityPost(pid) {
-  if (cmNeedLogin()) return;
-  if (!confirm('김실장 답변이 달린 글은 직접 고치거나 지울 수 없어요.\n운영자에게 이 글을 숨겨 달라고 요청할까요?')) return;
-  try {
-    await window.fbSetDoc(window.fbDoc(window.fbDb, 'reports', pid + '__' + cmUid()), {
-      pid, uid: cmUid(), reason: '[글쓴이 숨김 요청] 본인이 이 글을 숨겨 달라고 요청했어요', createdAt: Date.now(),
-    });
-    showToast('숨김 요청을 보냈어요. 확인 후 숨겨 드릴게요.');
-  } catch (e) { showToast('요청을 보내지 못했어요. 다시 눌러 주세요.'); }
 }
 
 // ── FEEDBACK ──

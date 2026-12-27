@@ -8,7 +8,8 @@
 const { admin } = require('../../lib/firebase-admin');
 const { requireActiveAdmin } = require('../../lib/admin-auth');
 
-const APP_URL = 'https://www.kimsiljang.com/cal/?go=community';
+// 공통 커뮤니티(홈)로 보낸다. 어느 서비스에서 쓴 글이든 여기서 보인다.
+const APP_URL = 'https://www.kimsiljang.com/community/';
 const DEFAULT_FROM = '김실장 <noreply@kimsiljang.com>';
 
 const esc = s => String(s == null ? '' : s)
@@ -20,7 +21,7 @@ function buildMail(title, answer) {
   const answerHtml = esc(answer).replace(/\n/g, '<br>');
   const html = `<!DOCTYPE html><html lang="ko"><body style="margin:0;padding:0;background:#f4f5f7;">
 <div style="max-width:520px;margin:0 auto;padding:28px 20px;font-family:-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#191f28;">
-  <div style="font-size:15px;font-weight:700;margin-bottom:18px;">식당 원가 계산기 · 김실장</div>
+  <div style="font-size:15px;font-weight:700;margin-bottom:18px;">김실장</div>
   <div style="background:#fff;border-radius:16px;padding:22px 20px;">
     <div style="font-size:18px;font-weight:800;margin-bottom:6px;">사장님, 남기신 글에 답변이 달렸어요</div>
     <div style="font-size:13px;color:#6b7684;margin-bottom:16px;">글 제목: ${esc(title)}</div>
@@ -31,8 +32,8 @@ function buildMail(title, answer) {
     <a href="${APP_URL}" style="display:block;margin-top:20px;background:#3b5fff;color:#fff;text-decoration:none;text-align:center;font-weight:700;font-size:15px;padding:13px 0;border-radius:12px;">답변 보러 가기</a>
   </div>
   <div style="font-size:12px;color:#8b95a1;line-height:1.6;margin-top:16px;">
-    식당 원가 계산기 커뮤니티에 남기신 글에 답변이 달려 보내드리는 알림이에요.<br>
-    이 메일은 발신 전용이라 회신하셔도 받지 못해요. 더 하실 말씀은 앱 커뮤니티에 남겨 주세요.
+    김실장 커뮤니티에 남기신 글에 답변이 달려 보내드리는 알림이에요.<br>
+    이 메일은 발신 전용이라 회신하셔도 받지 못해요. 더 하실 말씀은 커뮤니티에 남겨 주세요.
   </div>
 </div></body></html>`;
   const text = `사장님, 남기신 글에 답변이 달렸어요.
@@ -44,7 +45,7 @@ ${answer}
 
 답변 보러 가기: ${APP_URL}
 
-식당 원가 계산기 커뮤니티에 남기신 글에 답변이 달려 보내드리는 알림이에요.
+김실장 커뮤니티에 남기신 글에 답변이 달려 보내드리는 알림이에요.
 이 메일은 발신 전용이라 회신하셔도 받지 못해요.`;
   return { subject, html, text };
 }
