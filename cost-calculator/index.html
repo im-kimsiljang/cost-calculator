@@ -310,6 +310,12 @@
   }
   .account-card .acc-name { font-size: 16px; font-weight: 700; margin-bottom: 2px; }
   .account-card .acc-email { font-size: 13px; color: var(--ink-mute); }
+  .acc-provider { flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+  .acc-provider[hidden] { display: none; }
+  .acc-provider svg { width: 22px; height: 22px; }
+  .acc-provider.p-kakao { background: #FEE500; }
+  .acc-provider.p-google { background: #fff; border: 1px solid var(--line, #e5e7eb); }
+  .acc-provider.p-apple { background: #000; color: #fff; }
 
   /* ── PROFILE CARD (설정 상단) ── */
   .profile-card {
@@ -5093,6 +5099,7 @@
         <div class="acc-name" id="acc-name">—</div>
         <div class="acc-email" id="acc-email">—</div>
       </div>
+      <div class="acc-provider" id="acc-provider" hidden></div>
     </div>
     <div class="setting-group">
       <div class="setting-row">
@@ -5976,7 +5983,34 @@ function openAccountSheet() {
   document.getElementById('acc-target').textContent = state.target + '%';
   const accMenus = document.getElementById('acc-menus');
   if (accMenus) accMenus.textContent = state.menus.length + '개';
+  showLoginProvider();
   openSheet('account-sheet');
+}
+
+// 계정 화면 오른쪽에 지금 로그인한 방법(카카오·Google·Apple) 아이콘
+async function currentLoginMethod() {
+  const cu = window.fbAuth && window.fbAuth.currentUser;
+  if (!cu) return null;
+  try { const t = await cu.getIdTokenResult(); if (t.claims && t.claims.provider === 'kakao') return 'kakao'; } catch (e) {}
+  const ids = (cu.providerData || []).map(p => p && p.providerId);
+  let last = null; try { last = localStorage.getItem(LAST_LOGIN_KEY); } catch (e) {}
+  if (last && ids.includes(last + '.com')) return last;
+  if (ids.includes('apple.com')) return 'apple';
+  if (ids.includes('google.com')) return 'google';
+  return String(cu.uid || '').startsWith('kakao:') ? 'kakao' : null;
+}
+async function showLoginProvider() {
+  const el = document.getElementById('acc-provider');
+  if (!el) return;
+  el.hidden = true;
+  const m = await currentLoginMethod();
+  const icon = m && document.querySelector(`#login-sheet [data-login="${m}"] svg, [data-login="${m}"] svg`);
+  if (!icon) return;
+  el.className = 'acc-provider p-' + m;
+  el.innerHTML = icon.outerHTML;
+  el.title = el.ariaLabel = `${LOGIN_LABEL[m]}로 로그인했어요`;
+  el.setAttribute('role', 'img');
+  el.hidden = false;
 }
 async function handleGoogleCredential(response) {
   // JWT decode (base64url → UTF-8 safe)
