@@ -525,11 +525,12 @@
     align-self: flex-end; /* 카드 하단 정렬 (ing-cost와 동일) */
     line-height: 1;
   }
-  .menu-move { display: flex; flex-direction: column; justify-content: center; gap: 6px; flex-shrink: 0; margin-left: -4px; }
-  .menu-move-btn { width: 34px; height: 30px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 12px; cursor: pointer; }
+  .menu-move { display: flex; flex-direction: column; justify-content: center; gap: 6px; flex-shrink: 0; margin-left: 2px; }
+  /* 순서 버튼이 있을 때는 원가율을 버튼 옆 가운데에 둔다 (아래 ▼ 버튼에 붙어 보이지 않게) */
+  .menu-item:has(.menu-move) .menu-ratio { align-self: center; }
+  .menu-move-btn { width: 34px; height: 30px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); color: var(--ink-mute); font-size: 11px; cursor: pointer; }
   .menu-move-btn:disabled { opacity: 0.3; cursor: default; }
   .menu-move-btn:active:not(:disabled) { background: var(--primary-soft); }
-  .menu-order-hint { font-size: 12px; color: var(--ink-mute); margin: 0 4px 8px; }
   .lb-zoom-bar { display: flex; align-items: center; gap: 14px; margin-top: 12px; flex-shrink: 0; }
   .lb-zoom-bar button { width: 44px; height: 44px; border-radius: 22px; border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.1); color: #fff; font-size: 20px; cursor: pointer; }
   .lb-zoom-bar span { color: #fff; font-size: 13px; min-width: 48px; text-align: center; }
@@ -6934,8 +6935,7 @@ function renderMenus() {
   });
 
   const customOrder = sortVal === 'custom';
-  list.innerHTML = (customOrder ? `<div class="menu-order-hint">▲▼ 버튼으로 순서를 바꿀 수 있어요</div>` : '')
-    + filtered.map((x, i) => menuItemHTML(x.m, x.ratio, customOrder ? { first: i === 0, last: i === filtered.length - 1 } : null)).join('');
+  list.innerHTML = filtered.map((x, i) => menuItemHTML(x.m, x.ratio, customOrder ? { first: i === 0, last: i === filtered.length - 1 } : null)).join('');
   list.querySelectorAll('.menu-item').forEach(el => {
     el.addEventListener('click', () => openMenuEditor(el.dataset.id));
   });
