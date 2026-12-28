@@ -3597,8 +3597,8 @@
       <div style="font-size:16px;font-weight:700;margin-bottom:4px;">우리가게 메뉴 원가율을 관리해보세요</div>
       <div style="font-size:13px;color:var(--ink-mute);margin-bottom:18px;line-height:1.55;">로그인하면 메뉴별 원가·이익이<br>자동으로 계산·저장됩니다</div>
       <button class="cta-btn" onclick="openLoginSheet()">로그인하고 시작하기</button>
-      <!-- 로그인하지 않고 예시 가게(김실장 베이커리)를 둘러보는 길. 체험 화면 안에서는 숨긴다 -->
-      <div id="guest-demo-row" style="margin-top:10px;"><button class="cta-btn ghost" onclick="openDemoTour()">예시 가게 둘러보기</button></div>
+      <!-- 로그인하지 않고 샘플 가게(김실장 베이커리)를 둘러보는 길. 체험 화면 안에서는 숨긴다 -->
+      <div id="guest-demo-row" style="margin-top:10px;"><button class="cta-btn ghost" onclick="openDemoTour()">샘플 가게 둘러보기</button></div>
     </div>
 
     <div class="list-header">
@@ -5080,7 +5080,7 @@
     </button>
     <!-- 로그인 화면에서만 보이는 두 번째 선택지 -->
     <div class="gate-only gate-or" aria-hidden="true"><span>또는</span></div>
-    <button type="button" class="gate-only gate-demo-btn" onclick="openDemoTour()">예시 가게 둘러보기</button>
+    <button type="button" class="gate-only gate-demo-btn" onclick="openDemoTour()">샘플 가게 둘러보기</button>
     <div class="login-note"><a href="/terms/" style="color:var(--primary);text-decoration:underline;">서비스 이용약관</a>과 <a href="/privacy/" style="color:var(--primary);text-decoration:underline;">개인정보 처리방침</a>을 확인할 수 있어요.<br>처음 오셨다면 다음 화면에서 동의하고 가입해요.</div>
     <!-- 스토어 심사용 로그인: 앱 안(또는 ?review=1)에서만 보인다. 서버(/api/auth/review)가 심사용 계정 하나로만 들여보낸다 -->
     <div id="review-login" hidden>
@@ -5211,7 +5211,7 @@
 // 근거: 농식품부·KREI 2025 외식업체 경영실태조사(2024년 실적)에서 가게 전체 식재료비는 매출의 평균 40.7%, 업종별 37~45%.
 // 최대는 그 평균 근처, 목표는 그보다 4~6%p 낮게 잡았다 (2026-12-28). 샐러드·도시락은 근거를 못 찾아 그대로 둠.
 const CATEGORIES = [
-  { id: 'bakery',   name: '베이커리',   shopName: '베이커리',     icon: '🥖', min: 30, max: 40, target: 35 }, // 예시 가게(김실장 베이커리)와 맞춰 맨 앞에
+  { id: 'bakery',   name: '베이커리',   shopName: '베이커리',     icon: '🥖', min: 30, max: 40, target: 35 }, // 샘플 가게(김실장 베이커리)와 맞춰 맨 앞에
   { id: 'meat',     name: '고깃집',     shopName: '고깃집',       icon: '🥩', min: 40, max: 50, target: 45 },
   { id: 'korean',   name: '한식',       shopName: '한식당',       icon: '🍚', min: 32, max: 42, target: 36 },
   { id: 'chinese',  name: '중식',       shopName: '중국집',       icon: '🥟', min: 30, max: 40, target: 35 },
@@ -5269,7 +5269,7 @@ function leaveDemoToLogin() {
   location.href = location.pathname + '#login';
 }
 const DEMO_CAT = URL_PARAMS.get('cat');      // 업종 id (e.g. 'salad', 'korean' — 미지정 시 'korean')
-const DEMO_SHOP = URL_PARAMS.get('shop');    // 체험 화면에 보여 줄 예시 가게: 'gimbap' 이면 김실장 김밥, 없으면 김실장 베이커리
+const DEMO_SHOP = URL_PARAMS.get('shop');    // 체험 화면에 보여 줄 샘플 가게: 'gimbap' 이면 김실장 김밥, 없으면 김실장 베이커리
 
 const STORE_KEY = DEMO_MODE
   ? 'restaurant-cost-calc-v2-demo'
@@ -12816,7 +12816,7 @@ async function renderCommunity() {
       _cm = mountCommunity(box, {
         app: window.fbDemoReadApp(), auth: null, svc: 'cal',
         login: { open: () => {} },   // 체험 화면의 가짜 로그인 창은 열지 않는다
-        toast: () => showToast('예시 화면이에요. 가입하면 글을 쓸 수 있어요', 2800),
+        toast: () => showToast('샘플 화면이에요. 가입하면 글을 쓸 수 있어요', 2800),
         fabBottom: 84,
         width: 480,
       });
@@ -13004,8 +13004,8 @@ function fabClick() {
   }
 }
 
-// ── 예시 가게 자료 만들기 (김실장 베이커리 · 김실장 김밥) ──
-// 체험 화면(seedDemoState)과 예시 자료 불러오기(?sample=bakery, ?sample=gimbap)가 같은 자료를 쓴다.
+// ── 샘플 가게 자료 만들기 (김실장 베이커리 · 김실장 김밥) ──
+// 체험 화면(seedDemoState)과 샘플 자료 불러오기(?sample=bakery, ?sample=gimbap)가 같은 자료를 쓴다.
 // idTag: id 뒤에 붙일 글자. 체험 화면은 '' (늘 같은 id), 실제 계정에 넣을 때는 넣을 때마다 다른 글자
 //        (지웠다가 다시 넣어도 '지운 기록(deletedIds)'에 걸려 사라지지 않게).
 // assembleSample: 두 가게가 같이 쓰는 조립 부분. 가게마다 식자재 표(ING)·영수증 표(RECEIPTS)만 다르다.
@@ -13142,7 +13142,7 @@ function buildBakerySample(idTag = '') {
   };
 }
 
-// ── 두 번째 예시 가게 '김실장 김밥' (분식·김밥집) ──
+// ── 두 번째 샘플 가게 '김실장 김밥' (분식·김밥집) ──
 // 베이커리와 같은 틀. id 는 베이커리와 겹치지 않게 'gb_' 로 시작한다.
 function buildGimbapSample(idTag = '') {
   const MART = '식자재마트', MARKET = '농산물시장', COUPANG = '쿠팡';
@@ -13222,7 +13222,7 @@ function buildGimbapSample(idTag = '') {
   };
 }
 
-// 예시 가게 표: 주소에 쓰는 이름(?sample=…, ?shop=…) → 자료 만드는 함수, 업종, 목표 원가율, 가게 이름
+// 샘플 가게 표: 주소에 쓰는 이름(?sample=…, ?shop=…) → 자료 만드는 함수, 업종, 목표 원가율, 가게 이름
 const SAMPLE_SHOPS = {
   bakery: { build: buildBakerySample, category: 'bakery', target: 35, storeName: '김실장 베이커리' },
   gimbap: { build: buildGimbapSample, category: 'snack',  target: 35, storeName: '김실장 김밥' },
@@ -13256,12 +13256,12 @@ function seedDemoState() {
   };
 }
 
-// ── 예시 가게 자료 불러오기 (?sample=bakery · ?sample=gimbap) ──
-// 심사·홍보용 계정에 체험 화면과 같은 예시 가게('김실장 베이커리' 또는 '김실장 김밥') 자료를 넣는 숨은 기능. 화면에는 들어가는 길이 없다.
+// ── 샘플 가게 자료 불러오기 (?sample=bakery · ?sample=gimbap) ──
+// 심사·홍보용 계정에 체험 화면과 같은 샘플 가게('김실장 베이커리' 또는 '김실장 김밥') 자료를 넣는 숨은 기능. 화면에는 들어가는 길이 없다.
 // 두 가게 모두 같은 조건·같은 확인 절차로 한 함수(maybeLoadSample)가 처리한다.
 // 로그인한 계정이 비어 있을 때(메뉴·식자재·구매 내역 모두 0) 확인을 받은 뒤 넣는다.
-// 이미 예시 자료만 들어 있는 계정이면(아래 sampleTagOf) 확인을 받은 뒤 예시 자료를 새것으로 바꾼다.
-// (다른 예시 가게 자료만 들어 있어도 같다 — 확인 창에 지워질 가게와 넣을 가게 이름을 적어 보여 준다)
+// 이미 샘플 자료만 들어 있는 계정이면(아래 sampleTagOf) 확인을 받은 뒤 샘플 자료를 새것으로 바꾼다.
+// (다른 샘플 가게 자료만 들어 있어도 같다 — 확인 창에 지워질 가게와 넣을 가게 이름을 적어 보여 준다)
 // 사장님이 직접 넣거나 이름을 고친 자료가 하나라도 있으면 아무것도 바꾸지 않는다. 합치기는 없다.
 // 로그인 정보(user)·구독(subscription)·결제 값은 건드리지 않고, 저장은 평소와 같은 saveState 로 한다.
 const SAMPLE_SHOP = Object.prototype.hasOwnProperty.call(SAMPLE_SHOPS, URL_PARAMS.get('sample') || '') ? URL_PARAMS.get('sample') : null; // 'bakery' | 'gimbap' | null
@@ -13281,7 +13281,7 @@ function isEmptyAccountData(d) {
   const n = k => (d && Array.isArray(d[k]) ? d[k].length : 0);
   return n('menus') === 0 && n('ingredients') === 0 && n('purchaseItems') === 0;
 }
-// 예시 자료의 id (꼬리표 없는 것) → 이름. 넣을 때는 이 id 뒤에 꼬리표('_' + 넣은 시각을 36진수로)가 붙는다.
+// 샘플 자료의 id (꼬리표 없는 것) → 이름. 넣을 때는 이 id 뒤에 꼬리표('_' + 넣은 시각을 36진수로)가 붙는다.
 const _sampleNames = {};
 function sampleNames(shop) {
   if (!_sampleNames[shop]) {
@@ -13291,13 +13291,13 @@ function sampleNames(shop) {
   }
   return _sampleNames[shop];
 }
-// 이 자료(d)가 '전부 그 예시 가게(shop) 자료'이면 그 꼬리표를, 아니면 null 을 돌려준다. 하나라도 어긋나면 null (바꾸지 않는 쪽).
+// 이 자료(d)가 '전부 그 샘플 가게(shop) 자료'이면 그 꼬리표를, 아니면 null 을 돌려준다. 하나라도 어긋나면 null (바꾸지 않는 쪽).
 //  1) 메뉴·식자재·구매 내역을 합쳐 1개 이상이고, 빠진 id·겹친 id 가 없다
-//  2) 모든 id 가 '예시 자료 id + 꼬리표' 모양이고(꼬리표 = '_' + 36진수 8~9자), 꼬리표가 전부 같다
+//  2) 모든 id 가 '샘플 자료 id + 꼬리표' 모양이고(꼬리표 = '_' + 36진수 8~9자), 꼬리표가 전부 같다
 //  3) 꼬리표를 시각으로 읽으면 이 기능이 생긴 2026-12-01 뒤, 지금보다 하루 넘게 앞서지 않는다
-//  4) 꼬리표를 뗀 id 가 그 종류의 예시 자료 id 이고, 이름이 예시 자료 이름 그대로다 (가격·사진만 고친 것은 예시 자료로 본다)
+//  4) 꼬리표를 뗀 id 가 그 종류의 샘플 자료 id 이고, 이름이 샘플 자료 이름 그대로다 (가격·사진만 고친 것은 샘플 자료로 본다)
 //  5) 메뉴 재료는 전부 같은 꼬리표가 붙은 식자재를 가리킨다
-//  6) 가게 이름이 그 예시 가게 이름('김실장 베이커리' · '김실장 김밥') 그대로다
+//  6) 가게 이름이 그 샘플 가게 이름('김실장 베이커리' · '김실장 김밥') 그대로다
 //  7) 넣을 때 적어 둔 표시(sampleTag)가 있으면 꼬리표와 같다 (2026-12-28 에 넣은 자료는 표시가 없어 1~6 만 본다)
 function sampleTagOf(d, shop) {
   if (!d || typeof d !== 'object') return null;
@@ -13336,7 +13336,7 @@ function applySample(shop, avoidTag) {
   let tag = '_' + Date.now().toString(36);
   if (tag === avoidTag) tag = '_' + (Date.now() + 1).toString(36); // 바꿀 때 옛 꼬리표와 겹치지 않게
   const sample = def.build(tag);
-  state.sampleTag = tag; // 예시 자료로 채운 계정이라는 표시 (다음에 새 예시 자료로 바꿀 때 본다)
+  state.sampleTag = tag; // 샘플 자료로 채운 계정이라는 표시 (다음에 새 샘플 자료로 바꿀 때 본다)
   state.ingredients = sample.ingredients;
   state.purchaseItems = sample.purchaseItems;
   state.menus = sample.menus;
@@ -13372,8 +13372,8 @@ async function maybeLoadSample() {
     return;
   }
   if (!(state.user && state.user.uid === uid)) { _sampleLoad = 'wait'; return; } // 그 사이 로그아웃
-  // 이 기기와 서버가 저마다 '비었거나, 전부 예시 자료(한 가게 것)'여야 한다. 둘 다 예시 자료면 가게와 꼬리표도 같아야 한다.
-  const shopOf = d => Object.keys(SAMPLE_SHOPS).find(k => sampleTagOf(d, k)) || null; // 어느 예시 가게 자료인지 (id 가 가게마다 달라 한 곳만 맞는다)
+  // 이 기기와 서버가 저마다 '비었거나, 전부 샘플 자료(한 가게 것)'여야 한다. 둘 다 샘플 자료면 가게와 꼬리표도 같아야 한다.
+  const shopOf = d => Object.keys(SAMPLE_SHOPS).find(k => sampleTagOf(d, k)) || null; // 어느 샘플 가게 자료인지 (id 가 가게마다 달라 한 곳만 맞는다)
   const tagOf = d => { // '' 비어 있음 · null 사장님 자료가 있음 · 그 밖에는 꼬리표
     if (isEmptyAccountData(d)) return '';
     const k = shopOf(d);
@@ -13388,7 +13388,7 @@ async function maybeLoadSample() {
     const all = d => ['menus', 'ingredients', 'purchaseItems'].reduce((acc, key) => acc.concat(Array.isArray(d && d[key]) ? d[key] : []), []);
     const n = k => Math.max(Array.isArray(state[k]) ? state[k].length : 0, Array.isArray(cloud[k]) ? cloud[k].length : 0);
     const before = JSON.stringify(all(state).map(x => x && x.id));
-    if (!confirm(`이 계정에 있는 자료(식자재 ${n('ingredients')}개, 구매 내역 ${n('purchaseItems')}개, 메뉴 ${n('menus')}개)를 모두 지우고 예시 가게 '${shopName}' 자료를 넣을까요?\n지운 자료는 되돌릴 수 없어요.`)) return;
+    if (!confirm(`이 계정에 있는 자료(식자재 ${n('ingredients')}개, 구매 내역 ${n('purchaseItems')}개, 메뉴 ${n('menus')}개)를 모두 지우고 샘플 가게 '${shopName}' 자료를 넣을까요?\n지운 자료는 되돌릴 수 없어요.`)) return;
     if (!(state.user && state.user.uid === uid)) return; // 확인 창이 떠 있는 사이 로그아웃
     if (JSON.stringify(all(state).map(x => x && x.id)) !== before) { showToast('그 사이 자료가 바뀌어서 넣지 않았어요', 3500); return; }
     [state, cloud].forEach(d => all(d).forEach(x => { if (x && x.id) markDeleted(x.id); })); // 다른 기기가 예전 목록을 올려도 되살아나지 않게
@@ -13401,25 +13401,25 @@ async function maybeLoadSample() {
     renderCategories();
     renderAll();
     navToStartPage();
-    showToast(`예시 가게 '${shopName}' 자료를 넣었어요`, 3500);
+    showToast(`샘플 가게 '${shopName}' 자료를 넣었어요`, 3500);
     return;
   }
   const oldTag = localTag || cloudTag; // '' 이면 빈 계정
-  const oldShop = oldTag ? shopOf(localTag ? state : cloud) : null; // 지금 들어 있는 예시 가게
+  const oldShop = oldTag ? shopOf(localTag ? state : cloud) : null; // 지금 들어 있는 샘플 가게
   const fresh = SAMPLE_SHOPS[shop].build('');
   const counts = `식자재 ${fresh.ingredients.length}개, 영수증 ${new Set(fresh.purchaseItems.map(p => p.receiptId)).size}건, 메뉴 ${fresh.menus.length}개`;
   const ok = !oldTag
-    ? confirm(`예시 가게 '${shopName}' 자료를 이 계정에 넣을까요? (${counts})`)
+    ? confirm(`샘플 가게 '${shopName}' 자료를 이 계정에 넣을까요? (${counts})`)
     : oldShop === shop
-      ? confirm(`예시 자료를 새로 넣을까요? 지금 있는 예시 자료는 지워져요.\n(새 자료: ${counts})`)
-      : confirm(`지금 있는 '${SAMPLE_SHOPS[oldShop].storeName}' 예시 자료를 지우고 '${shopName}' 예시 자료를 넣을까요?\n(새 자료: ${counts})`);
+      ? confirm(`샘플 자료를 새로 넣을까요? 지금 있는 샘플 자료는 지워져요.\n(새 자료: ${counts})`)
+      : confirm(`지금 있는 '${SAMPLE_SHOPS[oldShop].storeName}' 샘플 자료를 지우고 '${shopName}' 샘플 자료를 넣을까요?\n(새 자료: ${counts})`);
   clearSampleParam(); // 예·아니오 어느 쪽이든 새로고침해도 다시 묻지 않는다
   if (!ok) return;
   if (!(state.user && state.user.uid === uid)) return; // 확인 창이 떠 있는 사이 로그아웃
   // 확인 창이 떠 있는 사이에 자료가 바뀌었으면(다른 기기에서 받아 옴) 그만둔다
   if (tagOf(state) !== localTag) { showToast('그 사이 자료가 바뀌어서 넣지 않았어요', 3500); return; }
   if (oldTag) {
-    // 옛 예시 자료는 평소 지울 때처럼 '지운 기록'에 남긴다 — 다른 기기가 예전 목록을 올려도 되살아나지 않게
+    // 옛 샘플 자료는 평소 지울 때처럼 '지운 기록'에 남긴다 — 다른 기기가 예전 목록을 올려도 되살아나지 않게
     [state, cloud].forEach(d => ['menus', 'ingredients', 'purchaseItems'].forEach(key =>
       (Array.isArray(d[key]) ? d[key] : []).forEach(x => markDeleted(x.id))));
   }
@@ -13432,7 +13432,7 @@ async function maybeLoadSample() {
   renderCategories();
   renderAll();
   navToStartPage();
-  showToast(oldTag && oldShop === shop ? '예시 자료를 새로 넣었어요' : `예시 가게 '${shopName}' 자료를 넣었어요`, 3500);
+  showToast(oldTag && oldShop === shop ? '샘플 자료를 새로 넣었어요' : `샘플 가게 '${shopName}' 자료를 넣었어요`, 3500);
 }
 // 이미 로그인된 채로 주소를 연 경우: 로그인 정보가 돌아온 뒤에 본다.
 // (로그인하면서 연 경우는 handleFirebaseUser 가 서버 자료를 다 받은 뒤에 부른다)
@@ -13455,10 +13455,10 @@ if (DEMO_MODE) {
   window.saveState = function() {};
 }
 
-// 체험 화면 안내 띠: 홈페이지의 '예시 가게 둘러보기'(?demo=1)로 들어온 사람에게만 보인다.
+// 체험 화면 안내 띠: 홈페이지의 '샘플 가게 둘러보기'(?demo=1)로 들어온 사람에게만 보인다.
 // 보이지 않는 곳 — 화면 모음(gallery.html: iframe 안이거나 screen·state 를 지정), 자동으로 화면을 찍을 때(navigator.webdriver).
 // 스토어·인스타그램용 캡처 도구가 찍는 그림이 달라지지 않게 하려는 것
-// 로그인 전 첫 화면의 '예시 가게 둘러보기': 같은 주소에 ?demo=1 을 붙여 연다 (앱 모드는 sessionStorage 에 남아 그대로 유지)
+// 로그인 전 첫 화면의 '샘플 가게 둘러보기': 같은 주소에 ?demo=1 을 붙여 연다 (앱 모드는 sessionStorage 에 남아 그대로 유지)
 function openDemoTour() { location.href = location.pathname + '?demo=1'; }
 (function () { const r = document.getElementById('guest-demo-row'); if (r && DEMO_MODE) r.hidden = true; })();
 function showDemoBar() {
