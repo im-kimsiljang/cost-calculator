@@ -145,6 +145,7 @@ App Store Connect 에 붙여 넣을 문구예요. 첫 버전 `1.0.0` 기준이�
 수집하지 않는다고 답할 것: 건강, 금융 정보, 위치, 민감한 정보, 연락처(주소록), 검색 기록, 방문 기록, 구매 항목, 진단, 그 밖의 항목.
 
 - "추적" 질문 → **아니요**. 광고가 없고, 광고 목적으로 다른 회사 자료와 합치거나 정보 중개 업체에 넘기지 않아요.
+- 사진(영수증·메뉴판·사업자등록증)은 우리 서버를 거쳐 AI 업체(Anthropic)로 전송돼요. 따로 항목을 만들지 않고 "사진 또는 비디오" 항목에 포함해 답해요. 광고·추적에 쓰지 않아서 추적은 "아니요" 예요. 보내기 전에 앱에서 동의를 받고, 설정 > "사진 AI 인식 동의" 에서 끌 수 있어요.
 - 이용 통계 두 줄을 "연결 안 됨" 으로 적은 이유: 통계에 계정 식별값을 넘기지 않아요. 나중에 통계에 계정을 붙이게 되면 "예" 로 바꿔야 해요.
 - 구매 항목: 이 버전은 앱 안에 구매가 없어서 "수집 안 함" 이에요. 인앱결제를 넣는 버전에서 다시 답해요.
 
@@ -163,4 +164,4 @@ App Store Connect 에 붙여 넣을 문구예요. 첫 버전 `1.0.0` 기준이�
 - 스크린샷 크기: https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/
 - 연령 등급 항목과 뜻: https://developer.apple.com/help/app-store-connect/reference/age-ratings-values-and-definitions/
 - 개인정보 라벨 항목과 뜻: https://developer.apple.com/app-store/app-privacy-details/
-- 심사 지침 (1.2, 2.3.7, 2.3.10): https://developer.apple.com/app-store/review/guidelines/
+- 심사 지침 (1.2, 2.3.7, 2.3.10, 5.1.1, 5.1.2(i)): https://developer.apple.com/app-store/review/guidelines/
