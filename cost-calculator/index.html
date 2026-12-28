@@ -141,6 +141,8 @@
     max-width: 480px;
     margin: 0 auto;
     min-height: 100vh;
+    min-height: 100dvh; /* 사파리: 막대가 보일 때의 실제 높이 기준. 100vh 면 내용이 짧아도 화면이 위아래로 밀린다 */
+    box-sizing: border-box; /* 아래 탭 자리(padding-bottom)를 높이 안에 넣는다 */
     position: relative;
     padding-bottom: 76px;
     background: var(--bg);
@@ -4566,7 +4568,7 @@
     <div class="premium-hero">
       <div class="premium-icon"><img src="/cost-calculator/icons/icon-192.png?v=5" alt="" width="56" height="56"></div>
       <div class="premium-title" id="premium-hero-title">첫 달은 무료로 써보세요</div>
-      <div class="premium-sub" id="premium-hero-sub">무료 플랜은 식자재 50개 · 메뉴 30개까지만 등록할 수 있어요.<br>프리미엄으로 업그레이드하면 제한 없이 쭉 쓸 수 있어요.</div>
+      <div class="premium-sub" id="premium-hero-sub">무료 플랜은 식자재 50개 · 메뉴 30개까지만 등록할 수 있어요.<br>프리미엄으로 업그레이드하면 제한 없이 쓸 수 있어요.</div>
     </div>
 
     <div class="premium-features">
@@ -11551,7 +11553,7 @@ function openPremiumSheet() {
     } else if (alreadyPaid) {
       heroSub.innerHTML = `다음 결제일 <strong>${formatKoDate(sub.expiresAt)}</strong> · ${sub.daysRemaining}일 남음<br>${annual ? '매년 자동으로 갱신됩니다.' : (toAnnual ? '다음 결제일부터 연간으로 갱신됩니다.' : '매월 자동으로 갱신됩니다.')}`;
     } else {
-      heroSub.innerHTML = `무료 플랜은 식자재 ${FREE_ING_LIMIT}개 · 메뉴 ${FREE_MENU_LIMIT}개까지만 등록할 수 있어요.<br>프리미엄으로 업그레이드하면 제한 없이 쭉 쓸 수 있어요.`;
+      heroSub.innerHTML = `무료 플랜은 식자재 ${FREE_ING_LIMIT}개 · 메뉴 ${FREE_MENU_LIMIT}개까지만 등록할 수 있어요.<br>프리미엄으로 업그레이드하면 제한 없이 쓸 수 있어요.`;
     }
   }
   if (billingRow) {
