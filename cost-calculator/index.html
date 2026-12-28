@@ -8930,6 +8930,7 @@ async function handleReceiptFileSelected(event) {
   }
 
   // 시트 오픈 (로딩 상태로)
+  closeSheetSoft(); // 메뉴 수정·식자재 선택 창에서 넘어왔으면 그 창들을 내린다 (안 내리면 영수증 창 위에 겹쳐 남는다)
   openSheet('receipt-sheet');
   showOcrLoading();
 
