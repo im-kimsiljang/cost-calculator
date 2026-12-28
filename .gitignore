@@ -7,6 +7,8 @@ node_modules/
 .env*.local
 *.jpeg
 *.jpg
+# 체험 화면 예시 메뉴 사진은 올린다 (출처: cost-calculator/demo/사진-출처.md)
+!cost-calculator/demo/*.jpg
 icons/preview/
 00-자료조사/
 01-템플릿/

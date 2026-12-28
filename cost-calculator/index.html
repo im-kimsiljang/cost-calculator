@@ -12235,30 +12235,36 @@ function seedDemoState() {
   });
   const menuAt = new Date(dayOf(0, 9)).getTime();
   // 메뉴판 한 장으로 같이 등록한 것처럼 boardId 를 같게 둔다 — 목록에 아래 적은 순서 그대로 나온다
-  const menu = (id, name, group, price, items) => ({
-    id, name, group, price,
-    recipeItems: items.map(([ingredientId, qty]) => ({ ingredientId, qty })),
-    status: 'active', photos: [], photo: null, createdAt: menuAt, boardId: 'mb_demo',
-  });
+  // 메뉴 사진: 체험 화면에서만 쓰는 예시 사진 (cost-calculator/demo/ — 출처는 그 폴더의 '사진-출처.md').
+  // 아이콘과 같은 방식의 주소라 저장되는 자료가 아니고, 체험 화면은 저장 자체를 하지 않는다.
+  const DEMO_PHOTO_DIR = '/cost-calculator/demo/';
+  const menu = (id, name, group, price, items, photoFile) => {
+    const photo = photoFile ? DEMO_PHOTO_DIR + photoFile : null;
+    return {
+      id, name, group, price,
+      recipeItems: items.map(([ingredientId, qty]) => ({ ingredientId, qty })),
+      status: 'active', photos: photo ? [photo] : [], photo, createdAt: menuAt, boardId: 'mb_demo',
+    };
+  };
   // 빵집 메뉴판처럼 네 묶음으로 나눈다
   const BREAD = '빵', BAKED = '스콘·쿠키', CAKE = '케이크', DRINK = '커피·음료';
   // 재료비·원가율 검산 (목표 35% 기준으로 색이 정해진다)
-  //   소금빵 918원(30.6%) · 크루아상 1,191원(37.2%) · 우유식빵 1,515원(33.7%) · 단팥빵 620원(31.0%)
+  //   소금빵 918원(30.6%) · 크루아상 1,191원(39.7%, 일부러 빨강이 되게 판매가 3,000원) · 우유식빵 1,515원(33.7%) · 단팥빵 620원(31.0%)
   //   플레인 스콘 934원(31.1%) · 초코칩 스콘 1,144원(32.7%) · 버터쿠키 741원(29.6%) · 치즈케이크 1,851원(37.0%)
   //   아메리카노 610원(17.4%) · 카페라떼 1,140원(25.3%) · 바닐라라떼 1,320원(26.4%) · 초코라떼 1,031원(21.5%)
   const demoMenus = [
-    menu('menu_1',  '소금빵',          BREAD, 3000, [['ing_flour_s', 70], ['ing_butter', 35], ['ing_milk', 30], ['ing_sugar', 6], ['ing_salt', 3], ['ing_yeast', 1.5]]),
-    menu('menu_2',  '크루아상',        BREAD, 3200, [['ing_flour_s', 55], ['ing_butter', 50], ['ing_milk', 20], ['ing_sugar', 6], ['ing_salt', 1], ['ing_yeast', 1.5], ['ing_egg', 0.1]]),
-    menu('menu_3',  '우유식빵',        BREAD, 4500, [['ing_flour_s', 280], ['ing_milk', 180], ['ing_butter', 25], ['ing_sugar', 22], ['ing_salt', 5], ['ing_yeast', 4]]),
-    menu('menu_4',  '단팥빵',          BREAD, 2000, [['ing_flour_s', 45], ['ing_anko', 70], ['ing_butter', 6], ['ing_milk', 15], ['ing_sugar', 6], ['ing_egg', 0.2], ['ing_yeast', 1], ['ing_salt', 0.5]]),
-    menu('menu_5',  '플레인 스콘',     BAKED, 3000, [['ing_flour_w', 80], ['ing_butter', 25], ['ing_cream', 22], ['ing_sugar', 12], ['ing_egg', 0.25], ['ing_salt', 0.5]]),
-    menu('menu_6',  '초코칩 스콘',     BAKED, 3500, [['ing_flour_w', 80], ['ing_butter', 25], ['ing_cream', 22], ['ing_choco', 15], ['ing_sugar', 12], ['ing_egg', 0.25], ['ing_salt', 0.5]]),
-    menu('menu_7',  '버터쿠키 (3개)',  BAKED, 2500, [['ing_flour_w', 40], ['ing_butter', 30], ['ing_sugar', 18], ['ing_egg', 0.2]]),
-    menu('menu_8',  '치즈케이크',      CAKE, 5000, [['ing_ccheese', 85], ['ing_cream', 45], ['ing_egg', 0.7], ['ing_sugar', 20], ['ing_flour_w', 3]]),
-    menu('menu_9',  '아메리카노',      DRINK, 3500, [['ing_bean', 18], ['ing_cup', 1]]),
-    menu('menu_10', '카페라떼',        DRINK, 4500, [['ing_bean', 18], ['ing_milk', 200], ['ing_cup', 1]]),
-    menu('menu_11', '바닐라라떼',      DRINK, 5000, [['ing_bean', 18], ['ing_milk', 200], ['ing_syrup', 20], ['ing_cup', 1]]),
-    menu('menu_12', '초코라떼',        DRINK, 4800, [['ing_milk', 220], ['ing_choco', 25], ['ing_sugar', 5], ['ing_cup', 1]]),
+    menu('menu_1',  '소금빵',          BREAD, 3000, [['ing_flour_s', 70], ['ing_butter', 35], ['ing_milk', 30], ['ing_sugar', 6], ['ing_salt', 3], ['ing_yeast', 1.5]], 'salt-bread.jpg'),
+    menu('menu_2',  '크루아상',        BREAD, 3000, [['ing_flour_s', 55], ['ing_butter', 50], ['ing_milk', 20], ['ing_sugar', 6], ['ing_salt', 1], ['ing_yeast', 1.5], ['ing_egg', 0.1]], 'croissant.jpg'),
+    menu('menu_3',  '우유식빵',        BREAD, 4500, [['ing_flour_s', 280], ['ing_milk', 180], ['ing_butter', 25], ['ing_sugar', 22], ['ing_salt', 5], ['ing_yeast', 4]], 'milk-bread.jpg'),
+    menu('menu_4',  '단팥빵',          BREAD, 2000, [['ing_flour_s', 45], ['ing_anko', 70], ['ing_butter', 6], ['ing_milk', 15], ['ing_sugar', 6], ['ing_egg', 0.2], ['ing_yeast', 1], ['ing_salt', 0.5]], 'red-bean-bun.jpg'),
+    menu('menu_5',  '플레인 스콘',     BAKED, 3000, [['ing_flour_w', 80], ['ing_butter', 25], ['ing_cream', 22], ['ing_sugar', 12], ['ing_egg', 0.25], ['ing_salt', 0.5]], 'plain-scone.jpg'),
+    menu('menu_6',  '초코칩 스콘',     BAKED, 3500, [['ing_flour_w', 80], ['ing_butter', 25], ['ing_cream', 22], ['ing_choco', 15], ['ing_sugar', 12], ['ing_egg', 0.25], ['ing_salt', 0.5]], 'choco-chip-scone.jpg'),
+    menu('menu_7',  '버터쿠키 (3개)',  BAKED, 2500, [['ing_flour_w', 40], ['ing_butter', 30], ['ing_sugar', 18], ['ing_egg', 0.2]], 'butter-cookies.jpg'),
+    menu('menu_8',  '치즈케이크',      CAKE, 5000, [['ing_ccheese', 85], ['ing_cream', 45], ['ing_egg', 0.7], ['ing_sugar', 20], ['ing_flour_w', 3]], 'cheesecake.jpg'),
+    menu('menu_9',  '아메리카노',      DRINK, 3500, [['ing_bean', 18], ['ing_cup', 1]], 'americano.jpg'),
+    menu('menu_10', '카페라떼',        DRINK, 4500, [['ing_bean', 18], ['ing_milk', 200], ['ing_cup', 1]], 'cafe-latte.jpg'),
+    menu('menu_11', '바닐라라떼',      DRINK, 5000, [['ing_bean', 18], ['ing_milk', 200], ['ing_syrup', 20], ['ing_cup', 1]], 'vanilla-latte.jpg'),
+    menu('menu_12', '초코라떼',        DRINK, 4800, [['ing_milk', 220], ['ing_choco', 25], ['ing_sugar', 5], ['ing_cup', 1]], 'choco-latte.jpg'),
   ];
   const isGuest = DEMO_STATE === 'guest';
   const isOnboarding = DEMO_STATE === 'onboarding';
