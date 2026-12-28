@@ -70,6 +70,7 @@
   .pill { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
   .pill.good { background: var(--good-soft); color: var(--good); }
   .pill.warn { background: var(--warn-soft); color: var(--warn); }
+  .pill.bad { background: #fdecec; color: #dc2626; }
 
   /* sections */
   section { padding: 88px 0; }
@@ -234,10 +235,10 @@
       <div class="kicker">고민</div>
       <h2>식당 사장님들이<br>자주 하시는 고민이에요.</h2>
       <div class="worries">
-        <div class="worry">재료값이 또 올랐는데, 한 그릇 팔면 얼마 남는지 모르겠어요.</div>
+        <div class="worry">재료값이 또 올랐는데, 하나 팔면 얼마 남는지 모르겠어요.</div>
         <div class="worry">메뉴 가격을 올려야 하는지, 버텨야 하는지 감이 안 와요.</div>
         <div class="worry">영수증은 쌓이는데 엑셀에 옮겨 적을 시간이 없어요.</div>
-        <div class="worry">반찬, 쌀, 양념까지 따지면 계산이 끝이 없어요.</div>
+        <div class="worry">버터, 설탕, 포장 봉투까지 따지면 계산이 끝이 없어요.</div>
       </div>
       <p class="worries-end">이런 계산은 이제 앱이 대신해요.</p>
     </div>
@@ -268,10 +269,10 @@
       </div>
       <div class="panel num" aria-label="영수증 인식 결과 예시">
         <div class="panel-title">영수증 확인 · 예시</div>
-        <div class="row"><div class="grow">돼지 앞다리살<small>3kg · 33,000원</small></div><span class="val">11,000원/kg</span></div>
-        <div class="row"><div class="grow">양파<small>15kg · 18,000원</small></div><span class="val">1,200원/kg</span></div>
-        <div class="row"><div class="grow">고추장<small>3kg · 14,000원</small></div><span class="val">4,667원/kg</span></div>
-        <div class="row"><div class="grow">대파<small>1단 · 3,500원</small></div><span class="chip gray">단위 확인</span></div>
+        <div class="row"><div class="grow">강력분<small>20kg · 32,000원</small></div><span class="val">1,600원/kg</span></div>
+        <div class="row"><div class="grow">버터<small>5kg · 99,000원</small></div><span class="val">19,800원/kg</span></div>
+        <div class="row"><div class="grow">계란<small>60개 · 17,400원</small></div><span class="val">290원/개</span></div>
+        <div class="row"><div class="grow">생크림<small>2팩 · 19,600원</small></div><span class="chip gray">단위 확인</span></div>
         <div class="row"><div class="grow" style="color:var(--ink-mute);text-decoration:line-through;">봉투<small>재료 아님</small></div><span class="chip gray">빼고 저장</span></div>
       </div>
     </div>
@@ -284,14 +285,14 @@
         <div class="kicker">메뉴판</div>
         <h2>메뉴판 사진 한 장이면<br>메뉴가 한 번에 들어가요.</h2>
         <p class="sec-lead">벽에 붙은 메뉴판이나 메뉴 책자를 찍으면 AI가 메뉴 이름과 판매가를 읽어요. 맞는지 보고 저장한 뒤, 메뉴마다 들어가는 재료와 양만 고르면 원가가 계산돼요.</p>
-        <p class="feature-example">손질하면서 버리는 양(로스율)도 넣을 수 있어서, 실제로 접시에 올라가는 양 기준으로 원가가 나와요.</p>
+        <p class="feature-example">손질하면서 버리는 양(로스율)도 넣을 수 있어서, 실제로 쓰는 양 기준으로 원가가 나와요.</p>
       </div>
       <div class="panel" aria-label="메뉴판 사진 인식 결과 예시">
         <div class="panel-title">메뉴판에서 읽은 메뉴 · 예시</div>
-        <div class="row num"><div class="grow"><b>김치찌개</b><small>찌개</small></div><span class="val">9,000원</span></div>
-        <div class="row num"><div class="grow"><b>제육볶음</b><small>볶음</small></div><span class="val">10,000원</span></div>
-        <div class="row num"><div class="grow"><b>된장찌개</b><small>찌개</small></div><span class="val">9,000원</span></div>
-        <div class="row num"><div class="grow"><b>공기밥</b><small>추가</small></div><span class="val">1,000원</span></div>
+        <div class="row num"><div class="grow"><b>소금빵</b><small>빵</small></div><span class="val">3,000원</span></div>
+        <div class="row num"><div class="grow"><b>크루아상</b><small>빵</small></div><span class="val">3,000원</span></div>
+        <div class="row num"><div class="grow"><b>우유식빵</b><small>빵</small></div><span class="val">4,500원</span></div>
+        <div class="row num"><div class="grow"><b>플레인 스콘</b><small>스콘·쿠키</small></div><span class="val">3,000원</span></div>
       </div>
     </div>
   </section>
@@ -302,14 +303,14 @@
       <div class="feature-text">
         <div class="kicker">원가율</div>
         <h2>목표를 넘는 메뉴가<br>한눈에 보여요.</h2>
-        <p class="sec-lead">처음에 업종을 고르면 목표 원가율이 들어가요. 한식은 34%, 분식은 29%, 고깃집은 45%처럼 업종에 맞게 시작하고, 사장님 가게에 맞게 바꾸시면 돼요. 메뉴마다 원가, 원가율, 한 그릇 남는 돈이 나와요.</p>
+        <p class="sec-lead">처음에 업종을 고르면 목표 원가율이 들어가요. 베이커리는 35%, 카페는 28%, 한식은 36%처럼 업종에 맞게 시작하고, 사장님 가게에 맞게 바꾸시면 돼요. 메뉴마다 원가, 원가율, 하나 팔 때 남는 돈이 나와요.</p>
       </div>
       <div class="panel num" aria-label="메뉴별 원가율 예시">
-        <div class="panel-title">내 메뉴 · 목표 원가율 34% · 예시</div>
-        <div class="row"><div class="grow"><b>제육볶음</b><small>판매가 10,000원 · 원가 3,180원</small></div><span class="pill good">31.8%</span></div>
-        <div class="row"><div class="grow"><b>김치찌개</b><small>판매가 9,000원 · 원가 2,970원</small></div><span class="pill good">33.0%</span></div>
-        <div class="row"><div class="grow"><b>된장찌개</b><small>판매가 9,000원 · 원가 2,610원</small></div><span class="pill good">29.0%</span></div>
-        <div class="row"><div class="grow"><b>돈가스</b><small>판매가 11,000원 · 원가 4,180원</small></div><span class="pill warn">38.0%</span></div>
+        <div class="panel-title">내 메뉴 · 목표 원가율 35% · 예시</div>
+        <div class="row"><div class="grow"><b>소금빵</b><small>판매가 3,000원 · 원가 918원</small></div><span class="pill good">30.6%</span></div>
+        <div class="row"><div class="grow"><b>단팥빵</b><small>판매가 2,000원 · 원가 620원</small></div><span class="pill good">31.0%</span></div>
+        <div class="row"><div class="grow"><b>우유식빵</b><small>판매가 4,500원 · 원가 1,515원</small></div><span class="pill warn">33.7%</span></div>
+        <div class="row"><div class="grow"><b>크루아상</b><small>판매가 3,000원 · 원가 1,191원</small></div><span class="pill bad">39.7%</span></div>
       </div>
     </div>
   </section>
@@ -409,7 +410,7 @@
         </details>
         <details>
           <summary>원가율은 어떻게 계산하나요?</summary>
-          <p>메뉴 한 접시에 들어가는 재료비를 판매가로 나눈 값이에요. 예를 들어 판매가 10,000원인 제육볶음 1인분에 재료비가 3,180원 들면 원가율은 31.8%예요. 손질하며 버리는 양(로스율)을 넣으면 그만큼 재료비에 더해져요.</p>
+          <p>메뉴 하나에 들어가는 재료비를 판매가로 나눈 값이에요. 예를 들어 판매가 3,000원인 소금빵 하나에 재료비가 918원 들면 원가율은 30.6%예요. 손질하며 버리는 양(로스율)을 넣으면 그만큼 재료비에 더해져요.</p>
         </details>
         <details>
           <summary>영수증은 어떤 걸 찍으면 되나요?</summary>
@@ -439,7 +440,7 @@
   <section class="final">
     <div class="wrap">
       <h2>오늘 받은 영수증 한 장만<br>찍어 보세요.</h2>
-      <p>우리 가게 메뉴 한 그릇에 얼마 남는지, 1분이면 알 수 있어요.</p>
+      <p>우리 가게 메뉴 하나에 얼마 남는지, 1분이면 알 수 있어요.</p>
       <div class="cta-row">
         <a class="btn" href="/cal/">무료로 시작하기</a>
         <a class="btn ghost" href="/cal/?demo=1" rel="nofollow">예시 가게 둘러보기</a>
