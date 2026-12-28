@@ -1957,6 +1957,9 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  /* 구매 횟수: 가격 아래에 작게. 두 번 이상 산 식자재는 파란색으로 */
+  .ing-card .ing-buy-tag { margin-top: 2px; font-size: 11px; font-weight: 600; color: var(--ink-mute); white-space: nowrap; text-align: right; line-height: 1.2; }
+  .ing-card .ing-buy-tag.multi { color: var(--primary); }
   .ing-card.ing-card-inactive { opacity: 0.55; }
   .ing-card.ing-card-inactive .ing-name::after {
     content: '사용완료';
@@ -2221,6 +2224,8 @@
   .recipe-item .ri-info { flex: 1; min-width: 0; }
   .recipe-item .ri-name { font-size: 14px; font-weight: 600; }
   .recipe-item .ri-meta { font-size: 11px; color: var(--ink-mute); font-family: 'JetBrains Mono', monospace; }
+  .recipe-item .ri-meta { display: flex; flex-wrap: wrap; gap: 0 8px; }
+  .recipe-item .ri-meta > span { white-space: nowrap; }
   .recipe-item .ri-qty-wrap {
     display: flex;
     align-items: center;
@@ -3111,6 +3116,7 @@
     margin-top: 10px;
   }
   .analysis-pie-legend span {
+    white-space: nowrap;
     font-size: 11px;
     color: var(--ink-mute);
     font-weight: 500;
@@ -8348,7 +8354,7 @@ function renderRecipeItems() {
         <div class="ri-thumb">${thumb}</div>
         <div class="ri-info">
           <div class="ri-name">${escapeHTML(ing.name)}</div>
-          <div class="ri-meta">${riDispTxt} 원/${riDispUnit} · 재료비 ${fmtWon(lineCost)}</div>
+          <div class="ri-meta"><span>${riDispTxt} 원/${riDispUnit}</span><span>재료비 ${fmtWon(lineCost)}</span></div>
         </div>
         <div class="ri-qty-wrap">
           <input data-i="${i}" type="text" inputmode="decimal" placeholder="0" value="${r.qty ? String(Number(r.qty)) : ''}" autocomplete="off">
@@ -8382,7 +8388,7 @@ function renderRecipeItems() {
           const dispUnit2 = bu === '개' ? '개' : `${m2}${bu}`;
           const dispCost2 = unitCost * m2;
           const dispTxt2 = Math.round(dispCost2).toLocaleString('ko-KR');
-          meta.textContent = `${dispTxt2} 원/${dispUnit2} · 재료비 ${fmtWon(lineCost)}`;
+          meta.innerHTML = `<span>${dispTxt2} 원/${dispUnit2}</span><span>재료비 ${fmtWon(lineCost)}</span>`;
         }
       }
     });
@@ -10236,6 +10242,11 @@ function renderIngredients() {
       </div>`;
     return;
   }
+  // 식자재마다 몇 번 샀는지 (지운 내역 제외)
+  const buyCount = {};
+  (state.purchaseItems || []).forEach(pi => {
+    if (pi.ingredientId && pi.status !== 'deleted') buyCount[pi.ingredientId] = (buyCount[pi.ingredientId] || 0) + 1;
+  });
   const cards = filteredIngs.map(ing => {
     const cat = getAllIngCats().find(c => c.id === ing.category) || INGREDIENT_CATEGORIES[INGREDIENT_CATEGORIES.length - 1];
     const unitCost = calcIngredientUnitCost(ing);
@@ -10253,6 +10264,9 @@ function renderIngredients() {
       .filter(pi => pi.ingredientId === ing.id && pi.vendor && pi.status !== 'deleted')
       .sort((a, b) => piTime(b) - piTime(a))[0] || {}).vendor || '';
     const vendorTag = vendorName ? `<span class="ing-vendor-tag">${escapeHTML(vendorName)}</span>` : '';
+    // 구매 횟수: 이 식자재로 이어진 구매 내역 수 (직접 등록만 해서 내역이 없으면 표시하지 않는다)
+    const buyCnt = buyCount[ing.id] || 0;
+    const buyTag = buyCnt ? `<div class="ing-buy-tag${buyCnt > 1 ? ' multi' : ''}">${buyCnt}회 구매</div>` : '';
     const inactiveCls = ing.status === 'done' ? ' ing-card-inactive' : '';
     return `
       <div class="ing-card${inactiveCls}" data-id="${ing.id}">
@@ -10273,6 +10287,7 @@ function renderIngredients() {
             <div class="ing-cost-unit">원/${baseUnit === '개' ? '개' : `${ingM}${baseUnit}`}</div>
           </div>
           <div class="ing-meta">${Number(ing.purchaseAmount).toLocaleString('ko-KR')}${UNITS.find(u=>u.id===ing.purchaseUnit)?.label || ''} · ${fmtWon(ing.purchasePrice)}</div>
+          ${buyTag}
         </div>
       </div>`;
   }).join('');
@@ -12144,90 +12159,125 @@ function fabClick() {
 // ── DEMO SEED (gallery iframes) ──
 function seedDemoState() {
   // 항상 fresh 데이터로 초기화 (iframe 간 일관성 유지)
+  // 홍보 그림(인스타그램·스토어)에 늘 같은 가게·같은 숫자로 쓰는 테스트 셋: 지어낸 가게 '김실장 베이커리' (빵 + 음료)
   // 지금 저장 구조 그대로 만든다: 식자재(purchaseUnit/purchaseAmount/purchasePrice/lossRate),
-  // 메뉴(recipeItems [{ ingredientId, qty }]), 구매 내역(purchaseItems — 분석 탭이 이걸 본다)
+  // 메뉴(recipeItems [{ ingredientId, qty }]), 구매 내역(purchaseItems — 분석 탭·영수증 탭이 이걸 본다)
   const now = new Date();
   const pad = n => String(n).padStart(2, '0');
-  // 이번 달 d일 (오늘보다 뒤면 오늘로) / 지난달 d일 — 분석 탭이 이번 달을 먼저 보여 주므로 날짜를 오늘 기준으로 만든다
-  const thisMonth = d => `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(Math.min(d, now.getDate()))}`;
-  const lastMonth = d => { const x = new Date(now.getFullYear(), now.getMonth() - 1, d); return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`; };
-  const MART = '식자재마트', COUPANG = '쿠팡';
-  // [id, 이름, 분류, 단위, 구매량, 이번 달 가격, 로스율, 구매처, 주/부재료, 이번 달 구매일, 지난달 가격(없으면 0)]
-  const rows = [
-    ['ing_pork',   '돼지 등심',     'meat',      'kg',  2,  28000, 10, MART,    'main', 3, 26000],
-    ['ing_filet',  '돼지 안심',     'meat',      'kg',  2,  30000, 10, MART,    'main', 3, 30000],
-    ['ing_cheese', '모짜렐라 치즈', 'dairy',     'kg',  1,  12000, 0,  COUPANG, 'main', 5, 11000],
-    ['ing_rice',   '쌀',            'grain',     'kg',  20, 60000, 0,  COUPANG, 'main', 2, 0],
-    ['ing_cab',    '양배추',        'vegetable', 'kg',  1,  3000,  20, MART,    'main', 8, 3600],
-    ['ing_egg',    '계란',          'dairy',     'pcs', 30, 8400,  0,  MART,    'sub',  8, 7800],
-    ['ing_bread',  '빵가루',        'dry',       'kg',  1,  5000,  0,  COUPANG, 'sub',  5, 0],
-    ['ing_flour',  '밀가루',        'dry',       'kg',  1,  2400,  0,  COUPANG, 'sub',  5, 0],
-    ['ing_oil',    '식용유',        'sauce',     'L',   18, 54000, 0,  MART,    'sub',  3, 51000],
-    ['ing_sauce',  '돈까스 소스',   'sauce',     'L',   2,  9000,  0,  COUPANG, 'sub',  2, 0],
+  // k달 전 d일 (이번 달인데 오늘보다 뒤면 오늘로) — 분석 탭이 이번 달을 먼저 보여 주므로 날짜를 오늘 기준으로 만든다
+  const dayOf = (k, d) => {
+    const x = new Date(now.getFullYear(), now.getMonth() - k, k === 0 ? Math.min(d, now.getDate()) : d);
+    return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`;
+  };
+  const MART = '식자재마트', BAKE = '제과재료상', COUPANG = '쿠팡';
+  // id: [이름, 분류, 단위, 한 번에 사는 양, 로스율, 주/부재료]  — 지금 단가는 맨 마지막 구매 가격으로 정해진다
+  const ING = {
+    ing_flour_s: ['강력분',       'grain', 'kg',  20,  0, 'main'], // 32,000원 → 1.6원/g
+    ing_flour_w: ['박력분',       'grain', 'kg',  20,  0, 'main'], // 30,000원 → 1.5원/g
+    ing_butter:  ['버터',         'dairy', 'kg',  5,   0, 'main'], // 99,000원 → 19.8원/g (지난달 86,000원, +15%)
+    ing_milk:    ['우유',         'dairy', 'L',   10,  0, 'main'], // 26,500원 → 2.65원/mL (지난달 24,000원, +10%)
+    ing_cream:   ['생크림',       'dairy', 'L',   2,   5, 'sub'],  // 19,600원, 로스 5% → 10.32원/mL
+    ing_egg:     ['계란',         'dairy', 'pcs', 60,  0, 'sub'],  // 17,400원 → 290원/개 (지난달 15,600원, +12%)
+    ing_sugar:   ['설탕',         'sauce', 'kg',  15,  0, 'sub'],  // 24,000원 → 1.6원/g
+    ing_salt:    ['소금',         'sauce', 'kg',  3,   0, 'sub'],  // 4,500원 → 1.5원/g
+    ing_yeast:   ['이스트',       'dry',   'g',   500, 0, 'sub'],  // 6,500원 → 13원/g
+    ing_anko:    ['팥앙금',       'other', 'kg',  5,   0, 'main'], // 22,000원 → 4.4원/g (지난달 24,000원, -8%)
+    ing_ccheese: ['크림치즈',     'dairy', 'kg',  2,   0, 'main'], // 27,000원 → 13.5원/g
+    ing_choco:   ['초콜릿칩',     'dry',   'kg',  1,   0, 'sub'],  // 14,000원 → 14원/g
+    ing_bean:    ['원두',         'other', 'kg',  2,   3, 'main'], // 56,000원, 로스 3% → 28.87원/g
+    ing_syrup:   ['바닐라시럽',   'sauce', 'L',   1,   0, 'sub'],  // 9,000원 → 9원/mL
+    ing_cup:     ['테이크아웃 컵', 'other', 'pcs', 200, 0, 'sub'],  // 18,000원 → 90원/개
+  };
+  // 영수증: [몇 달 전, 날짜, 구매처, [[식자재, 가격], ...]] — 오래된 것부터 (수정 창은 마지막 구매를 보여 준다)
+  // 버터·우유·계란은 이번 달에 올랐고(분석 탭 '오른 식자재'), 팥앙금은 내렸다
+  const RECEIPTS = [
+    [2, 3,  MART,    [['ing_flour_s', 32000], ['ing_flour_w', 30000], ['ing_butter', 86000], ['ing_milk', 24000], ['ing_egg', 15600], ['ing_sugar', 24000], ['ing_salt', 4500]]],
+    [2, 6,  BAKE,    [['ing_yeast', 6500], ['ing_anko', 24000], ['ing_ccheese', 27000], ['ing_choco', 14000]]],
+    [2, 10, COUPANG, [['ing_bean', 56000], ['ing_syrup', 9000], ['ing_cup', 18000]]],
+    [2, 18, MART,    [['ing_milk', 24000], ['ing_egg', 15600], ['ing_cream', 19600]]],
+    [1, 3,  MART,    [['ing_flour_s', 32000], ['ing_butter', 86000], ['ing_milk', 24000], ['ing_egg', 15600]]],
+    [1, 6,  BAKE,    [['ing_anko', 24000], ['ing_ccheese', 27000]]],
+    [1, 10, COUPANG, [['ing_bean', 56000], ['ing_cup', 18000]]],
+    [1, 18, MART,    [['ing_milk', 24000], ['ing_egg', 15600], ['ing_cream', 19600]]],
+    [0, 3,  MART,    [['ing_flour_s', 32000], ['ing_flour_w', 30000], ['ing_butter', 99000], ['ing_milk', 26500], ['ing_egg', 17400], ['ing_sugar', 24000]]],
+    [0, 6,  BAKE,    [['ing_anko', 22000], ['ing_ccheese', 27000], ['ing_choco', 14000]]],
+    [0, 10, COUPANG, [['ing_bean', 56000], ['ing_syrup', 9000], ['ing_cup', 18000]]],
+    [0, 18, MART,    [['ing_flour_s', 32000], ['ing_cream', 19600]]],
   ];
-  const demoIngredients = [];
   const demoPurchaseItems = [];
-  rows.forEach(([id, name, category, unit, amount, price, loss, vendor, role, day, prevPrice]) => {
+  const lastBuy = {}; // 식자재별 마지막 구매 { price, vendor, at }
+  RECEIPTS.forEach(([k, d, vendor, lines], ri) => {
+    const date = dayOf(k, d);
+    const at = new Date(date).getTime() + ri; // 같은 날로 몰려도 순서가 유지되게
     const vendorType = vendor === COUPANG ? 'online' : 'offline';
-    const date = thisMonth(day);
-    const at = new Date(date).getTime();
-    demoIngredients.push({
-      id, name, category,
-      purchaseUnit: unit, purchaseAmount: amount, purchasePrice: price, lossRate: loss,
-      photos: [], photo: null, vendor, vendorType, status: 'active', role,
-      createdAt: at, updatedAt: at,
-    });
-    const pi = (suffix, piPrice, piDate) => {
-      const t = new Date(piDate).getTime();
+    lines.forEach(([ingId, price], li) => {
+      const [name, category, unit, amount] = ING[ingId];
       demoPurchaseItems.push({
-        id: 'pi_' + id + suffix, name, category,
-        purchaseUnit: unit, purchaseAmount: amount, purchasePrice: piPrice,
-        vendor, vendorType, purchaseDate: piDate, receiptId: null,
-        shortName: name, ingredientId: id, status: 'active', createdAt: t, updatedAt: t,
+        id: `pi_demo_${ri + 1}_${li + 1}`, name, category,
+        purchaseUnit: unit, purchaseAmount: amount, purchasePrice: price,
+        vendor, vendorType, purchaseDate: date, receiptId: `rc_demo_${ri + 1}`,
+        shortName: name, ingredientId: ingId, status: 'active', createdAt: at, updatedAt: at,
       });
+      lastBuy[ingId] = { price, vendor, vendorType, at };
+    });
+  });
+  const demoIngredients = Object.entries(ING).map(([id, [name, category, unit, amount, loss, role]]) => {
+    const b = lastBuy[id];
+    return {
+      id, name, category,
+      purchaseUnit: unit, purchaseAmount: amount, purchasePrice: b.price, lossRate: loss,
+      photos: [], photo: null, vendor: b.vendor, vendorType: b.vendorType, status: 'active', role,
+      createdAt: b.at, updatedAt: b.at,
     };
-    // 실제 저장 순서처럼 먼저 산 것을 먼저 넣는다 (수정 창은 마지막 구매를 보여 준다)
-    if (prevPrice) pi('_prev', prevPrice, lastMonth(day + 4));
-    pi('', price, date);
   });
-  const menuAt = new Date(thisMonth(9)).getTime();
-  const menu = (id, name, price, items) => ({
-    id, name, group: '', price,
+  const menuAt = new Date(dayOf(0, 9)).getTime();
+  // 메뉴판 한 장으로 같이 등록한 것처럼 boardId 를 같게 둔다 — 목록에 아래 적은 순서 그대로 나온다
+  const menu = (id, name, group, price, items) => ({
+    id, name, group, price,
     recipeItems: items.map(([ingredientId, qty]) => ({ ingredientId, qty })),
-    status: 'active', photos: [], photo: null, createdAt: menuAt,
+    status: 'active', photos: [], photo: null, createdAt: menuAt, boardId: 'mb_demo',
   });
-  // 재료비 합계: 등심 4,432원(36.9%) · 치즈 5,152원(34.3%) · 히레 4,274원(32.9%) · 어린이 2,291원(28.6%)
+  // 빵집 메뉴판처럼 네 묶음으로 나눈다
+  const BREAD = '빵', BAKED = '스콘·쿠키', CAKE = '케이크', DRINK = '커피·음료';
+  // 재료비·원가율 검산 (목표 32%: 29% 이하 초록, 35% 이하 노랑, 넘으면 빨강)
+  //   소금빵 918원(30.6%) · 크루아상 1,191원(37.2%) · 우유식빵 1,515원(33.7%) · 단팥빵 620원(31.0%)
+  //   플레인 스콘 934원(31.1%) · 초코칩 스콘 1,144원(32.7%) · 버터쿠키 741원(29.6%) · 치즈케이크 1,851원(37.0%)
+  //   아메리카노 610원(17.4%) · 카페라떼 1,140원(25.3%) · 바닐라라떼 1,320원(26.4%) · 초코라떼 1,031원(21.5%)
   const demoMenus = [
-    menu('menu_1', '등심 돈까스', 12000, [['ing_pork', 180], ['ing_bread', 40], ['ing_egg', 1], ['ing_flour', 30],
-      ['ing_cab', 80], ['ing_oil', 50], ['ing_rice', 150], ['ing_sauce', 40]]),
-    menu('menu_2', '치즈 돈까스', 15000, [['ing_pork', 180], ['ing_cheese', 60], ['ing_bread', 40], ['ing_egg', 1], ['ing_flour', 30],
-      ['ing_cab', 80], ['ing_oil', 50], ['ing_rice', 150], ['ing_sauce', 40]]),
-    menu('menu_3', '히레까스', 13000, [['ing_filet', 160], ['ing_bread', 35], ['ing_egg', 1], ['ing_flour', 30],
-      ['ing_cab', 80], ['ing_oil', 50], ['ing_rice', 150], ['ing_sauce', 40]]),
-    menu('menu_4', '어린이 돈까스', 8000, [['ing_pork', 90], ['ing_bread', 20], ['ing_egg', 0.5], ['ing_flour', 15],
-      ['ing_cab', 40], ['ing_oil', 25], ['ing_rice', 100], ['ing_sauce', 20]]),
+    menu('menu_1',  '소금빵',          BREAD, 3000, [['ing_flour_s', 70], ['ing_butter', 35], ['ing_milk', 30], ['ing_sugar', 6], ['ing_salt', 3], ['ing_yeast', 1.5]]),
+    menu('menu_2',  '크루아상',        BREAD, 3200, [['ing_flour_s', 55], ['ing_butter', 50], ['ing_milk', 20], ['ing_sugar', 6], ['ing_salt', 1], ['ing_yeast', 1.5], ['ing_egg', 0.1]]),
+    menu('menu_3',  '우유식빵',        BREAD, 4500, [['ing_flour_s', 280], ['ing_milk', 180], ['ing_butter', 25], ['ing_sugar', 22], ['ing_salt', 5], ['ing_yeast', 4]]),
+    menu('menu_4',  '단팥빵',          BREAD, 2000, [['ing_flour_s', 45], ['ing_anko', 70], ['ing_butter', 6], ['ing_milk', 15], ['ing_sugar', 6], ['ing_egg', 0.2], ['ing_yeast', 1], ['ing_salt', 0.5]]),
+    menu('menu_5',  '플레인 스콘',     BAKED, 3000, [['ing_flour_w', 80], ['ing_butter', 25], ['ing_cream', 22], ['ing_sugar', 12], ['ing_egg', 0.25], ['ing_salt', 0.5]]),
+    menu('menu_6',  '초코칩 스콘',     BAKED, 3500, [['ing_flour_w', 80], ['ing_butter', 25], ['ing_cream', 22], ['ing_choco', 15], ['ing_sugar', 12], ['ing_egg', 0.25], ['ing_salt', 0.5]]),
+    menu('menu_7',  '버터쿠키 (3개)',  BAKED, 2500, [['ing_flour_w', 40], ['ing_butter', 30], ['ing_sugar', 18], ['ing_egg', 0.2]]),
+    menu('menu_8',  '치즈케이크',      CAKE, 5000, [['ing_ccheese', 85], ['ing_cream', 45], ['ing_egg', 0.7], ['ing_sugar', 20], ['ing_flour_w', 3]]),
+    menu('menu_9',  '아메리카노',      DRINK, 3500, [['ing_bean', 18], ['ing_cup', 1]]),
+    menu('menu_10', '카페라떼',        DRINK, 4500, [['ing_bean', 18], ['ing_milk', 200], ['ing_cup', 1]]),
+    menu('menu_11', '바닐라라떼',      DRINK, 5000, [['ing_bean', 18], ['ing_milk', 200], ['ing_syrup', 20], ['ing_cup', 1]]),
+    menu('menu_12', '초코라떼',        DRINK, 4800, [['ing_milk', 220], ['ing_choco', 25], ['ing_sugar', 5], ['ing_cup', 1]]),
   ];
   const isGuest = DEMO_STATE === 'guest';
   const isOnboarding = DEMO_STATE === 'onboarding';
-  // ?cat= 파라미터로 지정된 업종이 있으면 사용, 없으면 기본 한식
-  const seedCat = (DEMO_CAT && CATEGORIES.find(c => c.id === DEMO_CAT)) || CATEGORIES.find(c => c.id === 'burger');
+  // ?cat= 파라미터로 지정된 업종이 있으면 사용, 없으면 기본 베이커리 (목표 원가율 32%)
+  const seedCat = (DEMO_CAT && CATEGORIES.find(c => c.id === DEMO_CAT)) || CATEGORIES.find(c => c.id === 'bakery');
   state = {
     ...DEFAULT_STATE,
     subscription: { ...DEFAULT_SUBSCRIPTION },
-    customVendors: ['쿠팡', '식자재마트'],
+    customVendors: [COUPANG, MART, BAKE],
     onboarded: !isOnboarding,
     category: isOnboarding ? null : seedCat.id,
     target: seedCat.target,
     menus: isGuest || isOnboarding ? [] : demoMenus,
     ingredients: isGuest || isOnboarding ? [] : demoIngredients,
     purchaseItems: isGuest || isOnboarding ? [] : demoPurchaseItems,
-    user: isGuest || isOnboarding ? null : { name: '김사장', email: 'demo@siljang.app', initial: '김', provider: 'google' },
+    user: isGuest || isOnboarding ? null : { name: '김사장', email: 'bakery@kimsiljang.com', initial: '김', provider: 'google' },
     storeInfo: isGuest || isOnboarding
       ? { ...DEFAULT_STORE_INFO }
       : {
-          name: '행복한 돈까스',
-          address: '서울시 송파구 중대로 207',
-          signatureMenu: '등심 돈까스',
+          name: '김실장 베이커리',
+          address: '서울시 마포구',
+          signatureMenu: '소금빵',
         },
   };
 }
