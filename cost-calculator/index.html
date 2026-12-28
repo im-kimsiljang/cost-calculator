@@ -1246,6 +1246,8 @@
   }
   .save-btn:disabled { background: #cfd4e4; color: #fff; }
   .save-btn:active:not(:disabled) { background: var(--primary-deep); }
+  .save-btn.quiet { background: #5b6072; color: #fff; }
+  .save-btn.quiet:active:not(:disabled) { background: #4a4f60; }
 
   .ing-edit-actions {
     display: grid;
@@ -3670,6 +3672,13 @@
       <div style="font-size:12px;color:var(--ink-mute);">업종</div>
       <div style="color:var(--ink-mute);font-size:18px;margin-left:6px;">›</div>
     </div>
+    <!-- 휴대폰 번호 (선택): 누르면 입력 창(phone-sheet)이 열린다. 로그인했을 때만 보인다 -->
+    <div class="setting-row" id="set-phone-row" onclick="openPhoneSheet()" style="display:none;">
+      <div class="setting-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg></div>
+      <div class="setting-label" style="margin:0;">휴대폰 번호 <span style="font-weight:400;color:var(--ink-mute);font-size:12px;">(선택)</span></div>
+      <div id="set-phone-value" style="font-size:12px;color:var(--ink-mute);"></div>
+      <div style="color:var(--ink-mute);font-size:18px;margin-left:6px;">›</div>
+    </div>
   </div>
 
   <!-- 3. 데이터 관리 -->
@@ -4862,6 +4871,18 @@
 </div>
 
 <!-- ── ACCOUNT SHEET ── -->
+<!-- 휴대폰 번호 입력 창 (설정 → 휴대폰 번호). 안쪽은 김실장 공통 부품(/common/phone-link.js)이 그린다 → mountAccountPhone() -->
+<div class="sheet" id="phone-sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header">
+    <div class="sheet-title">휴대폰 번호</div>
+    <button class="sheet-close" onclick="closeSheet()">✕</button>
+  </div>
+  <div class="sheet-body">
+    <div id="acc-phone"></div>
+  </div>
+</div>
+
 <div class="sheet" id="account-sheet">
   <div class="sheet-handle"></div>
   <div class="sheet-header">
@@ -4889,11 +4910,9 @@
         <div class="setting-value" id="acc-target">—</div>
       </div>
     </div>
-    <!-- 휴대폰 번호 (선택): 김실장 공통 부품(/common/phone-link.js)이 그린다 → mountAccountPhone() -->
-    <div id="acc-phone"></div>
   </div>
   <div class="sheet-footer" style="display:flex;flex-direction:column;gap:10px;">
-    <button class="save-btn" style="background:var(--danger);" onclick="logout()">로그아웃</button>
+    <button class="save-btn quiet" onclick="logout()">로그아웃</button>
   </div>
 </div>
 
@@ -5240,6 +5259,17 @@ const IS_STORE_APP = IS_ANDROID_APP || IS_IOS_APP;
 const ANDROID_PAY_OPEN = false;
 // 결제·가격·업그레이드 화면을 숨길지. 아이폰 앱은 항상 숨긴다 (애플 인앱결제는 따로 만든다)
 const HIDE_PAY = IS_IOS_APP || (IS_ANDROID_APP && !ANDROID_PAY_OPEN);
+// 토스 결제 스크립트는 결제를 여는 곳에서만 불러온다 (f78b563 에서 실수로 지워진 것을 되살림 — 지우지 말 것)
+if (!HIDE_PAY) {
+  const tossScript = document.createElement('script');
+  tossScript.src = 'https://js.tosspayments.com/v2/standard';
+  document.head.appendChild(tossScript);
+} else {
+  // 앱 심사(결제 유도 금지): 앱 안에서는 알바 관리·가격 알림 등 다른 서비스 링크를 숨긴다 (그쪽에 결제 화면이 있음)
+  document.documentElement.classList.add('store-app');
+  const bizPremiumNote = document.getElementById('biz-premium-note');
+  if (bizPremiumNote) bizPremiumNote.remove(); // 사업자 정보의 프리미엄 가격 안내
+}
 const DEFAULT_STATE = {
   onboarded: false,
   category: null,
@@ -5895,11 +5925,23 @@ function openAccountSheet() {
   const accMenus = document.getElementById('acc-menus');
   if (accMenus) accMenus.textContent = state.menus.length + '개';
   showLoginProvider();
-  mountAccountPhone();
   openSheet('account-sheet');
 }
 // 휴대폰 번호 (선택) — 다른 방법으로 로그인해 생긴 내 다른 계정을 찾아 하나로 합친다. 김실장 공통 부품(/common/phone-link.js).
 // 체험 화면과 로그인 전에는 보이지 않는다. APPLE_WEB_LOGIN 이 꺼져 있으면 웹에서는 Apple 계정 확인을 '아이폰 앱에서'로 안내한다.
+// 설정 → 휴대폰 번호: 입력 창을 열고, 창이 떠 있는 동안 저장된 번호를 설정 줄 오른쪽에 비춘다
+let _phoneRowTimer = null;
+function openPhoneSheet() {
+  mountAccountPhone();
+  openSheet('phone-sheet');
+  clearInterval(_phoneRowTimer);
+  _phoneRowTimer = setInterval(() => {
+    const input = document.querySelector('#acc-phone input');
+    const cell = document.getElementById('set-phone-value');
+    if (input && cell && document.activeElement !== input) cell.textContent = input.value;
+    if (!document.getElementById('phone-sheet').classList.contains('show')) clearInterval(_phoneRowTimer);
+  }, 500);
+}
 function mountAccountPhone() {
   const el = document.getElementById('acc-phone');
   if (!el) return;
@@ -7503,6 +7545,8 @@ function setAvatarContent(el, photo, displayName, emojiSize) {
 }
 
 function renderSettingsProfile() {
+  const phoneRow = document.getElementById('set-phone-row');
+  if (phoneRow) phoneRow.style.display = (!DEMO_MODE && window.firebaseReady && window.fbAuth && window.fbAuth.currentUser) ? '' : 'none';
   const u = state.user;
   if (!u) return;
   const name = getDisplayName();
