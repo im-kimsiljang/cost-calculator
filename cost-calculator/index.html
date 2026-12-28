@@ -13143,34 +13143,36 @@ function buildBakerySample(idTag = '') {
 }
 
 // ── 두 번째 예시 가게 '김실장 김밥' (분식·김밥집) ──
-// 베이커리와 같은 틀. 사진은 넣지 않는다(식자재는 분류 아이콘, 메뉴는 기본 아이콘). id 는 베이커리와 겹치지 않게 'gb_' 로 시작한다.
+// 베이커리와 같은 틀. id 는 베이커리와 겹치지 않게 'gb_' 로 시작한다.
 function buildGimbapSample(idTag = '') {
   const MART = '식자재마트', MARKET = '농산물시장', COUPANG = '쿠팡';
-  // id: [이름, 분류, 단위, 한 번에 사는 양, 로스율, 주/부재료]  — 지금 단가는 맨 마지막 구매 가격으로 정해진다
+  // id: [이름, 분류, 단위, 한 번에 사는 양, 로스율, 주/부재료, 사진 파일]  — 지금 단가는 맨 마지막 구매 가격으로 정해진다
+  // 사진 파일: 예시 사진 (cost-calculator/demo/ing-*.jpg — 출처는 그 폴더의 '사진-출처.md'). 계란·설탕은 베이커리와 같은 사진을 쓴다.
+  // 맞는 사진이 없는 식자재(맛살·떡볶이떡)는 비워 두면 분류 아이콘으로 보인다
   const ING = {
-    gb_ing_gim:     ['김밥용 김',   'dry',       'pcs', 100,  0,  'main'], // 13,800원 → 138원/장 (바로 전 12,000원, +15%)
-    gb_ing_rice:    ['쌀',          'grain',     'kg',  20,   0,  'main'], // 62,000원 → 3.1원/g
-    gb_ing_danmuji: ['단무지',      'vegetable', 'kg',  3,    0,  'main'], // 6,900원 → 2.3원/g
-    gb_ing_burdock: ['우엉조림',    'vegetable', 'kg',  1,    0,  'sub'],  // 9,800원 → 9.8원/g
-    gb_ing_carrot:  ['당근',        'vegetable', 'kg',  10,   10, 'sub'],  // 16,000원, 로스 10% → 1.78원/g
-    gb_ing_spinach: ['시금치',      'vegetable', 'kg',  4,    15, 'sub'],  // 18,000원, 로스 15% → 5.29원/g (지난달 20,000원, -10%)
-    gb_ing_egg:     ['계란',        'dairy',     'pcs', 60,   0,  'main'], // 17,400원 → 290원/개 (바로 전 15,600원, +12%)
-    gb_ing_ham:     ['김밥햄',      'meat',      'kg',  1,    0,  'main'], // 8,500원 → 8.5원/g
+    gb_ing_gim:     ['김밥용 김',   'dry',       'pcs', 100,  0,  'main', 'ing-gim.jpg'], // 13,800원 → 138원/장 (바로 전 12,000원, +15%)
+    gb_ing_rice:    ['쌀',          'grain',     'kg',  20,   0,  'main', 'ing-rice.jpg'], // 62,000원 → 3.1원/g
+    gb_ing_danmuji: ['단무지',      'vegetable', 'kg',  3,    0,  'main', 'ing-danmuji.jpg'], // 6,900원 → 2.3원/g
+    gb_ing_burdock: ['우엉조림',    'vegetable', 'kg',  1,    0,  'sub', 'ing-burdock.jpg'],  // 9,800원 → 9.8원/g
+    gb_ing_carrot:  ['당근',        'vegetable', 'kg',  10,   10, 'sub', 'ing-carrots.jpg'],  // 16,000원, 로스 10% → 1.78원/g
+    gb_ing_spinach: ['시금치',      'vegetable', 'kg',  4,    15, 'sub', 'ing-spinach.jpg'],  // 18,000원, 로스 15% → 5.29원/g (지난달 20,000원, -10%)
+    gb_ing_egg:     ['계란',        'dairy',     'pcs', 60,   0,  'main', 'ing-eggs.jpg'], // 17,400원 → 290원/개 (바로 전 15,600원, +12%)
+    gb_ing_ham:     ['김밥햄',      'meat',      'kg',  1,    0,  'main', 'ing-ham.jpg'], // 8,500원 → 8.5원/g
     gb_ing_crab:    ['맛살',        'seafood',   'kg',  1,    0,  'sub'],  // 7,200원 → 7.2원/g
-    gb_ing_eomuk:   ['사각어묵',    'seafood',   'kg',  1,    0,  'main'], // 5,800원 → 5.8원/g
-    gb_ing_tuna:    ['참치캔',      'seafood',   'kg',  1.88, 0,  'main'], // 17,500원 → 9.31원/g (두 달 전 매장에서는 19,800원)
-    gb_ing_mayo:    ['마요네즈',    'sauce',     'kg',  3.2,  0,  'sub'],  // 13,500원 → 4.22원/g
-    gb_ing_sesoil:  ['참기름',      'sauce',     'L',   1.8,  0,  'sub'],  // 27,000원 → 15원/mL
-    gb_ing_sesame:  ['볶음참깨',    'dry',       'kg',  1,    0,  'sub'],  // 9,500원 → 9.5원/g
-    gb_ing_oil:     ['식용유',      'sauce',     'L',   18,   0,  'sub'],  // 46,800원 → 2.6원/mL
-    gb_ing_ramen:   ['봉지라면',    'dry',       'pcs', 40,   0,  'main'], // 30,000원 → 750원/개
+    gb_ing_eomuk:   ['사각어묵',    'seafood',   'kg',  1,    0,  'main', 'ing-eomuk.jpg'], // 5,800원 → 5.8원/g
+    gb_ing_tuna:    ['참치캔',      'seafood',   'kg',  1.88, 0,  'main', 'ing-tuna.jpg'], // 17,500원 → 9.31원/g (두 달 전 매장에서는 19,800원)
+    gb_ing_mayo:    ['마요네즈',    'sauce',     'kg',  3.2,  0,  'sub', 'ing-mayonnaise.jpg'],  // 13,500원 → 4.22원/g
+    gb_ing_sesoil:  ['참기름',      'sauce',     'L',   1.8,  0,  'sub', 'ing-sesame-oil.jpg'],  // 27,000원 → 15원/mL
+    gb_ing_sesame:  ['볶음참깨',    'dry',       'kg',  1,    0,  'sub', 'ing-sesame.jpg'],  // 9,500원 → 9.5원/g
+    gb_ing_oil:     ['식용유',      'sauce',     'L',   18,   0,  'sub', 'ing-cooking-oil.jpg'],  // 46,800원 → 2.6원/mL
+    gb_ing_ramen:   ['봉지라면',    'dry',       'pcs', 40,   0,  'main', 'ing-ramen.jpg'], // 30,000원 → 750원/개
     gb_ing_tteok:   ['떡볶이떡',    'grain',     'kg',  3,    0,  'main'], // 8,400원 → 2.8원/g
-    gb_ing_gochu:   ['고추장',      'sauce',     'kg',  14,   0,  'sub'],  // 39,200원 → 2.8원/g
-    gb_ing_sugar:   ['설탕',        'sauce',     'kg',  3,    0,  'sub'],  // 5,400원 → 1.8원/g
-    gb_ing_soy:     ['진간장',      'sauce',     'L',   1.8,  0,  'sub'],  // 6,480원 → 3.6원/mL
-    gb_ing_scallion:['대파',        'vegetable', 'kg',  1,    10, 'sub'],  // 3,780원, 로스 10% → 4.2원/g
-    gb_ing_cheese:  ['슬라이스치즈', 'dairy',    'pcs', 100,  0,  'sub'],  // 16,000원 → 160원/장
-    gb_ing_cutlet:  ['냉동 돈가스', 'frozen',    'pcs', 20,   0,  'main'], // 24,000원 → 1,200원/장
+    gb_ing_gochu:   ['고추장',      'sauce',     'kg',  14,   0,  'sub', 'ing-gochujang.jpg'],  // 39,200원 → 2.8원/g
+    gb_ing_sugar:   ['설탕',        'sauce',     'kg',  3,    0,  'sub', 'ing-sugar.jpg'],  // 5,400원 → 1.8원/g
+    gb_ing_soy:     ['진간장',      'sauce',     'L',   1.8,  0,  'sub', 'ing-soy-sauce.jpg'],  // 6,480원 → 3.6원/mL
+    gb_ing_scallion:['대파',        'vegetable', 'kg',  1,    10, 'sub', 'ing-green-onion.jpg'],  // 3,780원, 로스 10% → 4.2원/g
+    gb_ing_cheese:  ['슬라이스치즈', 'dairy',    'pcs', 100,  0,  'sub', 'ing-sliced-cheese.jpg'],  // 16,000원 → 160원/장
+    gb_ing_cutlet:  ['냉동 돈가스', 'frozen',    'pcs', 20,   0,  'main', 'ing-pork-cutlet.jpg'], // 24,000원 → 1,200원/장
   };
   // 영수증: [몇 달 전, 날짜, 구매처, [[식자재, 가격], ...]] — 오래된 것부터 (수정 창은 마지막 구매를 보여 준다)
   // 김·계란은 이번 달 두 번째 장 볼 때(17일) 올랐고(분석 탭 '오른 식자재' — 가장 최근 구매를 바로 전 구매와 비교한다), 시금치는 내렸다.
@@ -13200,18 +13202,18 @@ function buildGimbapSample(idTag = '') {
   const merge = items => { const o = new Map(); items.forEach(([id, q]) => o.set(id, (o.get(id) || 0) + q)); return [...o]; };
   // 줄 끝: 재료비(원가율) 검산. 목표 35% 기준으로 색이 정해진다 — 돈가스만 일부러 빨강이 되게 했다 (김·계란을 쓰지 않는 메뉴라 값이 오른 것과 상관없이 높다)
   const menus = [
-    menu('gb_menu_1',  '야채김밥',         GIMBAP, 4000, [...ROLL, ...HAM]),                                            // 1,248원 (31.2%)
-    menu('gb_menu_2',  '치즈김밥',         GIMBAP, 4500, [...ROLL, ...HAM, ['gb_ing_cheese', 1]]),                      // 1,408원 (31.3%)
-    menu('gb_menu_3',  '참치김밥',         GIMBAP, 5000, [...ROLL, ...HAM, ['gb_ing_tuna', 50], ['gb_ing_mayo', 15]]),  // 1,777원 (35.5%)
-    menu('gb_menu_4',  '계란김밥',         GIMBAP, 4500, merge([...ROLL, ...HAM, ['gb_ing_egg', 1]])),                  // 1,538원 (34.2%)
-    menu('gb_menu_5',  '돈가스김밥',       GIMBAP, 5000, [...ROLL, ['gb_ing_cutlet', 0.5]]),                            // 1,570원 (31.4%)
-    menu('gb_menu_6',  '떡볶이',           BUNSIK, 4500, TTEOKBOKKI),                                                   // 1,222원 (27.2%)
-    menu('gb_menu_7',  '라볶이',           BUNSIK, 6000, [['gb_ing_tteok', 120], ['gb_ing_ramen', 1], ['gb_ing_eomuk', 30], ['gb_ing_gochu', 30], ['gb_ing_sugar', 10], ['gb_ing_scallion', 15], ['gb_ing_egg', 0.5]]), // 1,570원 (26.2%)
-    menu('gb_menu_8',  '라면',             BUNSIK, 4500, RAMEN),                                                        // 1,082원 (24.0%)
-    menu('gb_menu_9',  '돈가스',           BUNSIK, 7000, [['gb_ing_cutlet', 2], ['gb_ing_rice', 90], ['gb_ing_oil', 40], ['gb_ing_mayo', 10]]), // 2,825원 (40.4%)
-    menu('gb_menu_10', '어묵탕',           BUNSIK, 5000, [['gb_ing_eomuk', 130], ['gb_ing_scallion', 15], ['gb_ing_soy', 10]]), // 853원 (17.1%)
-    menu('gb_menu_11', '김밥+떡볶이 세트', SET,    7500, merge([...ROLL, ...HAM, ...TTEOKBOKKI])),                      // 2,470원 (32.9%)
-    menu('gb_menu_12', '김밥+라면 세트',   SET,    7500, merge([...ROLL, ...HAM, ...RAMEN])),                           // 2,330원 (31.1%)
+    menu('gb_menu_1',  '야채김밥',         GIMBAP, 4000, [...ROLL, ...HAM], 'gimbap.jpg'),                                            // 1,248원 (31.2%)
+    menu('gb_menu_2',  '치즈김밥',         GIMBAP, 4500, [...ROLL, ...HAM, ['gb_ing_cheese', 1]], 'cheese-gimbap.jpg'),                      // 1,408원 (31.3%)
+    menu('gb_menu_3',  '참치김밥',         GIMBAP, 5000, [...ROLL, ...HAM, ['gb_ing_tuna', 50], ['gb_ing_mayo', 15]], 'tuna-gimbap.jpg'),  // 1,777원 (35.5%)
+    menu('gb_menu_4',  '계란김밥',         GIMBAP, 4500, merge([...ROLL, ...HAM, ['gb_ing_egg', 1]]), 'egg-gimbap.jpg'),                  // 1,538원 (34.2%)
+    menu('gb_menu_5',  '돈가스김밥',       GIMBAP, 5000, [...ROLL, ['gb_ing_cutlet', 0.5]], 'donkatsu-gimbap.jpg'),                            // 1,570원 (31.4%)
+    menu('gb_menu_6',  '떡볶이',           BUNSIK, 4500, TTEOKBOKKI, 'tteokbokki.jpg'),                                                   // 1,222원 (27.2%)
+    menu('gb_menu_7',  '라볶이',           BUNSIK, 6000, [['gb_ing_tteok', 120], ['gb_ing_ramen', 1], ['gb_ing_eomuk', 30], ['gb_ing_gochu', 30], ['gb_ing_sugar', 10], ['gb_ing_scallion', 15], ['gb_ing_egg', 0.5]], 'rabokki.jpg'), // 1,570원 (26.2%)
+    menu('gb_menu_8',  '라면',             BUNSIK, 4500, RAMEN, 'ramyeon.jpg'),                                                        // 1,082원 (24.0%)
+    menu('gb_menu_9',  '돈가스',           BUNSIK, 7000, [['gb_ing_cutlet', 2], ['gb_ing_rice', 90], ['gb_ing_oil', 40], ['gb_ing_mayo', 10]], 'donkatsu.jpg'), // 2,825원 (40.4%)
+    menu('gb_menu_10', '어묵탕',           BUNSIK, 5000, [['gb_ing_eomuk', 130], ['gb_ing_scallion', 15], ['gb_ing_soy', 10]], 'eomuk-tang.jpg'), // 853원 (17.1%)
+    menu('gb_menu_11', '김밥+떡볶이 세트', SET,    7500, merge([...ROLL, ...HAM, ...TTEOKBOKKI]), 'gimbap-tteokbokki-set.jpg'),                      // 2,470원 (32.9%)
+    menu('gb_menu_12', '김밥+라면 세트',   SET,    7500, merge([...ROLL, ...HAM, ...RAMEN]), 'gimbap-ramyeon-set.jpg'),                           // 2,330원 (31.1%)
   ];
   return {
     menus, ingredients, purchaseItems,
