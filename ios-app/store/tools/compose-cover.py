@@ -26,7 +26,7 @@ L = 100
 d.text((L, 250), "식당 사장님을 위한", font=font(B, 106), fill=WHITE)
 d.text((L, 392), "원가계산기", font=font(B, 136), fill=MINT)
 # 비스듬한 폰 (먼저 그려서 알약이 위에 오게)
-FW, FH, PAD, R = 770, 1690, 19, 72
+FW, FH, PAD, R = 770, 1558, 19, 72
 SS = 2
 phone = Image.new("RGBA", (FW * SS, FH * SS), (0, 0, 0, 0)); pd = ImageDraw.Draw(phone)
 pd.rounded_rectangle([0, 0, FW * SS - 1, FH * SS - 1], R * SS, fill=DARK + (255,))
@@ -36,7 +36,7 @@ m = Image.new("L", scr.size, 0); ImageDraw.Draw(m).rounded_rectangle([0, 0, scr.
 phone.paste(scr, (PAD * SS, PAD * SS), m)
 phone = phone.rotate(-9, expand=True, resample=Image.BICUBIC).resize((0, 0)) if False else phone.rotate(-9, expand=True, resample=Image.BICUBIC)
 phone = phone.resize((phone.width // SS, phone.height // SS), Image.LANCZOS)
-PX, PY = 470, 880
+PX, PY = 470, 960
 sh = Image.new("RGBA", (W, H), (0, 0, 0, 0)); sh.paste((10, 20, 80, 110), (PX + 10, PY + 30), phone.split()[3])
 sh = sh.filter(ImageFilter.GaussianBlur(36)); im.paste(sh, (0, 0), sh)
 im.paste(phone, (PX, PY), phone)

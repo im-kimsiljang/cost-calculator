@@ -24,7 +24,7 @@ def center(d, y, text, f, fill):
 SS = 3
 def top_round_mask(size, r):
     m = Image.new("L", (size[0] * SS, size[1] * SS), 0)
-    ImageDraw.Draw(m).rounded_rectangle([0, 0, size[0] * SS - 1, size[1] * SS + r * SS * 2], r * SS, fill=255)
+    ImageDraw.Draw(m).rounded_rectangle([0, 0, size[0] * SS - 1, size[1] * SS - 1], r * SS, fill=255)   # 네 귀퉁이 모두 둥글게 (화면 전체가 보이게)
     return m.resize(size, Image.LANCZOS)
 shots = [
     ("s1", "식자재 관리", "영수증 한 장이면 끝", "식자재 가격이 알아서 정리돼요"),
@@ -44,15 +44,15 @@ for i, (name, tag, h1, h2) in enumerate(shots, 2):
     center(d, 430, h2, font(M, 54), MUTE)
     scr = Image.open(f"{raw}/{name}.png").convert("RGB")
     scr = scr.resize((SW, round(scr.height * SW / scr.width)), Image.LANCZOS)
-    SH = H - SY
-    assert scr.height >= SH
+    SH = scr.height
+    assert SY + SH <= H - 90, f'화면이 아래로 넘쳐요: {SY + SH}'
     # 부드러운 그림자
     sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(sh).rounded_rectangle([SX, SY + 14, SX + SW, H + 100], R, fill=(40, 60, 140, 70))
+    ImageDraw.Draw(sh).rounded_rectangle([SX, SY + 14, SX + SW, SY + SH + 14], R, fill=(40, 60, 140, 70))
     sh = sh.filter(ImageFilter.GaussianBlur(34))
     im.paste(sh, (0, 0), sh)
     # 테두리 + 화면
-    im.paste(Image.new("RGB", (SW + 4, SH), LINE), (SX - 2, SY - 2), top_round_mask((SW + 4, SH), R + 2))
+    im.paste(Image.new("RGB", (SW + 4, SH + 4), LINE), (SX - 2, SY - 2), top_round_mask((SW + 4, SH + 4), R + 2))
     im.paste(scr.crop((0, 0, SW, SH)), (SX, SY), top_round_mask((SW, SH), R))
     im.save(f"{out}/screenshot-{i}.png", optimize=True)
     print(f"screenshot-{i}", Image.open(f"{out}/screenshot-{i}.png").size)

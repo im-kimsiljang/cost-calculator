@@ -51,7 +51,7 @@ async function main() {
   try {
     const page = await browser.newPage();
     // 합성할 때 화면 칸이 692×1500 이라 같은 비율(390×846)로, 3배 선명도로 찍는다
-    await page.setViewport({ width: 390, height: 884, deviceScaleFactor: 3, isMobile: true, hasTouch: true }); // 아이폰 이미지(1290×2796)의 화면 칸 비율
+    await page.setViewport({ width: 390, height: 810, deviceScaleFactor: 3, isMobile: true, hasTouch: true }); // 아이폰 이미지(1290×2796)의 화면 칸 비율
     await page.setRequestInterception(true);
     page.on('request', req => {
       const u = new URL(req.url());
