@@ -4593,8 +4593,8 @@
     <div id="premium-current-status" style="text-align:center;font-size:12px;color:var(--ink-mute);margin-top:8px;"></div>
 
     <div class="premium-note" id="premium-note-text">
-      첫 달은 무료로 모든 기능을 사용해보세요.<br>
-      두 번째 달부터 월 5,900 원이 청구됩니다.
+      30일마다 자동 결제 · 부가세 포함<br>
+      결제하면 <a href="/terms/" target="_blank" rel="noopener">이용약관</a>에 동의하게 돼요.
     </div>
 
     <div id="premium-secondary-action" style="text-align:center;margin-top:16px;display:none;">
@@ -11625,7 +11625,7 @@ function renderPremiumOffer() {
       <button type="button" class="premium-plan${per === 'year' ? ' on' : ''}" role="radio" aria-checked="${per === 'year'}" onclick="selectPremiumPeriod('year')">${freeMonths > 0 ? `<span class="premium-plan-tag">${freeMonths}개월 무료</span>` : ''}<div class="premium-plan-name">연간</div><div class="premium-plan-price">${PREMIUM_YEAR_PRICE_TEXT} 원 <small>/ 1년</small></div><div class="premium-plan-sub">한 달 ${Math.round(PREMIUM_YEAR_PRICE / 12).toLocaleString('ko-KR')}원꼴</div></button>` : '';
   }
   if (billingRow) billingRow.innerHTML = `<span class="check">✓</span> ${per === 'year' ? '매년' : '매월'} ${per === 'year' ? PREMIUM_YEAR_PRICE_TEXT : PREMIUM_PRICE_TEXT} 원 자동 결제 · 언제든 해지`;
-  if (noteEl) noteEl.innerHTML = `카드를 등록하면 바로 결제되고, ${per === 'year' ? '365일마다 자동으로 결제돼요. 다음 결제 7일 전에 메일로 알려 드려요.' : '30일마다 자동으로 결제돼요.'}<br>부가세 포함이고 언제든 해지할 수 있어요. 결제하면 <a href="/terms/" target="_blank" rel="noopener">이용약관</a>의 정기결제·환불 조건에 동의하는 것으로 봐요.`;
+  if (noteEl) noteEl.innerHTML = `${per === 'year' ? '365일마다 자동 결제 · 7일 전 메일 안내 · 부가세 포함' : '30일마다 자동 결제 · 부가세 포함'}<br>결제하면 <a href="/terms/" target="_blank" rel="noopener">이용약관</a>에 동의하게 돼요.`;
   if (btn && !btn.disabled) btn.innerHTML = premiumPayText();
 }
 function selectPremiumPeriod(period) {
