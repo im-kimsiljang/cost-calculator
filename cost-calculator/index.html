@@ -13263,12 +13263,14 @@ function seedDemoState() {
 // 사장님이 직접 넣거나 이름을 고친 자료가 하나라도 있으면 아무것도 바꾸지 않는다. 합치기는 없다.
 // 로그인 정보(user)·구독(subscription)·결제 값은 건드리지 않고, 저장은 평소와 같은 saveState 로 한다.
 const SAMPLE_SHOP = Object.prototype.hasOwnProperty.call(SAMPLE_SHOPS, URL_PARAMS.get('sample') || '') ? URL_PARAMS.get('sample') : null; // 'bakery' | 'gimbap' | null
+const SAMPLE_REPLACE = URL_PARAMS.get('replace') === '1'; // 사장님 자료가 있어도 물어보고 바꿔 넣기 (?sample=…&replace=1)
 let _sampleLoad = !DEMO_MODE && SAMPLE_SHOP ? 'wait' : 'off'; // 'wait' | 'busy' | 'off'
 function clearSampleParam() {
   _sampleLoad = 'off';
   try {
     const params = new URLSearchParams(location.search);
     params.delete('sample');
+    params.delete('replace');
     const q = params.toString();
     history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash);
   } catch (_) {}
@@ -13377,8 +13379,27 @@ async function maybeLoadSample() {
   };
   const localTag = tagOf(state), cloudTag = tagOf(cloud);
   if (localTag === null || cloudTag === null || (localTag && cloudTag && localTag !== cloudTag)) {
+    // 사장님 자료가 있으면 넣지 않는다. 주소에 replace=1 을 붙여 열었을 때만, 한 번 더 물어보고 있는 자료를 모두 지운 뒤 넣는다.
+    const force = SAMPLE_REPLACE;
     clearSampleParam();
-    showToast('이미 자료가 있어서 불러오지 않았어요', 3500);
+    if (!force) { showToast('이미 자료가 있어서 불러오지 않았어요', 3500); return; }
+    const all = d => ['menus', 'ingredients', 'purchaseItems'].reduce((acc, key) => acc.concat(Array.isArray(d && d[key]) ? d[key] : []), []);
+    const n = k => Math.max(Array.isArray(state[k]) ? state[k].length : 0, Array.isArray(cloud[k]) ? cloud[k].length : 0);
+    const before = JSON.stringify(all(state).map(x => x && x.id));
+    if (!confirm(`이 계정에 있는 자료(식자재 ${n('ingredients')}개, 구매 내역 ${n('purchaseItems')}개, 메뉴 ${n('menus')}개)를 모두 지우고 예시 가게 '${shopName}' 자료를 넣을까요?\n지운 자료는 되돌릴 수 없어요.`)) return;
+    if (!(state.user && state.user.uid === uid)) return; // 확인 창이 떠 있는 사이 로그아웃
+    if (JSON.stringify(all(state).map(x => x && x.id)) !== before) { showToast('그 사이 자료가 바뀌어서 넣지 않았어요', 3500); return; }
+    [state, cloud].forEach(d => all(d).forEach(x => { if (x && x.id) markDeleted(x.id); })); // 다른 기기가 예전 목록을 올려도 되살아나지 않게
+    applySample(shop, null);
+    saveState();
+    pushSharedStore();
+    const ob = document.getElementById('onboard');
+    if (ob) ob.classList.add('hidden');
+    document.body.classList.remove('over-onboard');
+    renderCategories();
+    renderAll();
+    navToStartPage();
+    showToast(`예시 가게 '${shopName}' 자료를 넣었어요`, 3500);
     return;
   }
   const oldTag = localTag || cloudTag; // '' 이면 빈 계정
