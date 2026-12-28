@@ -10,6 +10,6 @@
     "firebase-admin": "^12.6.0"
   },
   "scripts": {
-    "test": "node test/alba-billing.test.js"
+    "test": "node test/alba-billing.test.js && node test/account-merge.test.js"
   }
 }

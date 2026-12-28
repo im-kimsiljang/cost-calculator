@@ -8,6 +8,7 @@
 // - 토큰은 주소의 # 뒤에 붙인다: 서버 로그·Referer 에 남지 않는다.
 // - Firebase 계정 uid 는 'kakao:<카카오 회원번호>'. 카카오가 확인한 이메일이 이미 다른 계정(구글 등)에 있으면
 //   그 계정으로 로그인한다 (같은 사람으로 본다).
+// - 계정을 합친 적이 있으면(api/auth/merge.js) kakao_links/<카카오 회원번호> = { uid } 에 적힌 계정으로 로그인한다.
 // - 이메일·닉네임·토큰은 로그에 남기지 않는다.
 //
 //
@@ -21,7 +22,7 @@
 //
 // 환경 변수: KAKAO_REST_API_KEY, KAKAO_CLIENT_SECRET (Sensitive), FIREBASE_SERVICE_ACCOUNT
 const crypto = require('crypto');
-const { admin, init: initAdmin } = require('../../lib/firebase-admin');
+const { admin, init: initAdmin, getFirestore } = require('../../lib/firebase-admin');
 
 const SITE = 'https://www.kimsiljang.com';
 const REDIRECT_URI = `${SITE}/api/auth/kakao`;
@@ -146,7 +147,13 @@ async function firebaseTokenFor(me) {
   const auth = admin.auth();
   let uid = `kakao:${me.id}`;
   let exists = false;
-  try { await auth.getUser(uid); exists = true; } catch (_) {}
+  // 계정을 합쳐서 이 카카오 회원이 다른 계정으로 이어져 있으면 그 계정으로 (그 계정이 탈퇴했으면 무시)
+  try {
+    const link = await getFirestore().collection('kakao_links').doc(String(me.id)).get();
+    const linked = link.exists && link.data().uid;
+    if (linked) { await auth.getUser(linked); uid = linked; exists = true; }
+  } catch (_) {}
+  if (!exists) { try { await auth.getUser(uid); exists = true; } catch (_) {} }
   if (!exists && email) {
     // 같은 이메일로 이미 가입한 계정(구글·애플)이 있으면 그 계정으로
     try { uid = (await auth.getUserByEmail(email)).uid; exists = true; } catch (_) {}

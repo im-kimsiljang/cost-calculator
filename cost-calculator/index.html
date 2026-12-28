@@ -3380,7 +3380,7 @@
   <button class="appbar-icon-btn appbar-settings" id="appbar-settings" onclick="navTo('settings')" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true" width="22" height="22"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" stroke="currentColor" stroke-width="2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
   <!-- 체험 화면 안내 띠: showDemoBar() 가 켠다 (캡처·화면 모음에서는 꺼져 있음) -->
   <div class="demo-bar" id="demo-bar">
-    <span class="demo-bar-text">예시 화면이에요 · 저장되지 않아요</span>
+    <span class="demo-bar-text">둘러보는 중이에요 · 저장되지 않아요</span>
     <a class="demo-bar-cta" id="demo-bar-cta" href="/cal/">무료로 시작하기</a>
   </div>
 </header>
@@ -4889,6 +4889,8 @@
         <div class="setting-value" id="acc-target">—</div>
       </div>
     </div>
+    <!-- 휴대폰 번호 (선택): 김실장 공통 부품(/common/phone-link.js)이 그린다 → mountAccountPhone() -->
+    <div id="acc-phone"></div>
   </div>
   <div class="sheet-footer" style="display:flex;flex-direction:column;gap:10px;">
     <button class="save-btn" style="background:var(--danger);" onclick="logout()">로그아웃</button>
@@ -5893,7 +5895,29 @@ function openAccountSheet() {
   const accMenus = document.getElementById('acc-menus');
   if (accMenus) accMenus.textContent = state.menus.length + '개';
   showLoginProvider();
+  mountAccountPhone();
   openSheet('account-sheet');
+}
+// 휴대폰 번호 (선택) — 다른 방법으로 로그인해 생긴 내 다른 계정을 찾아 하나로 합친다. 김실장 공통 부품(/common/phone-link.js).
+// 체험 화면과 로그인 전에는 보이지 않는다. APPLE_WEB_LOGIN 이 꺼져 있으면 웹에서는 Apple 계정 확인을 '아이폰 앱에서'로 안내한다.
+function mountAccountPhone() {
+  const el = document.getElementById('acc-phone');
+  if (!el) return;
+  el.textContent = '';
+  if (DEMO_MODE || !window.firebaseReady || !(window.fbAuth && window.fbAuth.currentUser)) return;
+  import('/common/phone-link.js?v=1').then(m => m.mountPhoneLink({
+    el, auth: window.fbAuth, toast: showToast, appleWeb: APPLE_WEB_LOGIN, onSwitch: switchToMergedAccount,
+  })).catch(() => {});
+}
+// 계정을 합치면서 '다른 계정'을 남겼을 때: 이 기기에 남은 (지워진 계정의) 자료를 비우고 남긴 계정으로 다시 로그인한다.
+// 비우지 않으면 이 기기 자료가 남긴 계정의 서버 자료와 섞일 수 있다 (loadFromFirestore 는 메뉴가 많은 쪽을 따른다).
+async function switchToMergedAccount(token) {
+  clearTimeout(_firestoreTimer); _firestoreTimer = null;
+  localStorage.removeItem(STORE_KEY);
+  try { localStorage.removeItem(UNSYNCED_KEY); } catch (_) {}
+  state = loadState();
+  const result = await window.fbSignInWithCustomToken(window.fbAuth, token);
+  if ((await handleFirebaseUser(result.user)) === false) throw new Error('consent');
 }
 
 // 계정 화면 오른쪽에 지금 로그인한 방법(카카오·Google·Apple) 아이콘
