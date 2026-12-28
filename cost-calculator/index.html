@@ -4913,20 +4913,23 @@
 // ── DATA ──
 // 업종별 메뉴 원가율 범위 (업계 통용 수준 기준)
 // target = (min + max) / 2 (범위의 평균값)
+// 참고 범위(min~max)와 기본 목표(target)는 메뉴 한 개 기준의 참고 값이다. 공식 권장 기준은 없다.
+// 근거: 농식품부·KREI 2025 외식업체 경영실태조사(2024년 실적)에서 가게 전체 식재료비는 매출의 평균 40.7%, 업종별 37~45%.
+// 최대는 그 평균 근처, 목표는 그보다 4~6%p 낮게 잡았다 (2026-12-28). 샐러드·도시락은 근거를 못 찾아 그대로 둠.
 const CATEGORIES = [
   { id: 'meat',     name: '고깃집',     shopName: '고깃집',       icon: '🥩', min: 40, max: 50, target: 45 },
-  { id: 'korean',   name: '한식',       shopName: '한식당',       icon: '🍚', min: 30, max: 38, target: 34 },
-  { id: 'chinese',  name: '중식',       shopName: '중국집',       icon: '🥟', min: 28, max: 36, target: 32 },
-  { id: 'japanese', name: '일식',       shopName: '일식집',       icon: '🍣', min: 32, max: 42, target: 37 },
-  { id: 'snack',    name: '분식/김밥', shopName: '분식집',       icon: '🍙', min: 25, max: 33, target: 29 },
-  { id: 'bakery',   name: '베이커리',   shopName: '베이커리',     icon: '🥖', min: 28, max: 36, target: 32 },
-  { id: 'cafe',     name: '카페',       shopName: '카페',         icon: '☕', min: 18, max: 28, target: 23 },
-  { id: 'chicken',  name: '치킨',       shopName: '치킨집',       icon: '🍗', min: 35, max: 43, target: 39 },
-  { id: 'pizza',    name: '피자',       shopName: '피자집',       icon: '🍕', min: 28, max: 36, target: 32 },
+  { id: 'korean',   name: '한식',       shopName: '한식당',       icon: '🍚', min: 32, max: 42, target: 36 },
+  { id: 'chinese',  name: '중식',       shopName: '중국집',       icon: '🥟', min: 30, max: 40, target: 35 },
+  { id: 'japanese', name: '일식',       shopName: '일식집',       icon: '🍣', min: 35, max: 45, target: 40 },
+  { id: 'snack',    name: '분식/김밥', shopName: '분식집',       icon: '🍙', min: 30, max: 40, target: 35 },
+  { id: 'bakery',   name: '베이커리',   shopName: '베이커리',     icon: '🥖', min: 30, max: 40, target: 35 },
+  { id: 'cafe',     name: '카페',       shopName: '카페',         icon: '☕', min: 20, max: 35, target: 28 },
+  { id: 'chicken',  name: '치킨',       shopName: '치킨집',       icon: '🍗', min: 35, max: 45, target: 40 },
+  { id: 'pizza',    name: '피자',       shopName: '피자집',       icon: '🍕', min: 32, max: 42, target: 37 },
   { id: 'salad',    name: '샐러드',     shopName: '샐러드 가게',  icon: '🥗', min: 32, max: 40, target: 36 },
   { id: 'dosirak',  name: '도시락',     shopName: '도시락 가게',  icon: '🍱', min: 35, max: 43, target: 39 },
-  { id: 'burger',   name: '햄버거',     shopName: '버거집',       icon: '🍔', min: 30, max: 38, target: 34 },
-  { id: 'hoe',      name: '회',         shopName: '횟집',         icon: '🐟', min: 45, max: 55, target: 50 },
+  { id: 'burger',   name: '햄버거',     shopName: '버거집',       icon: '🍔', min: 32, max: 42, target: 37 },
+  { id: 'hoe',      name: '회',         shopName: '횟집',         icon: '🐟', min: 40, max: 50, target: 45 },
 ];
 
 // ── 메뉴 목록 (검색해서 고르는 메뉴 틀) ──
@@ -6468,7 +6471,7 @@ function renderHome() {
     valueEl.textContent = fmtPct(avgRatio);
     if (industryEl) {
       industryEl.textContent = cat
-        ? `${cat.icon} ${cat.name} 업종 평균 ${cat.min}~${cat.max}%`
+        ? `${cat.icon} ${cat.name} 참고 범위 ${cat.min}~${cat.max}%`
         : '';
     }
   } else {
@@ -6900,7 +6903,7 @@ function renderGuestHome() {
   if (cat) {
     heroLabel.textContent = `${cat.name} 표준 메뉴 원가율`;
     hero.textContent = `${cat.min}~${cat.max}%`;
-    heroSub.textContent = `업계 평균 ${cat.target}%`;
+    heroSub.textContent = `참고 목표 ${cat.target}%`;
     heroIcon.textContent = cat.icon;
     heroCard.classList.add('has-icon');
   } else {
@@ -6919,7 +6922,7 @@ function renderGuestHome() {
         <div class="menu-icon">${c.icon}</div>
         <div class="menu-info">
           <div class="menu-name">${c.name}${isCurrent ? ' <span style="display:inline-block;font-size:10px;color:var(--primary);font-weight:700;margin-left:6px;padding:2px 7px;background:var(--primary-soft);border-radius:100px;vertical-align:middle;">우리가게</span>' : ''}</div>
-          <div class="menu-meta">업종 평균 원가율 ${c.target}%</div>
+          <div class="menu-meta">참고 목표 원가율 ${c.target}%</div>
         </div>
         <div class="menu-ratio good">${c.min}~${c.max}%</div>
       </div>`;
@@ -8434,7 +8437,7 @@ function recalc() {
   if (indEl) {
     const cat = CATEGORIES.find(c => c.id === state.category);
     indEl.textContent = cat
-      ? `내 목표 ${draftTarget}%  ·  ${cat.name} 업종 평균 ${cat.min}~${cat.max}%`
+      ? `내 목표 ${draftTarget}%  ·  ${cat.name} 참고 범위 ${cat.min}~${cat.max}%`
       : `내 목표 ${draftTarget}%`;
   }
 
@@ -8529,7 +8532,7 @@ function renderMenuAdvice({ cost, price, ratio, hasRecipe }) {
         <div class="advice-option-icon">📊</div>
         <div class="advice-option-body">
           <div class="advice-option-title">가장 비싼 재료</div>
-          <div class="advice-option-desc"><em>${escapeHTML(topItem.ing.name)}</em>이 원가의 <em>${sharePct.toFixed(0)}%</em>를 차지해요</div>
+          <div class="advice-option-desc"><em>${escapeHTML(topItem.ing.name)}</em>${(() => { const c = String(topItem.ing.name || '').trim().slice(-1).charCodeAt(0); return (c >= 0xAC00 && c <= 0xD7A3) ? ((c - 0xAC00) % 28 ? '이' : '가') : '이(가)'; })()} 원가의 <em>${sharePct.toFixed(0)}%</em>를 차지해요</div>
         </div>
       </div>`);
   }
@@ -12239,7 +12242,7 @@ function seedDemoState() {
   });
   // 빵집 메뉴판처럼 네 묶음으로 나눈다
   const BREAD = '빵', BAKED = '스콘·쿠키', CAKE = '케이크', DRINK = '커피·음료';
-  // 재료비·원가율 검산 (목표 32%: 29% 이하 초록, 35% 이하 노랑, 넘으면 빨강)
+  // 재료비·원가율 검산 (목표 35% 기준으로 색이 정해진다)
   //   소금빵 918원(30.6%) · 크루아상 1,191원(37.2%) · 우유식빵 1,515원(33.7%) · 단팥빵 620원(31.0%)
   //   플레인 스콘 934원(31.1%) · 초코칩 스콘 1,144원(32.7%) · 버터쿠키 741원(29.6%) · 치즈케이크 1,851원(37.0%)
   //   아메리카노 610원(17.4%) · 카페라떼 1,140원(25.3%) · 바닐라라떼 1,320원(26.4%) · 초코라떼 1,031원(21.5%)
@@ -12259,7 +12262,7 @@ function seedDemoState() {
   ];
   const isGuest = DEMO_STATE === 'guest';
   const isOnboarding = DEMO_STATE === 'onboarding';
-  // ?cat= 파라미터로 지정된 업종이 있으면 사용, 없으면 기본 베이커리 (목표 원가율 32%)
+  // ?cat= 파라미터로 지정된 업종이 있으면 사용, 없으면 기본 베이커리 (목표 원가율 35%)
   const seedCat = (DEMO_CAT && CATEGORIES.find(c => c.id === DEMO_CAT)) || CATEGORIES.find(c => c.id === 'bakery');
   state = {
     ...DEFAULT_STATE,
