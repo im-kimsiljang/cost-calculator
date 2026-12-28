@@ -303,6 +303,9 @@
   .apple-btn:active { opacity: 0.85; }
   .apple-btn svg { width: 20px; height: 20px; flex-shrink: 0; }
   .google-btn, .apple-btn { position: relative; }
+  /* 카카오가 맨 위: 첫 버튼은 위 여백 없이, 구글은 카카오 아래로 띄운다 */
+  #login-actions .kakao-btn { margin-top: 0; }
+  #login-actions .google-btn { margin-top: 10px; }
   .last-login-badge { display: none; position: absolute; top: -9px; right: 12px; padding: 2px 8px; border-radius: 10px; background: var(--primary); color: #fff; font-size: 11px; font-weight: 700; }
   .is-last .last-login-badge { display: inline-block; }
 
@@ -3272,6 +3275,37 @@
   @media (max-height: 500px) { .onb-art { zoom: .62; } }
   @media (max-height: 420px) { .onb-art { zoom: .4; } .onb-slide-title { font-size: 20px; margin-bottom: 2px; } .onb-msg { padding-bottom: 8px; } .onb-lines { padding-bottom: 8px; } .onb-navrow { margin-bottom: 6px; } }
   #onb-demo-row { margin-top: 6px; }
+  /* ── 로그인 화면: 소개 3장과 같은 바탕. 내용이 화면보다 길면 겹치지 않고 스크롤된다 ── */
+  .login-gate { position: fixed; inset: 0; z-index: 150; max-width: 480px; margin: 0 auto; background: #EAEEFF; display: flex; flex-direction: column; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: calc(8px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom)); }
+  .login-gate.hidden { display: none; }
+  .lg-head { display: flex; align-items: center; height: 36px; flex: none; margin-top: 18px; }
+  .lg-msg { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; padding: 28px 0; }
+  .lg-title { font-size: 28px; font-weight: 800; color: var(--ink); line-height: 1.25; letter-spacing: -0.02em; margin-bottom: 12px; }
+  .lg-desc { font-size: 15px; color: var(--ink-mute); line-height: 1.5; }
+  .lg-title, .lg-desc { word-break: keep-all; }
+  .lg-actions { flex: none; }
+  .gate-only { display: none; }
+  .lg-actions .gate-or { display: flex; align-items: center; gap: 12px; margin: 16px 0 14px; font-size: 12px; color: var(--ink-mute); }
+  .lg-actions .gate-or::before, .lg-actions .gate-or::after { content: ''; flex: 1; height: 1px; background: rgba(59,95,255,.22); }
+  .lg-actions .gate-demo-btn { display: flex; align-items: center; justify-content: center; width: 100%; padding: 15px; background: #fff; border: 1px solid #c9d2f5; border-radius: 12px; font: inherit; font-size: 15px; font-weight: 600; color: var(--ink); cursor: pointer; }
+  .lg-actions .gate-demo-btn:active { background: #f4f6ff; }
+  @media (max-height: 700px) {
+    .lg-head { margin-top: 4px; }
+    .lg-msg { padding: 16px 0; }
+    .lg-title { font-size: 24px; margin-bottom: 8px; }
+    .lg-desc { font-size: 14px; }
+  }
+  @media (max-height: 560px) {
+    .login-gate { padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+    .lg-msg { padding: 10px 0; }
+    .lg-title { font-size: 20px; margin-bottom: 6px; }
+    .lg-title br, .lg-desc br { display: none; }
+    .lg-desc { font-size: 13px; }
+    .lg-actions .google-btn, .lg-actions .kakao-btn, .lg-actions .apple-btn, .lg-actions .gate-demo-btn { padding: 11px; }
+    .lg-actions .kakao-btn, .lg-actions .apple-btn { margin-top: 8px; }
+    .lg-actions .gate-or { margin: 10px 0 8px; }
+    .lg-actions .login-note { margin-top: 8px; }
+  }
 
   /* 처음 3단계 카드 (식자재·메뉴 화면 위) */
   .first-steps { background: var(--surface); border-radius: 16px; padding: 14px 16px 6px; margin: 0 0 14px; box-shadow: 0 2px 10px rgba(30,40,90,.05); }
@@ -3512,6 +3546,22 @@
     <button class="onboard-cta" id="onboard-next" onclick="onbNext()">다음</button>
   </div>
 </div>
+
+<!-- ── 로그인 화면 (로그인하지 않으면 여기서 더 들어갈 수 없다. 닫는 버튼 없음) ── -->
+<div class="login-gate hidden" id="login-gate">
+  <div class="lg-head">
+    <div class="onb-logo"><img src="/cost-calculator/icons/icon-192.png?v=5" alt="" width="22" height="22">원가계산기</div>
+  </div>
+  <div class="lg-msg">
+    <div class="lg-title">우리 가게 원가, <br>로그인하고 시작해요</div>
+    <div class="lg-desc">영수증과 메뉴가 내 계정에 안전하게 저장돼요. <br>이미 쓰고 계셨다면 <b>처음 가입한 방법</b>으로 로그인해 주세요.</div>
+  </div>
+  <div class="lg-actions" id="login-gate-actions"></div>
+</div>
+<script>
+  // 소개를 이미 본 기기: 화면 코드가 다 읽히기 전에 소개 화면이 잠깐 보이지 않게 먼저 가린다 (어느 화면을 보일지는 아래 BOOT 에서 정한다)
+  try { if (localStorage.getItem('ksj-cal-intro-seen') === '1' || location.hash === '#login') document.getElementById('onboard').classList.add('hidden'); } catch (_) {}
+</script>
 
 <!-- ── APP BAR ── -->
 <header class="appbar">
@@ -5010,15 +5060,17 @@
       <div class="login-desc">메뉴와 원가 데이터가 안전하게 저장됩니다.<br>이미 쓰고 계셨다면 <b>처음 가입한 방법</b>으로 로그인해 주세요.</div>
     </div>
   </div>
-  <div class="sheet-footer">
-    <button class="google-btn" data-login="google" onclick="loginWithGoogle()">
-      <svg viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
-      Google 계정으로 계속하기
-      <span class="last-login-badge">지난번에 사용</span>
-    </button>
+  <div class="sheet-footer" id="login-actions-home">
+    <!-- 로그인 버튼 묶음: 로그인 화면(#login-gate)이 뜰 때 이 묶음을 그대로 그 화면으로 옮겨 쓴다 (showLoginGate) -->
+    <div id="login-actions">
     <button class="kakao-btn" id="kakao-login-btn" data-login="kakao" onclick="loginWithKakao()" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#191919" d="M12 3C6.48 3 2 6.48 2 10.77c0 2.77 1.86 5.2 4.66 6.57l-.95 3.5c-.08.3.26.54.52.37l4.17-2.77c.53.07 1.06.1 1.6.1 5.52 0 10-3.48 10-7.77S17.52 3 12 3z"/></svg>
       카카오로 계속하기
+      <span class="last-login-badge">지난번에 사용</span>
+    </button>
+    <button class="google-btn" data-login="google" onclick="loginWithGoogle()">
+      <svg viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+      Google 계정으로 계속하기
       <span class="last-login-badge">지난번에 사용</span>
     </button>
     <button class="apple-btn" id="apple-login-btn" data-login="apple" onclick="loginWithApple()" hidden>
@@ -5026,6 +5078,9 @@
       Apple로 계속하기
       <span class="last-login-badge">지난번에 사용</span>
     </button>
+    <!-- 로그인 화면에서만 보이는 두 번째 선택지 -->
+    <div class="gate-only gate-or" aria-hidden="true"><span>또는</span></div>
+    <button type="button" class="gate-only gate-demo-btn" onclick="openDemoTour()">예시 가게 둘러보기</button>
     <div class="login-note"><a href="/terms/" style="color:var(--primary);text-decoration:underline;">서비스 이용약관</a>과 <a href="/privacy/" style="color:var(--primary);text-decoration:underline;">개인정보 처리방침</a>을 확인할 수 있어요.<br>처음 오셨다면 다음 화면에서 동의하고 가입해요.</div>
     <!-- 스토어 심사용 로그인: 앱 안(또는 ?review=1)에서만 보인다. 서버(/api/auth/review)가 심사용 계정 하나로만 들여보낸다 -->
     <div id="review-login" hidden>
@@ -5035,6 +5090,7 @@
         <input class="form-input" id="review-login-pw" type="password" placeholder="비밀번호" autocomplete="off" maxlength="200">
         <button type="submit" class="save-btn quiet" id="review-login-submit">로그인</button>
       </form>
+    </div>
     </div>
   </div>
 </div>
@@ -6057,6 +6113,7 @@ function onbGoPanel(n) {
 function onbNext() {
   if (_onbStep === 0) {
     if (_onbSlide < ONB_SLIDES - 1) { onbSlideGo(_onbSlide + 1); return; }
+    if (showLoginGate()) return; // 로그인 전: 소개가 끝나면 로그인 화면으로. 업종 고르기는 로그인한 뒤에 이어진다
     onbGoPanel(1);
     document.getElementById('onboard-next').textContent = '다음 →';
     // 업종을 골라야 다음으로 (이미 고른 적 있으면 바로 가능)
@@ -6165,6 +6222,36 @@ function openLoginSheet() {
   // 이미 로그인된 경우 계정 시트로 전환
   if (state.user) { openAccountSheet(); return; }
   if (DEMO_TOUR) { leaveDemoToLogin(); return; } // 체험 화면에서는 로그인할 수 없다 → 실제 화면에서 로그인 창을 연다
+  if (showLoginGate()) return; // 로그인 전에는 창이 아니라 꽉 찬 로그인 화면을 쓴다 (아래 창은 화면 모음·캡처용 ?demo=1 에서만 뜬다)
+  setupLoginButtons();
+  openSheet('login-sheet');
+}
+// ── 로그인 화면 (#login-gate) ──
+// 로그인하지 않으면 메인 화면에 들어갈 수 없다. 처음 여는 기기는 소개 3장 → 로그인 화면, 소개를 본 기기는 바로 로그인 화면.
+// 로그인 버튼·심사용 로그인은 로그인 창(#login-sheet)에 있던 묶음(#login-actions)을 그대로 옮겨 쓴다 — 로그인 동작은 하나뿐이다.
+const INTRO_SEEN_KEY = 'ksj-cal-intro-seen'; // 이 기기에서 소개 3장을 봤는지 (개인정보 아님. 로그아웃해도 남는다)
+function needsLogin() { return !DEMO_MODE && !state.user; }
+function introSeen() { try { return localStorage.getItem(INTRO_SEEN_KEY) === '1'; } catch (_) { return false; } }
+function showLoginGate() {
+  if (!needsLogin()) return false;
+  const gate = document.getElementById('login-gate');
+  const slot = document.getElementById('login-gate-actions');
+  const actions = document.getElementById('login-actions');
+  if (!gate || !slot || !actions) return false;
+  try { localStorage.setItem(INTRO_SEEN_KEY, '1'); } catch (_) {}
+  if (actions.parentElement !== slot) slot.appendChild(actions);
+  setupLoginButtons();
+  closeSheet();
+  const onb = document.getElementById('onboard');
+  if (onb) onb.classList.add('hidden');
+  if (gate.classList.contains('hidden')) { gate.classList.remove('hidden'); gate.scrollTop = 0; }
+  return true;
+}
+function hideLoginGate() {
+  const gate = document.getElementById('login-gate');
+  if (gate) gate.classList.add('hidden');
+}
+function setupLoginButtons() {
   const appleBtn = document.getElementById('apple-login-btn');
   if (appleBtn) appleBtn.hidden = !APPLE_LOGIN_ENABLED;
   const kakaoBtn = document.getElementById('kakao-login-btn');
@@ -6174,7 +6261,6 @@ function openLoginSheet() {
   markLastLogin();
   const onb = document.getElementById('onboard');
   document.body.classList.toggle('over-onboard', !!(onb && !onb.classList.contains('hidden')));
-  openSheet('login-sheet');
 }
 function openAccountSheet() {
   const u = state.user;
@@ -6329,10 +6415,16 @@ async function handleFirebaseUser(u) {
   // 로그인 완료 후 UI 정리
   closeSheet();
   const onboardEl = document.getElementById('onboard');
+  const fromGate = !document.getElementById('login-gate').classList.contains('hidden');
+  hideLoginGate();
   if (onboardEl && state.onboarded) onboardEl.classList.add('hidden');
   if (state.onboarded) { if (typeof navToStartPage === 'function') navToStartPage(); else navTo('ingredients'); window._startPage = null; }
-  // 처음 가입한 사장님(첫 안내 화면에서 로그인): 업종 고르기로 바로 넘어간다
-  else if (onboardEl && !onboardEl.classList.contains('hidden') && _onbStep === 0) onbNext();
+  // 처음 가입한 사장님: 업종 고르기로 바로 넘어간다 (로그인 화면에서 왔으면 소개는 이미 봤으니 건너뛴다)
+  else if (onboardEl && _onbStep === 0 && (fromGate || !onboardEl.classList.contains('hidden'))) {
+    onboardEl.classList.remove('hidden');
+    _onbSlide = ONB_SLIDES - 1;
+    onbNext();
+  }
   showToast('👋 ' + withNim(getDisplayName()) + ' 환영합니다');
   maybeLoadSample(); // ?sample=bakery · ?sample=gimbap 로 열었을 때만 (서버 자료를 다 받은 뒤)
 }
@@ -6416,7 +6508,7 @@ async function finishLogin(user, method) {
 function markLastLogin() {
   let last = '';
   try { last = localStorage.getItem(LAST_LOGIN_KEY) || ''; } catch (_) {}
-  document.querySelectorAll('#login-sheet [data-login]').forEach(btn => {
+  document.querySelectorAll('#login-actions [data-login]').forEach(btn => {
     const on = btn.dataset.login === last;
     btn.classList.toggle('is-last', on);
   });
@@ -6685,7 +6777,8 @@ function logout() {
   document.querySelectorAll('.onb-dot').forEach((d, i) => d.classList.toggle('active', i === 0));
   _onbSlide = 0; onbSlideGo(0); // 버튼 글자('다음')는 onbSlideGo 가 맞춘다
   document.getElementById('onboard-next').disabled = false;
-  document.getElementById('onboard').classList.remove('hidden');
+  // 로그아웃·탈퇴 뒤에는 로그인 화면으로 (화면 모음용 ?demo=1 에서는 예전처럼 소개 화면)
+  if (!showLoginGate()) document.getElementById('onboard').classList.remove('hidden');
   window.scrollTo(0, 0);
 
   showToast('👋 로그아웃했어요. 다시 로그인하면 그대로 볼 수 있어요');
@@ -6822,7 +6915,8 @@ async function deleteAccount() {
   document.querySelectorAll('.onb-dot').forEach((d, i) => d.classList.toggle('active', i === 0));
   _onbSlide = 0; onbSlideGo(0); // 버튼 글자('다음')는 onbSlideGo 가 맞춘다
   document.getElementById('onboard-next').disabled = false;
-  document.getElementById('onboard').classList.remove('hidden');
+  // 로그아웃·탈퇴 뒤에는 로그인 화면으로 (화면 모음용 ?demo=1 에서는 예전처럼 소개 화면)
+  if (!showLoginGate()) document.getElementById('onboard').classList.remove('hidden');
   window.scrollTo(0, 0);
 
   showToast(authDeleted ? '✅ 탈퇴 완료. 모든 데이터가 삭제됐어요'
@@ -12895,6 +12989,9 @@ function renderAll() {
   // FAB 숨김 (navTo에서 페이지별로 제어)
   const fab = document.getElementById('fab');
   if (fab) fab.style.display = 'none';
+  // 로그인이 풀린 채로 메인 화면이 보이지 않게 (가입 취소 등). 소개 화면을 보는 중이면 그대로 둔다
+  const _onb = document.getElementById('onboard');
+  if (needsLogin() && _onb && _onb.classList.contains('hidden')) showLoginGate();
 }
 
 // FAB behavior: on menus page, + creates ingredient if on ingredients subtab, else menu
@@ -13348,7 +13445,7 @@ function showDemoBar() {
   const cta = document.getElementById('demo-bar-cta');
   if (!bar || !cta) return;
   if (HIDE_PAY) cta.textContent = '로그인하고 시작하기'; // 앱에서는 요금을 떠올리게 하는 '무료' 를 쓰지 않는다
-  cta.href = location.pathname; // 같은 주소에서 ?demo=1 만 뗀다 (/cal/). 앱 안에서도 같은 화면 안에서 넘어간다
+  cta.href = location.pathname + '#login'; // 같은 주소에서 ?demo=1 만 떼고 로그인 화면으로 (/cal/#login). 앱 안에서도 같은 화면 안에서 넘어간다
   bar.parentElement.classList.add('has-demo-bar');
 }
 showDemoBar();
@@ -13517,7 +13614,11 @@ window.addEventListener('load', function() {
     navigator.serviceWorker.register('/sw.js').catch(function() {});
   }
 });
-if (!state.onboarded) {
+if (needsLogin()) {
+  // 로그인 전: 처음 여는 기기는 소개 3장부터, 소개를 본 기기(또는 체험 화면에서 '로그인하고 시작하기'로 온 경우)는 바로 로그인 화면
+  if (introSeen() || location.hash === '#login') showLoginGate();
+  else document.getElementById('onboard').classList.remove('hidden');
+} else if (!state.onboarded) {
   document.getElementById('onboard').classList.remove('hidden');
 } else {
   document.getElementById('onboard').classList.add('hidden');
