@@ -2090,9 +2090,8 @@
   .mnav-row:has(.mnav-actions) .mnav-today { display: none; }
   .mnav-total { font-size: 12px; color: var(--ink-mute); font-weight: 500; margin: -4px 2px 10px; }
   .mnav-total:empty { display: none; }
-  /* 달 선택 없이 등록 버튼만 있는 줄: 두 버튼이 줄을 반씩 채운다 */
-  .mnav-row > .mnav-actions:only-child { flex: 1; }
-  .mnav-row > .mnav-actions:only-child > button { flex: 1; justify-content: center; }
+  /* 달 선택 없이 등록 버튼만 있는 줄: 버튼은 작게, 오른쪽으로 */
+  .mnav-row > .mnav-actions:only-child { margin-left: auto; }
   .rc-month { font-size: 12px; font-weight: 700; color: var(--ink-mute); margin: 14px 2px 6px; }
   .rc-month:first-child { margin-top: 2px; }
   /* 달 고르는 창 */
