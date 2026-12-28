@@ -3190,6 +3190,8 @@
     border-top: 1px solid var(--rule);
     text-align: center;
   }
+  /* 설정 화면 아래 사업자 정보: 선 없이, 위 여백을 줄여서 */
+  #page-settings .home-footer { margin-top: 18px; padding-top: 0; border-top: 0; }
   .footer-links {
     margin-bottom: 14px;
     font-size: 12px;
@@ -3786,13 +3788,7 @@
     <span class="sub-title">가게 업종</span>
   </div>
 
-  <div class="hero-card" style="padding:22px;">
-    <div class="hero-label">현재 목표</div>
-    <div class="hero-value" id="cat-detail-name" style="font-size:30px;">—</div>
-    <div class="hero-target" id="cat-detail-info">표준 메뉴 원가율 —%</div>
-  </div>
-
-  <div class="form-card" style="margin-top:22px;padding:0;">
+  <div class="form-card" style="padding:0;">
     <div class="setting-row" onclick="openCategoryPickerSheet()" style="cursor:pointer;">
       <div class="setting-label">업종 변경</div>
       <div class="setting-value" id="cat-detail-current">—</div>
@@ -7846,13 +7842,7 @@ function saveProfileEdit() {
 
 // ── SETTINGS · CATEGORY DETAIL (업종 + 메뉴 원가율 목표 통합) ──
 function updateSettingsCategoryHeader() {
-  const cat = CATEGORIES.find(c => c.id === state.category);
-  document.getElementById('cat-detail-name').textContent = cat
-    ? `${cat.icon} ${cat.name} · ${state.target}%`
-    : '—';
-  document.getElementById('cat-detail-info').textContent = cat
-    ? `표준 메뉴 원가율 ${cat.min}~${cat.max}%`
-    : '';
+  // 위쪽 요약 카드는 없앴다 (아래 '업종 변경' 줄·슬라이더와 같은 내용). 부르는 곳이 여럿이라 함수는 남겨 둔다.
 }
 
 function renderSettingsService() {
