@@ -4050,7 +4050,7 @@
             </button>
             <button type="button" id="ocr-type-offline" onclick="setOcrVendorType('offline')"
               style="flex:1;padding:6px 0;border-radius:8px;border:1.5px solid var(--rule);background:var(--bg);font-size:12px;font-weight:600;color:var(--ink-soft);cursor:pointer;transition:all 0.15s;">
-              🏪 오프라인 (매장)
+              🏪 오프라인
             </button>
           </div>
         </div>
@@ -4185,7 +4185,7 @@
           <div class="ing-select-wrap" style="flex:1;">
             <select id="ing-vendor-type" class="ing-select">
               <option value="online">온라인</option>
-              <option value="offline">매장</option>
+              <option value="offline">오프라인</option>
             </select>
             <span class="ing-select-arrow">›</span>
           </div>
@@ -4306,7 +4306,7 @@
     <div class="rd-kind">
       <span class="rd-kind-label">산 곳</span>
       <button type="button" class="rd-kind-btn" id="rd-kind-online" onclick="setReceiptKind('online')">📦 온라인</button>
-      <button type="button" class="rd-kind-btn" id="rd-kind-offline" onclick="setReceiptKind('offline')">🧾 매장</button>
+      <button type="button" class="rd-kind-btn" id="rd-kind-offline" onclick="setReceiptKind('offline')">🧾 오프라인</button>
     </div>
     <div id="rd-photo" class="rd-photo"></div>
     <div class="rd-sub">이 영수증으로 등록한 품목</div>
@@ -6962,6 +6962,7 @@ function buildAnalysisInsight() {
   const near = rows.filter(x => x.ratio > target && ratioClass(x.ratio, target) !== 'bad').length;
   const avg = rows.reduce((s, x) => s + x.ratio, 0) / n;
   const high = reds.length > 0 && (reds.length * 3 >= n || avg > target);
+  const avgTxt = ` (평균 ${avg.toFixed(1)}%)`;
 
   const rises = computePriceChanges().filter(c => !c.suspect && c.pct >= 5).sort((a, b) => b.pct - a.pct);
   const comparable = computePriceChanges().some(c => !c.suspect);
@@ -6972,14 +6973,14 @@ function buildAnalysisInsight() {
   if (!reds.length) {
     const lead = hitTotal > 0 ? '아직은 모두' : `메뉴 ${n}개 모두`;
     lines.push({ dot: 'good', html: near
-      ? `<b>${lead} 목표 ${target}% 근처이거나 그 안이에요.</b>`
-      : `<b>${lead} 목표 ${target}% 안이에요.</b>` });
+      ? `<b>${lead} 목표 ${target}% 근처이거나 그 안이에요.</b>${avgTxt}`
+      : `<b>${lead} 목표 ${target}% 안이에요.</b>${avgTxt}` });
   } else if (high) {
-    lines.push({ dot: 'bad', html: `<b>지금 원가율이 높은 편이에요.</b> 메뉴 ${n}개 중 ${reds.length}개가 목표 ${target}%를 많이 넘었어요.` });
+    lines.push({ dot: 'bad', html: `<b>지금 원가율이 높은 편이에요.</b>${avgTxt} 메뉴 ${n}개 중 ${reds.length}개가 목표 ${target}%를 많이 넘었어요.` });
   } else if (reds.length === 1) {
-    lines.push({ dot: 'warn', html: `<b>대부분 괜찮아요.</b> ${esc(reds[0].m.name)} 하나만 목표 ${target}%를 많이 넘었어요.` });
+    lines.push({ dot: 'warn', html: `<b>대다수 메뉴 원가율이 괜찮아요.</b>${avgTxt} ${esc(reds[0].m.name)} 하나만 목표 ${target}%를 많이 넘었어요.` });
   } else {
-    lines.push({ dot: 'warn', html: `<b>대부분 괜찮아요.</b> 메뉴 ${n}개 중 ${reds.length}개가 목표 ${target}%를 많이 넘었어요.` });
+    lines.push({ dot: 'warn', html: `<b>대다수 메뉴 원가율이 괜찮아요.</b>${avgTxt} 메뉴 ${n}개 중 ${reds.length}개가 목표 ${target}%를 많이 넘었어요.` });
   }
 
   // ② 이유: 오른 식자재
@@ -7032,7 +7033,7 @@ function buildAnalysisInsight() {
     const g = gaps[0];
     const same = gaps.filter(x => x.cheapKind === g.cheapKind);
     const per = (g.baseUnit === '개' ? '개당 ' : `100${g.baseUnit}당 `) + won(g.diff);
-    const side = g.cheapKind === 'online' ? ['온라인', '매장'] : ['매장', '온라인'];
+    const side = g.cheapKind === 'online' ? ['온라인', '오프라인'] : ['오프라인', '온라인'];
     // 이름 끝 글자에 받침이 있으면 '은', 없으면 '는' (한글이 아니면 '는')
     const last = String(g.name).trim().slice(-1).charCodeAt(0);
     const eun = last >= 0xAC00 && last <= 0xD7A3 && (last - 0xAC00) % 28 ? '은' : '는';
@@ -7040,7 +7041,7 @@ function buildAnalysisInsight() {
     const tail = (same.length > 1 ? same.some(x => x.bulk) : g.bulk) ? ` 산 양이 달라서 참고만 하세요.` : '';
     lines.push({ html: same.length > 1
       ? `${esc(g.name, 8)} 등 ${same.length}가지는 ${side[0]}이 ${side[1]}보다 쌌어요 (${esc(g.name, 8)} ${per}).${tail}`
-      : `${esc(g.name, 8)}${eun} ${side[0]}(${esc(g.cheapVendor, 8)})이 ${side[1]}보다 ${per} 쌌어요.${tail}` });
+      : `${esc(g.name, 8)}${eun} ${esc(g.cheapVendor, 8)}(${side[0]})이 ${side[1]}보다 ${per} 쌌어요.${tail}` });
   }
   // 다섯 문장까지만: 넘치면 ④ 낮은 메뉴 문장부터 뺀다 (지금은 최대 다섯이라 빠지는 일은 없다)
   if (lines.length > 5) { const i = lines.findIndex(l => l.low); if (i >= 0) lines.splice(i, 1); }
@@ -11501,7 +11502,7 @@ function renderReceiptList() {
     lastKey = k;
     return head + `
     <div class="rc-card" onclick="openReceiptDetail('${g.id}')">
-      <div class="rc-icon${online ? ' online' : ''}" title="${online ? '온라인' : '매장'}">${online ? '📦' : '🧾'}</div>
+      <div class="rc-icon${online ? ' online' : ''}" title="${online ? '온라인' : '오프라인'}">${online ? '📦' : '🧾'}</div>
       <div class="rc-body">
         <div class="rc-vendor">${escapeHTML(g.vendor || '구매처 없음')}</div>
         <div class="rc-meta">${g.date ? fmtDate(g.date) + ' · ' : ''}품목 ${g.items.length}개</div>
@@ -11559,7 +11560,7 @@ function setReceiptKind(kind) {
   saveState();
   updateReceiptKindUI(kind);
   renderReceiptList();
-  showToast(kind === 'online' ? '온라인으로 바꿨어요' : '매장으로 바꿨어요');
+  showToast(kind === 'online' ? '온라인으로 바꿨어요' : '오프라인으로 바꿨어요');
 }
 
 async function openReceiptDetail(rid) {
@@ -12610,7 +12611,7 @@ function seedDemoState() {
     menus: isGuest || isOnboarding ? [] : sample.menus,
     ingredients: isGuest || isOnboarding ? [] : sample.ingredients,
     purchaseItems: isGuest || isOnboarding ? [] : sample.purchaseItems,
-    user: isGuest || isOnboarding ? null : { name: '김실장', email: 'bakery@kimsiljang.com', initial: '김', provider: 'google' },
+    user: isGuest || isOnboarding ? null : { name: '김실장', email: 'bakery@kimsiljang.com', initial: '김', provider: 'google', picture: '/cost-calculator/demo/profile.jpg' },
     storeInfo: isGuest || isOnboarding ? { ...DEFAULT_STORE_INFO } : sample.storeInfo,
   };
 }
