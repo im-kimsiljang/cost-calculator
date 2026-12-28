@@ -5952,6 +5952,7 @@ async function handleFirebaseUser(u) {
   // 처음 가입한 사장님(첫 안내 화면에서 로그인): 업종 고르기로 바로 넘어간다
   else if (onboardEl && !onboardEl.classList.contains('hidden') && _onbStep === 0) onbNext();
   showToast('👋 ' + withNim(getDisplayName()) + ' 환영합니다');
+  maybeLoadBakerySample(); // ?sample=bakery 로 열었을 때만 (서버 자료를 다 받은 뒤)
 }
 
 // ── 같은 이메일 계정 연결 + 지난번 로그인 방법 ──
@@ -6194,9 +6195,9 @@ async function loginWithApple() {
 
 async function loginWithGoogle() {
   if (DEMO_MODE) {
-    state.user = { name: '김사장', email: 'demo@kimsiljang.com', initial: '김' };
+    state.user = { name: '김실장', email: 'demo@kimsiljang.com', initial: '김' };
     saveState(); closeSheet(); renderAll();
-    showToast('👋 김사장님 환영합니다 (데모)');
+    showToast('👋 김실장님 환영합니다 (데모)');
     return;
   }
   closeSheet();
@@ -12159,9 +12160,12 @@ function fabClick() {
   }
 }
 
-// ── DEMO SEED (gallery iframes) ──
-function seedDemoState() {
-  // 항상 fresh 데이터로 초기화 (iframe 간 일관성 유지)
+// ── 예시 가게 '김실장 베이커리' 자료 만들기 ──
+// 체험 화면(seedDemoState)과 예시 자료 불러오기(?sample=bakery)가 같은 자료를 쓴다.
+// idTag: id 뒤에 붙일 글자. 체험 화면은 '' (늘 같은 id), 실제 계정에 넣을 때는 넣을 때마다 다른 글자
+//        (지웠다가 다시 넣어도 '지운 기록(deletedIds)'에 걸려 사라지지 않게).
+function buildBakerySample(idTag = '') {
+  const T = id => id + idTag;
   // 홍보 그림(인스타그램·스토어)에 늘 같은 가게·같은 숫자로 쓰는 테스트 셋: 지어낸 가게 '김실장 베이커리' (빵 + 음료)
   // 지금 저장 구조 그대로 만든다: 식자재(purchaseUnit/purchaseAmount/purchasePrice/lossRate),
   // 메뉴(recipeItems [{ ingredientId, qty }]), 구매 내역(purchaseItems — 분석 탭·영수증 탭이 이걸 본다)
@@ -12216,10 +12220,10 @@ function seedDemoState() {
     lines.forEach(([ingId, price], li) => {
       const [name, category, unit, amount] = ING[ingId];
       demoPurchaseItems.push({
-        id: `pi_demo_${ri + 1}_${li + 1}`, name, category,
+        id: T(`pi_demo_${ri + 1}_${li + 1}`), name, category,
         purchaseUnit: unit, purchaseAmount: amount, purchasePrice: price,
-        vendor, vendorType, purchaseDate: date, receiptId: `rc_demo_${ri + 1}`,
-        shortName: name, ingredientId: ingId, status: 'active', createdAt: at, updatedAt: at,
+        vendor, vendorType, purchaseDate: date, receiptId: T(`rc_demo_${ri + 1}`),
+        shortName: name, ingredientId: T(ingId), status: 'active', createdAt: at, updatedAt: at,
       });
       lastBuy[ingId] = { price, vendor, vendorType, at };
     });
@@ -12227,7 +12231,7 @@ function seedDemoState() {
   const demoIngredients = Object.entries(ING).map(([id, [name, category, unit, amount, loss, role]]) => {
     const b = lastBuy[id];
     return {
-      id, name, category,
+      id: T(id), name, category,
       purchaseUnit: unit, purchaseAmount: amount, purchasePrice: b.price, lossRate: loss,
       photos: [], photo: null, vendor: b.vendor, vendorType: b.vendorType, status: 'active', role,
       createdAt: b.at, updatedAt: b.at,
@@ -12235,15 +12239,15 @@ function seedDemoState() {
   });
   const menuAt = new Date(dayOf(0, 9)).getTime();
   // 메뉴판 한 장으로 같이 등록한 것처럼 boardId 를 같게 둔다 — 목록에 아래 적은 순서 그대로 나온다
-  // 메뉴 사진: 체험 화면에서만 쓰는 예시 사진 (cost-calculator/demo/ — 출처는 그 폴더의 '사진-출처.md').
-  // 아이콘과 같은 방식의 주소라 저장되는 자료가 아니고, 체험 화면은 저장 자체를 하지 않는다.
+  // 메뉴 사진: 예시 사진 (cost-calculator/demo/ — 출처는 그 폴더의 '사진-출처.md').
+  // 사진 자체가 아니라 주소(글자)만 넣는다. 자동으로 찾은 사진(autoImage)처럼 주소 그대로 저장·동기화된다.
   const DEMO_PHOTO_DIR = '/cost-calculator/demo/';
   const menu = (id, name, group, price, items, photoFile) => {
     const photo = photoFile ? DEMO_PHOTO_DIR + photoFile : null;
     return {
-      id, name, group, price,
-      recipeItems: items.map(([ingredientId, qty]) => ({ ingredientId, qty })),
-      status: 'active', photos: photo ? [photo] : [], photo, createdAt: menuAt, boardId: 'mb_demo',
+      id: T(id), name, group, price,
+      recipeItems: items.map(([ingredientId, qty]) => ({ ingredientId: T(ingredientId), qty })),
+      status: 'active', photos: photo ? [photo] : [], photo, createdAt: menuAt, boardId: T('mb_demo'),
     };
   };
   // 빵집 메뉴판처럼 네 묶음으로 나눈다
@@ -12266,6 +12270,19 @@ function seedDemoState() {
     menu('menu_11', '바닐라라떼',      DRINK, 5000, [['ing_bean', 18], ['ing_milk', 200], ['ing_syrup', 20], ['ing_cup', 1]], 'vanilla-latte.jpg'),
     menu('menu_12', '초코라떼',        DRINK, 4800, [['ing_milk', 220], ['ing_choco', 25], ['ing_sugar', 5], ['ing_cup', 1]], 'choco-latte.jpg'),
   ];
+  return {
+    menus: demoMenus,
+    ingredients: demoIngredients,
+    purchaseItems: demoPurchaseItems,
+    customVendors: [COUPANG, MART, BAKE],
+    storeInfo: { name: '김실장 베이커리', address: '서울시 마포구', signatureMenu: '소금빵' },
+  };
+}
+
+// ── DEMO SEED (gallery iframes) ──
+function seedDemoState() {
+  // 항상 fresh 데이터로 초기화 (iframe 간 일관성 유지)
+  const sample = buildBakerySample();
   const isGuest = DEMO_STATE === 'guest';
   const isOnboarding = DEMO_STATE === 'onboarding';
   // ?cat= 파라미터로 지정된 업종이 있으면 사용, 없으면 기본 베이커리 (목표 원가율 35%)
@@ -12273,22 +12290,104 @@ function seedDemoState() {
   state = {
     ...DEFAULT_STATE,
     subscription: { ...DEFAULT_SUBSCRIPTION },
-    customVendors: [COUPANG, MART, BAKE],
+    customVendors: sample.customVendors,
     onboarded: !isOnboarding,
     category: isOnboarding ? null : seedCat.id,
     target: seedCat.target,
-    menus: isGuest || isOnboarding ? [] : demoMenus,
-    ingredients: isGuest || isOnboarding ? [] : demoIngredients,
-    purchaseItems: isGuest || isOnboarding ? [] : demoPurchaseItems,
-    user: isGuest || isOnboarding ? null : { name: '김사장', email: 'bakery@kimsiljang.com', initial: '김', provider: 'google' },
-    storeInfo: isGuest || isOnboarding
-      ? { ...DEFAULT_STORE_INFO }
-      : {
-          name: '김실장 베이커리',
-          address: '서울시 마포구',
-          signatureMenu: '소금빵',
-        },
+    menus: isGuest || isOnboarding ? [] : sample.menus,
+    ingredients: isGuest || isOnboarding ? [] : sample.ingredients,
+    purchaseItems: isGuest || isOnboarding ? [] : sample.purchaseItems,
+    user: isGuest || isOnboarding ? null : { name: '김실장', email: 'bakery@kimsiljang.com', initial: '김', provider: 'google' },
+    storeInfo: isGuest || isOnboarding ? { ...DEFAULT_STORE_INFO } : sample.storeInfo,
   };
+}
+
+// ── 예시 가게 자료 불러오기 (?sample=bakery) ──
+// 심사·홍보용 계정에 체험 화면과 같은 '김실장 베이커리' 자료를 넣는 숨은 기능. 화면에는 들어가는 길이 없다.
+// 로그인한 계정이 비어 있을 때만(메뉴·식자재·구매 내역 모두 0), 확인을 받은 뒤 넣는다. 덮어쓰기·합치기는 없다.
+// 로그인 정보(user)·구독(subscription)·결제 값은 건드리지 않고, 저장은 평소와 같은 saveState 로 한다.
+let _sampleLoad = !DEMO_MODE && URL_PARAMS.get('sample') === 'bakery' ? 'wait' : 'off'; // 'wait' | 'busy' | 'off'
+function clearSampleParam() {
+  _sampleLoad = 'off';
+  try {
+    const params = new URLSearchParams(location.search);
+    params.delete('sample');
+    const q = params.toString();
+    history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash);
+  } catch (_) {}
+}
+function isEmptyAccountData(d) {
+  const n = k => (d && Array.isArray(d[k]) ? d[k].length : 0);
+  return n('menus') === 0 && n('ingredients') === 0 && n('purchaseItems') === 0;
+}
+function applyBakerySample() {
+  const sample = buildBakerySample('_' + Date.now().toString(36));
+  // 체험 화면처럼 식자재는 아이콘으로 보이게, 사진 자동 찾기는 하지 않는다
+  sample.ingredients.forEach(i => { i.noAutoImage = true; });
+  state.ingredients = sample.ingredients;
+  state.purchaseItems = sample.purchaseItems;
+  state.menus = sample.menus;
+  const vendors = Array.isArray(state.customVendors) ? state.customVendors.slice() : [];
+  sample.customVendors.forEach(v => { if (!vendors.includes(v)) vendors.push(v); });
+  state.customVendors = vendors;
+  // 관리자가 업종 목록에서 베이커리를 뺐어도 이 가게는 베이커리로 보이게
+  if (!CATEGORIES.some(c => c.id === 'bakery')) {
+    const keep = DEFAULT_STORE_CATS.find(c => c.id === 'bakery');
+    if (keep) CATEGORIES.push(keep);
+  }
+  state.category = 'bakery';
+  state.target = 35;
+  state.storeInfo = { ...(state.storeInfo || {}), ...sample.storeInfo, updatedAt: Date.now() };
+  state.onboarded = true;
+}
+async function maybeLoadBakerySample() {
+  if (_sampleLoad !== 'wait') return;
+  const uid = state.user && state.user.uid;
+  const cu = window.fbAuth && window.fbAuth.currentUser;
+  if (!uid || !window.firebaseReady || !cu || cu.uid !== uid) return; // 로그인 전에는 아무 일도 하지 않는다
+  _sampleLoad = 'busy';
+  // 이 기기에 남은 자료만 믿지 않고 서버 자료도 한 번 더 본다 (서버에 자료가 있는데 비었다고 잘못 보지 않게)
+  let cloud;
+  try {
+    const snap = await window.fbGetDoc(window.fbDoc(window.fbDb, 'users', uid));
+    cloud = snap.exists() ? (snap.data().data || {}) : {};
+  } catch (e) {
+    console.warn('sample load check failed:', e);
+    _sampleLoad = 'wait';
+    showToast('지금은 계정 자료를 확인하지 못했어요. 잠시 뒤 이 주소를 다시 열어 주세요.');
+    return;
+  }
+  if (!(state.user && state.user.uid === uid)) { _sampleLoad = 'wait'; return; } // 그 사이 로그아웃
+  if (!isEmptyAccountData(state) || !isEmptyAccountData(cloud)) {
+    clearSampleParam();
+    showToast('이미 자료가 있어서 불러오지 않았어요', 3500);
+    return;
+  }
+  const ok = confirm("예시 가게 '김실장 베이커리' 자료를 이 계정에 넣을까요? (식자재 15개, 영수증 12건, 메뉴 12개)");
+  clearSampleParam(); // 예·아니오 어느 쪽이든 새로고침해도 다시 묻지 않는다
+  if (!ok) return;
+  applyBakerySample();
+  saveState();
+  pushSharedStore(); // 가게 정보를 고쳤을 때와 같게 (saveStoreInfo)
+  const onboardEl = document.getElementById('onboard');
+  if (onboardEl) onboardEl.classList.add('hidden');
+  document.body.classList.remove('over-onboard');
+  renderCategories();
+  renderAll();
+  navToStartPage();
+  showToast("예시 가게 '김실장 베이커리' 자료를 넣었어요", 3500);
+}
+// 이미 로그인된 채로 주소를 연 경우: 로그인 정보가 돌아온 뒤에 본다.
+// (로그인하면서 연 경우는 handleFirebaseUser 가 서버 자료를 다 받은 뒤에 부른다)
+async function sampleLoadOnBoot() {
+  if (_sampleLoad !== 'wait' || !(state.user && state.user.uid)) return;
+  const started = Date.now();
+  while (!(window.firebaseReady && window.fbAuth) && Date.now() - started < 10000) await new Promise(r => setTimeout(r, 150));
+  if (!window.fbAuth) return;
+  try { if (window.fbAuth.authStateReady) await window.fbAuth.authStateReady(); } catch (_) {}
+  // 방금 로그인하고 돌아온 길이면 handleFirebaseUser 쪽에서 처리한다
+  try { if (window._fbRedirectPromise && await window._fbRedirectPromise) return; } catch (_) {}
+  maybeLoadBakerySample();
 }
 
 // ── BOOT ──
@@ -12472,6 +12571,8 @@ if (!state.onboarded) {
   renderAll();
   navToStartPage(); // 홈 대신 식자재 관리를 기본 화면으로 (메일 링크면 커뮤니티)
 }
+
+sampleLoadOnBoot(); // ?sample=bakery 로 열었을 때만
 
 // demo 모드: URL에서 지정된 화면으로 이동 (renderAll 직후 즉시)
 if (DEMO_MODE && DEMO_SCREEN && state.onboarded) {
