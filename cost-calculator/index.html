@@ -2073,6 +2073,34 @@
     box-shadow: 0 5px 14px rgba(59,95,255,0.32);
   }
   .ing-add-icon-btn:active { transform: translateY(0) scale(0.96); }
+  /* ── 달 선택 버튼: ‹ 26년 8월 ▾ › 한 덩어리, 등록 버튼과 같은 줄 ── */
+  .mnav-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; row-gap: 8px; }
+  .mnav-wrap { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .mnav { display: inline-flex; align-items: center; height: 36px; background: var(--surface); border: 1.5px solid var(--rule); border-radius: 999px; }
+  .mnav-arrow { width: 28px; height: 100%; background: none; border: none; font-size: 18px; line-height: 1; color: var(--ink-soft); cursor: pointer; font-family: inherit; padding: 0 0 2px; }
+  .mnav-arrow:active, .mnav-label:active { opacity: 0.55; }
+  .mnav-label { height: 100%; background: none; border: none; padding: 0 2px; font-size: 14px; font-weight: 700; color: var(--ink); cursor: pointer; font-family: inherit; white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; }
+  .mnav-caret { font-size: 10px; color: var(--ink-mute); }
+  .mnav-today { height: 28px; padding: 0 10px; border-radius: 999px; border: none; background: var(--primary-soft, #eef1ff); color: var(--primary); font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit; white-space: nowrap; }
+  .mnav-today[hidden] { display: none; }
+  .mnav-actions { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+  .mnav-actions .ing-add-outline-btn { padding: 0 11px; }
+  .mnav-actions .ing-add-icon-btn { padding: 0 12px; }
+  /* 등록 버튼이 같이 있는 줄은 자리가 없어서 '이번 달' 버튼을 숨긴다 (달 고르는 창 아래에 있다) */
+  .mnav-row:has(.mnav-actions) .mnav-today { display: none; }
+  .mnav-total { font-size: 12px; color: var(--ink-mute); font-weight: 500; margin: -4px 2px 10px; }
+  .mnav-total:empty { display: none; }
+  /* 달 고르는 창 */
+  .mpick-year { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 4px 0 16px; }
+  .mpick-year b { font-size: 18px; font-weight: 800; min-width: 84px; text-align: center; }
+  .mpick-year button { width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--rule); background: var(--surface); font-size: 20px; line-height: 1; color: var(--ink-soft); cursor: pointer; padding: 0 0 2px; }
+  .mpick-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .mpick-grid button { position: relative; height: 52px; border-radius: 14px; border: 1.5px solid var(--rule); background: var(--surface); font-size: 15px; font-weight: 600; color: var(--ink); cursor: pointer; font-family: inherit; }
+  .mpick-grid button.now { border-color: var(--primary); color: var(--primary); }
+  .mpick-grid button.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .mpick-grid button.has::after { content: ''; position: absolute; left: 50%; bottom: 7px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--primary); }
+  .mpick-grid button.on.has::after { background: #fff; }
+  .mpick-hint { font-size: 12px; color: var(--ink-mute); margin-top: 12px; text-align: center; }
   .ing-add-outline-btn {
     height: 36px;
     padding: 0 13px;
@@ -3406,16 +3434,10 @@
 
   <!-- 메뉴 뷰 -->
   <div id="menus-view">
-    <!-- 1줄: 월 + 개수 -->
-    <div style="display:flex;align-items:center;gap:2px;margin-bottom:8px;">
-      <button type="button" onclick="changeMonth(-1)" style="background:none;border:none;padding:4px 6px;font-size:18px;color:var(--ink-mute);cursor:pointer;line-height:1;">‹</button>
-      <span id="menus-month-label" style="font-size:15px;font-weight:700;color:var(--ink);min-width:32px;text-align:center;white-space:nowrap;"></span>
-      <button type="button" onclick="changeMonth(1)" style="background:none;border:none;padding:4px 6px;font-size:18px;color:var(--ink-mute);cursor:pointer;line-height:1;">›</button>
-      <span id="menus-count-label" style="font-size:13px;color:var(--ink-mute);margin-left:4px;"></span>
-    </div>
-    <!-- 2줄: 메뉴 등록 버튼 -->
-    <div style="display:flex;justify-content:flex-end;margin-bottom:12px;">
-      <div style="display:flex;align-items:center;gap:8px;">
+    <!-- 한 줄: 달 선택 + 메뉴 등록 버튼 -->
+    <div class="mnav-row">
+      <div class="mnav-wrap"><div class="mnav"><button type="button" class="mnav-arrow" onclick="changeMonth(-1)" aria-label="이전 달">‹</button><button type="button" class="mnav-label" onclick="openMonthPicker()"><span id="menus-month-label"></span><span class="mnav-caret">▾</span></button><button type="button" class="mnav-arrow" onclick="changeMonth(1)" aria-label="다음 달">›</button></div><button type="button" class="mnav-today" onclick="goThisMonth()" hidden>이번 달</button></div>
+      <div class="mnav-actions">
         <button type="button" class="ing-add-outline-btn" onclick="openMenuEditor()">직접 등록</button>
         <button type="button" class="ing-add-icon-btn" onclick="startMenuBoardOcr()">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
@@ -3459,21 +3481,18 @@
 
       <!-- 월 바 (구매항목 탭에서만 표시) -->
       <div id="ing-month-bar">
-        <!-- 1줄: 월 탐색 + 금액 -->
-        <div style="display:flex;align-items:center;gap:2px;margin-bottom:8px;">
-          <button type="button" id="pi-month-prev" onclick="changeMonth(-1)" style="background:none;border:none;padding:4px 6px;font-size:18px;color:var(--ink-mute);cursor:pointer;line-height:1;">‹</button>
-          <span id="pi-month-label" style="font-size:15px;font-weight:700;color:var(--ink);min-width:32px;text-align:center;white-space:nowrap;"></span>
-          <button type="button" id="pi-month-next" onclick="changeMonth(1)" style="background:none;border:none;padding:4px 6px;font-size:18px;color:var(--ink-mute);cursor:pointer;line-height:1;">›</button>
-          <span id="pi-month-total" style="font-size:13px;color:var(--ink-mute);font-weight:500;margin-left:2px;"></span>
-        </div>
-        <!-- 2줄: 버튼 -->
-        <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-bottom:12px;">
+        <!-- 한 줄: 달 선택 + 등록 버튼 -->
+        <div class="mnav-row">
+          <div class="mnav-wrap"><div class="mnav"><button type="button" class="mnav-arrow" id="pi-month-prev" onclick="changeMonth(-1)" aria-label="이전 달">‹</button><button type="button" class="mnav-label" onclick="openMonthPicker()"><span id="pi-month-label"></span><span class="mnav-caret">▾</span></button><button type="button" class="mnav-arrow" id="pi-month-next" onclick="changeMonth(1)" aria-label="다음 달">›</button></div><button type="button" class="mnav-today" onclick="goThisMonth()" hidden>이번 달</button></div>
+          <div class="mnav-actions">
           <button id="manual-add-btn" type="button" onclick="openIngredientManualAdd()" class="ing-add-outline-btn" style="display:flex;">직접 등록</button>
           <button type="button" class="ing-add-icon-btn" onclick="openIngredientAddSheet()">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1z"/><line x1="9" y1="9" x2="15" y2="9"/><line x1="9" y1="13" x2="15" y2="13"/></svg>
             영수증 등록
           </button>
+          </div>
         </div>
+        <div id="pi-month-total" class="mnav-total"></div>
       </div>
 
       <!-- 탭: 구매항목 / 식자재품목 -->
@@ -3547,10 +3566,8 @@
 
 <!-- ── STATS PAGE (분석) ── -->
 <main class="page" id="page-stats" style="padding-bottom:80px;">
-  <div style="display:flex;align-items:center;gap:2px;margin-bottom:12px;">
-    <button type="button" onclick="changeMonth(-1)" style="background:none;border:none;padding:4px 6px;font-size:18px;color:var(--ink-mute);cursor:pointer;line-height:1;">‹</button>
-    <span id="stats-month-label" style="font-size:15px;font-weight:700;color:var(--ink);min-width:32px;text-align:center;white-space:nowrap;"></span>
-    <button type="button" onclick="changeMonth(1)" style="background:none;border:none;padding:4px 6px;font-size:18px;color:var(--ink-mute);cursor:pointer;line-height:1;">›</button>
+  <div class="mnav-row">
+    <div class="mnav-wrap"><div class="mnav"><button type="button" class="mnav-arrow" onclick="changeMonth(-1)" aria-label="이전 달">‹</button><button type="button" class="mnav-label" onclick="openMonthPicker()"><span id="stats-month-label"></span><span class="mnav-caret">▾</span></button><button type="button" class="mnav-arrow" onclick="changeMonth(1)" aria-label="다음 달">›</button></div><button type="button" class="mnav-today" onclick="goThisMonth()" hidden>이번 달</button></div>
   </div>
   <div id="stats-wrap"></div>
 </main>
@@ -4554,6 +4571,27 @@
   <div id="receipt-lightbox-top" style="position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;height:calc(env(safe-area-inset-top) + 52px);box-sizing:border-box;padding:env(safe-area-inset-top) 8px 0 16px;pointer-events:none;">
     <span id="receipt-lightbox-title" style="color:rgba(255,255,255,0.85);font-size:14px;font-weight:600;">영수증 사진</span>
     <button onclick="closeReceiptLightbox()" aria-label="닫기" style="pointer-events:auto;background:none;border:none;color:#fff;font-size:22px;cursor:pointer;width:44px;height:44px;line-height:1;">✕</button>
+  </div>
+</div>
+
+<!-- ── 달 고르는 창 ── -->
+<div class="sheet" id="month-sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header">
+    <div class="sheet-title">달 선택</div>
+    <button class="sheet-close" onclick="closeSheet()">✕</button>
+  </div>
+  <div class="sheet-body">
+    <div class="mpick-year">
+      <button type="button" onclick="monthPickerYear(-1)" aria-label="이전 해">‹</button>
+      <b id="mpick-year-label"></b>
+      <button type="button" onclick="monthPickerYear(1)" aria-label="다음 해">›</button>
+    </div>
+    <div class="mpick-grid" id="mpick-grid"></div>
+    <div class="mpick-hint">점이 있는 달에 구매 내역이 있어요</div>
+  </div>
+  <div class="sheet-footer">
+    <button class="save-btn" onclick="goThisMonth()">이번 달로 가기</button>
   </div>
 </div>
 
@@ -6500,8 +6538,7 @@ function renderHome() {
 function renderHomeAnalysis() {
   renderAnalysisInto('home-analysis-wrap');
   renderAnalysisInto('stats-wrap');
-  const statsLabel = document.getElementById('stats-month-label');
-  if (statsLabel) statsLabel.textContent = `${String(piSelectedYear).slice(-2)}년 ${piSelectedMonth + 1}월`;
+  syncMonthNav();
 }
 
 function renderAnalysisInto(targetId) {
@@ -6981,8 +7018,7 @@ function renderMenuGroupChips() {
 
 function renderMenus() {
   renderMenuGroupChips();
-  const menusMonthLabel = document.getElementById('menus-month-label');
-  if (menusMonthLabel) menusMonthLabel.textContent = `${String(piSelectedYear).slice(-2)}년 ${piSelectedMonth + 1}월`;
+  syncMonthNav();
 
   const list = document.getElementById('menus-list');
   if (!list) return;
@@ -6991,7 +7027,7 @@ function renderMenus() {
   const countLabel = document.getElementById('menus-count-label');
 
   // 개수 표시
-  if (countLabel) countLabel.textContent = menus.length > 0 ? `· ${menus.length}개` : '';
+  if (countLabel) countLabel.textContent = '';
 
   // 검색+정렬 바 표시 여부
   if (sortRow) sortRow.hidden = menus.length === 0;
@@ -10261,8 +10297,59 @@ function changeMonth(delta) {
   if (piSelectedMonth < 0) { piSelectedMonth = 11; piSelectedYear--; }
   renderPurchaseItems();
   // renderHomeAnalysis(); // 구매 분석 제거됨
-  const statsLabel = document.getElementById('stats-month-label');
-  if (statsLabel) statsLabel.textContent = `${String(piSelectedYear).slice(-2)}년 ${piSelectedMonth + 1}월`;
+  syncMonthNav();
+}
+// 세 탭(식자재·메뉴·분석)의 달 선택 버튼 글자와 '이번 달' 버튼을 지금 고른 달에 맞춘다
+function syncMonthNav() {
+  const text = `${String(piSelectedYear).slice(-2)}년 ${piSelectedMonth + 1}월`;
+  ['pi-month-label', 'menus-month-label', 'stats-month-label'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text;
+  });
+  const now = new Date();
+  const isNow = piSelectedYear === now.getFullYear() && piSelectedMonth === now.getMonth();
+  document.querySelectorAll('.mnav-today').forEach(b => { b.hidden = isNow; });
+}
+function setMonth(year, month) {
+  piSelectedYear = year;
+  piSelectedMonth = month;
+  closeSheet();
+  renderAll();
+  syncMonthNav();
+}
+function goThisMonth() {
+  const now = new Date();
+  setMonth(now.getFullYear(), now.getMonth());
+}
+// ── 달 고르는 창: 1~12월을 한 번에 보고 고른다 ──
+let monthPickerY = new Date().getFullYear();
+function openMonthPicker() {
+  monthPickerY = piSelectedYear;
+  renderMonthPicker();
+  openSheet('month-sheet');
+}
+function monthPickerYear(delta) {
+  monthPickerY += delta;
+  renderMonthPicker();
+}
+function renderMonthPicker() {
+  const grid = document.getElementById('mpick-grid');
+  if (!grid) return;
+  document.getElementById('mpick-year-label').textContent = `${monthPickerY}년`;
+  const has = new Set();
+  (state.purchaseItems || []).forEach(pi => {
+    const d = pi.purchaseDate ? new Date(pi.purchaseDate) : new Date(pi.createdAt || 0);
+    if (d.getFullYear() === monthPickerY) has.add(d.getMonth());
+  });
+  const now = new Date();
+  grid.innerHTML = Array.from({ length: 12 }, (_, m) => {
+    const cls = [
+      monthPickerY === piSelectedYear && m === piSelectedMonth ? 'on' : '',
+      monthPickerY === now.getFullYear() && m === now.getMonth() ? 'now' : '',
+      has.has(m) ? 'has' : '',
+    ].filter(Boolean).join(' ');
+    return `<button type="button" class="${cls}" onclick="setMonth(${monthPickerY}, ${m})">${m + 1}월</button>`;
+  }).join('');
 }
 
 function getPiMonthItems() {
@@ -10279,18 +10366,18 @@ function updateMonthBar(monthItems) {
   const prevBtn = document.getElementById('pi-month-prev');
   const nextBtn = document.getElementById('pi-month-next');
   if (!label) return;
-  label.textContent = `${String(piSelectedYear).slice(-2)}년 ${piSelectedMonth + 1}월`;
+  syncMonthNav();
 
   const sum = monthItems.reduce((s, pi) => s + (Number(pi.purchasePrice) || 0), 0);
   if (ingSubTab === 'receipt') {
     // 영수증 탭: 사진으로 등록한 영수증 합계 + 장수
     const groups = groupReceipts(monthItems);
     const rsum = groups.reduce((t, g) => t + g.total, 0);
-    total.textContent = groups.length ? `${rsum.toLocaleString('ko-KR')}원 (${groups.length}장)` : '';
+    total.textContent = groups.length ? `영수증 ${groups.length}장 · ${rsum.toLocaleString('ko-KR')}원` : '';
   } else if (ingSubTab === 'ingredient') {
     // 식자재 품목 탭: 금액은 동일, 개수만 식자재 수로
     const ingCnt = (state.ingredients || []).length;
-    total.textContent = sum > 0 ? `${sum.toLocaleString('ko-KR')}원 (${ingCnt}개)` : (ingCnt > 0 ? `(${ingCnt}개)` : '');
+    total.textContent = sum > 0 ? `${piSelectedMonth + 1}월 구매 ${sum.toLocaleString('ko-KR')}원` : '';
   } else {
     // 구매 항목 탭: 합계 금액 + 구매 건수
     const cnt = monthItems.length;
