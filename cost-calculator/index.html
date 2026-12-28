@@ -3101,6 +3101,16 @@
   .price-rise-pct { flex-shrink: 0; font-size: 14px; font-weight: 700; color: #e5484d; font-family: 'JetBrains Mono', monospace; }
   .price-rise-pct.down { color: #16a34a; }
   .price-rise-note { font-size: 12px; color: var(--ink-mute); line-height: 1.5; }
+  /* 분석 탭 맨 위 요약(한눈에 보기) */
+  .analysis-card.insight-card { background: var(--primary-soft); box-shadow: none; border: 1px solid #dfe6ff; }
+  .insight-card .analysis-card-label { color: var(--primary); font-weight: 700; margin-bottom: 8px; }
+  .insight-line { display: flex; gap: 8px; font-size: 13.5px; line-height: 1.55; color: var(--ink); word-break: keep-all; }
+  .insight-line + .insight-line { margin-top: 7px; }
+  .insight-line b { font-weight: 700; }
+  .insight-dot { flex-shrink: 0; width: 7px; height: 7px; border-radius: 50%; margin-top: 7px; background: #b9c4f5; }
+  .insight-dot.good { background: var(--success); }
+  .insight-dot.warn { background: var(--warn); }
+  .insight-dot.bad { background: var(--danger); }
   .analysis-card-label {
     font-size: 11px;
     font-weight: 600;
@@ -6609,6 +6619,7 @@ function renderAnalysisInto(targetId) {
   if (thisMonthItems.length === 0) {
     wrap.innerHTML = `
       <div class="analysis-grid">
+${analysisInsightCardHTML()}
 ${priceRiseCardHTML()}
 ${menuRatioHitCardHTML()}
       </div>
@@ -6665,6 +6676,7 @@ ${menuRatioHitCardHTML()}
 
   wrap.innerHTML = `
     <div class="analysis-grid">
+${analysisInsightCardHTML()}
 ${priceRiseCardHTML()}
 ${menuRatioHitCardHTML()}
       <!-- 이번달 구매금액 -->
@@ -6793,7 +6805,7 @@ function priceRiseCardHTML() {
 function computeMenuRatioHits() {
   const byIng = {};
   computePriceChanges().forEach(c => { if (c.ingId && !c.suspect && c.pct >= 5) byIng[c.ingId] = c; });
-  if (!Object.keys(byIng).length) return { hits: [], hasRises: false };
+  if (!Object.keys(byIng).length) return { hits: [], total: 0, hasRises: false };
   const hits = [];
   (state.menus || []).forEach(m => {
     if (typeof normalizeMenuStatus === 'function' && normalizeMenuStatus(m.status) === 'done') return;
@@ -6816,13 +6828,13 @@ function computeMenuRatioHits() {
     const target = Number(m.target || state.target) || 0;
     const goal = Math.max(rBefore, target);
     const fixPrice = rNow > target && goal > 0 ? Math.ceil(now / (goal / 100) / 100) * 100 : 0;
-    hits.push({ name: m.name, price, rNow, rBefore, target, goal, fixPrice, causes: [...causes], extra: now - before });
+    hits.push({ id: m.id, name: m.name, price, rNow, rBefore, target, goal, fixPrice, causes: [...causes], extra: now - before });
   });
   hits.sort((a, b) => (b.rNow - b.rBefore) - (a.rNow - a.rBefore));
-  return { hits: hits.slice(0, 5), hasRises: true };
+  return { hits: hits.slice(0, 5), total: hits.length, hasRises: true };
 }
 function menuRatioHitCardHTML() {
-  const { hits, hasRises } = computeMenuRatioHits();
+  const { hits, total, hasRises } = computeMenuRatioHits();
   if (!hasRises) return ''; // 오른 식자재가 없으면 카드를 안 보여준다
   const won = n => Math.round(n).toLocaleString('ko-KR') + '원';
   const body = !hits.length
@@ -6837,11 +6849,111 @@ function menuRatioHitCardHTML() {
             : `<small style="font-family:inherit;color:var(--ink-soft);">아직 목표 ${Math.round(h.target)}% 안이에요</small>`}
         </div>
         <div class="price-rise-pct" style="text-align:right;">${Math.round(h.rBefore)}→${Math.round(h.rNow)}%</div>
-      </div>`).join('');
+      </div>`).join('') + (total > hits.length ? `<div class="price-rise-note" style="margin-top:8px;">많이 나빠진 ${hits.length}개만 보여드려요. 이 밖에 ${total - hits.length}개가 더 있어요.</div>` : '');
   return `
       <div class="analysis-card span2">
         <div class="analysis-card-label">📉 식자재 값이 올라 원가율이 나빠진 메뉴</div>
         ${body}
+      </div>`;
+}
+
+// ── 분석 탭 맨 위 요약(한눈에 보기) ──
+// 화면에 이미 있는 숫자로만 문장을 만든다 (AI 호출 없음). 해당 자료가 없으면 그 문장은 뺀다.
+// 메뉴 원가율은 '지금 단가' 기준이고, 오른 식자재는 '가장 최근 구매 vs 바로 전 구매' 기준이라 고른 달과 상관이 없다.
+// 그래서 지난 달을 볼 때는 요약을 보여 주지 않는다 (이번 달일 때만).
+function buildAnalysisInsight() {
+  const now = new Date();
+  if (piSelectedYear !== now.getFullYear() || piSelectedMonth !== now.getMonth()) return [];
+  const target = Number(state.target) || 0;
+  if (target <= 0) return [];
+  // 원가율이 나온 메뉴만 센다: 판매가·재료가 들어 있고, 판매 중인 메뉴
+  const rows = (state.menus || [])
+    .filter(m => normalizeMenuStatus(m.status) !== 'done')
+    .map(m => ({ m, ...calcMetrics(m) }))
+    .filter(x => x.price > 0 && x.cost > 0);
+  if (!rows.length) return [];
+
+  const esc = (s, n = 12) => { s = String(s || ''); return escapeHTML(s.length > n ? s.slice(0, n) + '…' : s); };
+  const won = n => Math.round(n).toLocaleString('ko-KR') + '원';
+  const n = rows.length;
+  // 목록의 빨간색과 같은 기준: 목표 + 3%p 초과
+  const reds = rows.filter(x => ratioClass(x.ratio, target) === 'bad').sort((a, b) => b.ratio - a.ratio);
+  const near = rows.filter(x => x.ratio > target && ratioClass(x.ratio, target) !== 'bad').length;
+  const avg = rows.reduce((s, x) => s + x.ratio, 0) / n;
+  const high = reds.length > 0 && (reds.length * 3 >= n || avg > target);
+
+  const rises = computePriceChanges().filter(c => !c.suspect && c.pct >= 5).sort((a, b) => b.pct - a.pct);
+  const comparable = computePriceChanges().some(c => !c.suspect);
+  const { hits, total: hitTotal } = computeMenuRatioHits();
+  const lines = [];
+
+  // ① 지금 상태
+  if (!reds.length) {
+    const lead = hitTotal > 0 ? '아직은 모두' : `메뉴 ${n}개 모두`;
+    lines.push({ dot: 'good', html: near
+      ? `<b>${lead} 목표 ${target}% 근처이거나 그 안이에요.</b>`
+      : `<b>${lead} 목표 ${target}% 안이에요.</b>` });
+  } else if (high) {
+    lines.push({ dot: 'bad', html: `<b>지금 원가율이 높은 편이에요.</b> 메뉴 ${n}개 중 ${reds.length}개가 목표 ${target}%를 많이 넘었어요.` });
+  } else if (reds.length === 1) {
+    lines.push({ dot: 'warn', html: `<b>대부분 괜찮아요.</b> ${esc(reds[0].m.name)} 하나만 목표 ${target}%를 많이 넘었어요.` });
+  } else {
+    lines.push({ dot: 'warn', html: `<b>대부분 괜찮아요.</b> 메뉴 ${n}개 중 ${reds.length}개가 목표 ${target}%를 많이 넘었어요.` });
+  }
+
+  // ② 이유: 오른 식자재
+  if (rises.length) {
+    // 이름은 세 개까지, 첫 번째에만 오른 폭을 붙인다. 이름이 길면 줄인다
+    const shown = rises.slice(0, 3);
+    const names = shown.map((c, i) => esc(c.name, 8) + (i === 0 ? `(+${c.pct}%)` : '')).join('·')
+      + (rises.length > shown.length ? ` 등 ${rises.length}가지` : '');
+    if (hitTotal > 0 && reds.length) {
+      lines.push({ html: `${names} 값이 올라 메뉴 ${hitTotal}개의 원가율이 나빠졌어요.` });
+    } else if (hitTotal > 0) {
+      const h = hits[0];
+      lines.push({ html: `다만 ${h.causes.slice(0, 2).map(x => esc(x, 8)).join('·')} 값이 올라서 ${esc(h.name)}${hitTotal > 1 ? ` 등 ${hitTotal}개` : ''}의 원가율이 올라왔어요 (${esc(h.name)} ${Math.round(h.rBefore)}→${Math.round(h.rNow)}%). 지켜보세요.` });
+    } else {
+      lines.push({ html: `${names} 값이 올랐지만, 메뉴 원가율은 크게 달라지지 않았어요.` });
+    }
+  } else if (comparable) {
+    lines.push({ html: `최근에 5% 넘게 오른 식자재는 없어요.` });
+  }
+
+  // ③ 해 볼 것: 가장 높은 메뉴 하나. 아래 카드가 계산한 판매가가 있으면 그 값을 그대로 쓴다
+  if (reds.length) {
+    const worst = reds[0];
+    const h = hits.find(x => x.id === worst.m.id && x.fixPrice > x.price);
+    const single = reds.length === 1 && !high; // ①에서 이미 이름을 말했다
+    if (h) {
+      lines.push({ html: single
+        ? `${esc(worst.m.name)} 판매가를 ${won(h.fixPrice)}으로 하면 ${Math.round(h.goal)}%가 돼요. 참고해 보세요.`
+        : `${esc(worst.m.name)}부터 살펴보세요. 판매가 ${won(h.fixPrice)}이면 ${Math.round(h.goal)}%가 돼요.` });
+    } else if (!single) {
+      lines.push({ html: `원가율이 가장 높은 ${esc(worst.m.name)}(${fmtPct(worst.ratio)})부터 살펴보세요.` });
+    }
+  }
+
+  // ④ 너무 낮은 메뉴: 업종 참고 범위의 최솟값보다 10%p 넘게 낮을 때 (업종이 없으면 목표보다 15%p)
+  const cat = CATEGORIES.find(c => c.id === state.category);
+  const lowLine = cat ? cat.min - 10 : target - 15;
+  const lows = lowLine > 0 ? rows.filter(x => x.ratio < lowLine).sort((a, b) => a.ratio - b.ratio) : [];
+  if (lows.length) {
+    const l = lows[0];
+    lines.push({ html: (lows.length === 1
+      ? `${esc(l.m.name)} 원가율이 ${Math.round(l.ratio)}%로 낮은 편이에요.`
+      : `${esc(l.m.name)}(${Math.round(l.ratio)}%) 등 ${lows.length}개는 원가율이 낮은 편이에요.`)
+      + ` 남는 건 좋지만, 양이나 품질이 아쉽지 않은지 한 번 보세요.` });
+  }
+  return lines;
+}
+function analysisInsightCardHTML() {
+  let lines = [];
+  try { lines = buildAnalysisInsight(); } catch (e) { console.error('[insight]', e); }
+  if (!lines.length) return '';
+  return `
+      <div class="analysis-card span2 insight-card">
+        <div class="analysis-card-label">💡 한눈에 보기</div>
+        ${lines.map(l => `<div class="insight-line"><span class="insight-dot${l.dot ? ' ' + l.dot : ''}"></span><span>${l.html}</span></div>`).join('')}
       </div>`;
 }
 
@@ -10332,7 +10444,7 @@ function changeMonth(delta) {
   if (piSelectedMonth > 11) { piSelectedMonth = 0; piSelectedYear++; }
   if (piSelectedMonth < 0) { piSelectedMonth = 11; piSelectedYear--; }
   renderPurchaseItems();
-  // renderHomeAnalysis(); // 구매 분석 제거됨
+  renderHomeAnalysis(); // 분석 탭도 고른 달로 다시 그린다 (안에서 syncMonthNav 도 부른다)
   syncMonthNav();
 }
 // 세 탭(식자재·메뉴·분석)의 달 선택 버튼 글자와 '이번 달' 버튼을 지금 고른 달에 맞춘다
