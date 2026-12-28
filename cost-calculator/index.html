@@ -3240,6 +3240,27 @@
   .onb-insight-line { font-size: 14px; line-height: 1.55; color: var(--ink); padding: 4px 0; }
   .onb-slide-title { font-size: 28px; font-weight: 800; color: var(--ink); line-height: 1.25; letter-spacing: -0.02em; margin-bottom: 10px; }
   .onb-slide-desc { font-size: 16px; color: var(--ink-mute); line-height: 1.45; }
+  /* 화면 높이가 낮을 때(가로로 든 태블릿, 작은 휴대폰): 여백을 줄여 그림이 글자와 겹치지 않게 */
+  @media (max-height: 820px) { .onb-skip { top: 16px; } }
+  @media (max-height: 700px) {
+    .onb-head { margin-top: 4px; }
+    .onb-skip { top: 0; }
+    .onb-msg { padding-bottom: 22px; }
+    .onb-lines { padding-bottom: 20px; }
+    .onb-navrow { margin-bottom: 20px; }
+  }
+  @media (max-height: 600px) {
+    .onb-art { zoom: .82; }
+    .onb-slide-title { font-size: 24px; margin-bottom: 6px; }
+    .onb-slide-desc { font-size: 14px; }
+    .onb-msg { padding-bottom: 14px; }
+    .onb-lines { padding-bottom: 14px; }
+    .onb-navrow { margin-bottom: 12px; height: 50px; }
+    .onb-go { width: 50px; height: 50px; }
+    .onb-start { height: 50px; }
+  }
+  @media (max-height: 500px) { .onb-art { zoom: .62; } }
+  @media (max-height: 420px) { .onb-art { zoom: .4; } .onb-slide-title { font-size: 20px; margin-bottom: 2px; } .onb-msg { padding-bottom: 8px; } .onb-lines { padding-bottom: 8px; } .onb-navrow { margin-bottom: 6px; } }
   #onb-demo-row { margin-top: 6px; }
 
   /* 처음 3단계 카드 (식자재·메뉴 화면 위) */
