@@ -4286,7 +4286,7 @@
   <div class="sheet-handle"></div>
   <div class="sheet-header">
     <div class="sheet-title">식자재 선택</div>
-    <button class="sheet-close" onclick="closeSheet()">✕</button>
+    <button class="sheet-close" onclick="closePickerSheet()">✕</button>
   </div>
   <div class="sheet-body">
     <div id="picker-list"></div>
@@ -10873,7 +10873,14 @@ function switchMenuTab(tab) {
 // ── INGREDIENT PICKER (메뉴 에디터에서 재료 선택) ──
 function openPickerSheet() {
   renderPickerList();
+  // 메뉴 수정 창을 잠깐 내리고 연다. 둘을 겹쳐 두면 식자재가 적을 때 뒤의 창이 반쯤 보여서 어색하다.
+  closeSheetSoft();
   openSheet('picker-sheet');
+}
+// 식자재를 고르지 않고 닫으면 메뉴 수정 창으로 돌아간다 (전에는 메뉴 수정까지 같이 닫혔다)
+function closePickerSheet() {
+  closeSheetSoft();
+  openSheet('editor-sheet');
 }
 function renderPickerList() {
   const wrap = document.getElementById('picker-list');
