@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>원가계산기</title>
+<!-- 운영 사이트를 열지 못했을 때 앱이 보여 주는 화면 (capacitor.config.json 의 server.errorPath).
+     앱 안에 담겨 있어서 인터넷이 없어도 열린다. 그림·글꼴 파일을 따로 불러오지 않는다. -->
+<style>
+  html,body{height:100%;margin:0}
+  body{display:flex;flex-direction:column;align-items:center;justify-content:center;box-sizing:border-box;
+    padding:24px;padding-bottom:calc(24px + env(safe-area-inset-bottom));
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;
+    background:#fff;color:#1f2430;text-align:center;-webkit-text-size-adjust:100%}
+  .mark{width:64px;height:64px;border-radius:50%;background:#eef1ff;color:#3b5fff;display:flex;align-items:center;justify-content:center;margin-bottom:20px}
+  h1{font-size:20px;font-weight:700;margin:0 0 8px}
+  p{font-size:15px;line-height:1.55;color:#5b6170;margin:0 0 28px}
+  button{appearance:none;-webkit-appearance:none;border:0;border-radius:12px;background:#3b5fff;color:#fff;
+    font-size:16px;font-weight:600;font-family:inherit;min-width:200px;min-height:52px;padding:0 24px}
+  button:active{opacity:.8}
+  button:disabled{opacity:.55}
+  #state{min-height:20px;margin:14px 0 0;font-size:13px;color:#8a90a0}
+</style>
+</head>
+<body>
+  <div class="mark" aria-hidden="true">
+    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.8a15 15 0 0 1 20 0"/><path d="M5 12.9a10 10 0 0 1 14 0"/><path d="M8.5 16.4a5 5 0 0 1 7 0"/><path d="M12 20h.01"/><path d="M3 3l18 18"/></svg>
+  </div>
+  <h1>인터넷 연결을 확인해 주세요</h1>
+  <p>와이파이나 데이터가 켜져 있는지 보고<br>아래 버튼을 눌러 주세요.</p>
+  <button type="button" id="retry">다시 시도</button>
+  <div id="state" role="status" aria-live="polite"></div>
+<script>
+(function () {
+  var START = 'https://www.kimsiljang.com/cal/?source=ios';
+  var btn = document.getElementById('retry');
+  var state = document.getElementById('state');
+  var going = false;
+
+  function go() {
+    if (going) return;
+    going = true;
+    btn.disabled = true;
+    btn.textContent = '연결하는 중…';
+    state.textContent = '';
+    // 또 실패하면 앱이 이 화면을 처음부터 다시 연다. 혹시 그대로 남으면 버튼을 되살린다.
+    setTimeout(function () {
+      going = false;
+      btn.disabled = false;
+      btn.textContent = '다시 시도';
+      state.textContent = '아직 연결되지 않았어요. 잠시 뒤에 다시 눌러 주세요.';
+    }, 12000);
+    location.replace(START);
+  }
+
+  btn.addEventListener('click', go);
+  // 인터넷이 다시 잡히면 알아서 연다
+  window.addEventListener('online', go);
+
+  // 인터넷은 되는데 이 화면이 뜬 경우(화면 이동이 중간에 끊긴 때 등) 한 번만 알아서 다시 연다.
+  // 서버가 멈춘 때 끝없이 되풀이하지 않도록 30초 안에는 다시 하지 않는다.
+  try {
+    var last = Number(sessionStorage.getItem('offlineAutoRetryAt') || 0);
+    if (navigator.onLine && Date.now() - last > 30000) {
+      sessionStorage.setItem('offlineAutoRetryAt', String(Date.now()));
+      setTimeout(go, 1200);
+    }
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>

@@ -3190,6 +3190,53 @@
     border-top: 1px solid var(--rule);
     text-align: center;
   }
+  /* 온보딩 소개 3장 (그림은 김실장 베이커리 숫자로 화면 안에 직접 그린다) */
+  #onb-panel-0 { position: relative; }
+  .onb-skip { position: absolute; top: -22px; right: -6px; background: none; border: 0; padding: 10px; font: inherit; font-size: 13px; color: var(--ink-mute); }
+  .onb-slide { display: none; text-align: center; animation: onbFade 0.2s ease; }
+  .onb-slide.active { display: block; }
+  .onb-art { min-height: 250px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; margin: 14px 0 26px; }
+  .onb-art-arrow { color: var(--primary); font-size: 20px; font-weight: 700; line-height: 1; }
+  .onb-receipt { width: 78%; background: #fff; border-radius: 6px 6px 0 0; padding: 14px 16px 12px; box-shadow: 0 6px 18px rgba(30,40,90,.10); text-align: left; font-family: 'JetBrains Mono', monospace; border-bottom: 2px dashed var(--rule); }
+  .onb-receipt-head { font-size: 11px; color: var(--ink-mute); margin-bottom: 8px; }
+  .onb-receipt-row { display: flex; justify-content: space-between; font-size: 13px; color: var(--ink); padding: 3px 0; }
+  .onb-mini-card { width: 100%; background: var(--surface); border-radius: 16px; padding: 6px 16px; box-shadow: 0 6px 18px rgba(30,40,90,.08); text-align: left; }
+  .onb-mini-row, .onb-menu-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; }
+  .onb-mini-row + .onb-mini-row, .onb-menu-row + .onb-menu-row { border-top: 1px solid var(--rule); }
+  .onb-mini-name { font-size: 15px; font-weight: 700; color: var(--ink); }
+  .onb-mini-num { font-family: 'JetBrains Mono', monospace; font-size: 16px; font-weight: 700; color: var(--primary); }
+  .onb-mini-num small { font-size: 11px; font-weight: 500; color: var(--ink-mute); margin-left: 3px; }
+  .onb-menu-sub { font-size: 12px; color: var(--ink-mute); margin-top: 2px; }
+  .onb-rate { font-family: 'JetBrains Mono', monospace; font-size: 16px; font-weight: 700; }
+  .onb-rate.ok { color: #16a34a; } .onb-rate.warn { color: #d97706; } .onb-rate.bad { color: #dc2626; }
+  .onb-insight { padding: 16px; background: #eef1ff; box-shadow: none; }
+  .onb-insight-head { font-size: 12px; font-weight: 700; color: var(--primary); margin-bottom: 8px; }
+  .onb-insight-line { font-size: 14px; line-height: 1.55; color: var(--ink); padding: 4px 0; }
+  .onb-slide-title { font-size: 24px; font-weight: 800; color: var(--ink); line-height: 1.35; margin-bottom: 8px; }
+  .onb-slide-desc { font-size: 14px; color: var(--ink-mute); line-height: 1.6; }
+  .onb-slide-dots { display: flex; justify-content: center; gap: 6px; margin-top: 22px; }
+  .onb-slide-dots span { width: 6px; height: 6px; border-radius: 3px; background: var(--rule); transition: all .3s; }
+  .onb-slide-dots span.active { width: 20px; background: var(--primary); }
+  #onb-demo-row { margin-top: 6px; }
+
+  /* 처음 3단계 카드 (식자재·메뉴 화면 위) */
+  .first-steps { background: var(--surface); border-radius: 16px; padding: 14px 16px 6px; margin: 0 0 14px; box-shadow: 0 2px 10px rgba(30,40,90,.05); }
+  .first-steps[hidden] { display: none; }
+  .fs-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .fs-title { font-size: 14px; font-weight: 800; color: var(--ink); }
+  .fs-close { background: none; border: 0; padding: 6px 8px; margin: -6px -8px; font-size: 16px; color: var(--ink-mute); line-height: 1; }
+  .fs-step { display: flex; align-items: center; gap: 12px; width: 100%; background: none; border: 0; padding: 11px 0; font: inherit; text-align: left; color: inherit; }
+  .fs-step + .fs-step { border-top: 1px solid var(--rule); }
+  .fs-num { flex-shrink: 0; width: 24px; height: 24px; border-radius: 12px; background: #eef1ff; color: var(--primary); font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+  .fs-step.done .fs-num { background: var(--primary); color: #fff; }
+  .fs-text { flex: 1; min-width: 0; }
+  .fs-label { font-size: 14px; font-weight: 700; color: var(--ink); }
+  .fs-desc { font-size: 12px; color: var(--ink-mute); margin-top: 1px; }
+  .fs-step.done .fs-label { color: var(--ink-mute); text-decoration: line-through; }
+  .fs-go { color: var(--ink-mute); font-size: 15px; }
+
+  /* 계정 창: 로그아웃 버튼 위 선 없이, 여백을 줄여서 */
+  #account-sheet .sheet-footer { border-top: 0; padding-top: 0; }
   /* 설정 화면 아래 사업자 정보: 선 없이, 위 여백을 줄여서 */
   #page-settings .home-footer { margin-top: 18px; padding-top: 0; border-top: 0; }
   .footer-links {
@@ -3316,35 +3363,55 @@
 
     <!-- ── Panel 0: 가치 소개 ── -->
     <div class="onb-panel active" id="onb-panel-0">
-      <div class="onb-hero">
-        <div class="onb-hero-emoji">🧮</div>
-        <div class="onb-hero-title">매일 바뀌는 식재료 가격<br>영수증 한 장으로 끝</div>
-      </div>
-      <div class="onb-feats">
-        <div class="onb-feat">
-          <span class="onb-feat-icon">📸</span>
-          <div>
-            <div class="onb-feat-label">영수증 스캔</div>
-            <div class="onb-feat-desc">쿠팡·마트 영수증 찍으면 식재료 단가 자동 반영</div>
-          </div>
-        </div>
-        <div class="onb-feat">
-          <span class="onb-feat-icon">📊</span>
-          <div>
-            <div class="onb-feat-label">원가율 한눈에</div>
-            <div class="onb-feat-desc">메뉴별 재료비 자동 계산, 이익 나는 메뉴 파악</div>
-          </div>
-        </div>
-        <div class="onb-feat">
-          <span class="onb-feat-icon">💰</span>
-          <div>
-            <div class="onb-feat-label">가격 자동 갱신</div>
-            <div class="onb-feat-desc">새 영수증 등록 시 식재료 단가가 자동으로 업데이트</div>
-          </div>
-        </div>
-      </div>
-    </div>
+      <button type="button" class="onb-skip" onclick="onbSkipIntro()">건너뛰기</button>
 
+      <!-- 1장: 영수증 → 식자재 단가 -->
+      <div class="onb-slide active" data-slide="0">
+        <div class="onb-art">
+          <div class="onb-receipt">
+            <div class="onb-receipt-head">식자재마트 · 영수증</div>
+            <div class="onb-receipt-row"><span>강력분 20kg</span><b>32,000</b></div>
+            <div class="onb-receipt-row"><span>생크림 2L</span><b>19,600</b></div>
+            <div class="onb-receipt-row"><span>버터 · 계란 · 우유</span><b>⋯</b></div>
+          </div>
+          <div class="onb-art-arrow">↓</div>
+          <div class="onb-mini-card">
+            <div class="onb-mini-row"><span class="onb-mini-name">강력분</span><span class="onb-mini-num">160<small>원/100g</small></span></div>
+            <div class="onb-mini-row"><span class="onb-mini-name">생크림</span><span class="onb-mini-num">1,032<small>원/100mL</small></span></div>
+          </div>
+        </div>
+        <div class="onb-slide-title">영수증만 찍으세요</div>
+        <div class="onb-slide-desc">사진 한 장이면 식자재와 단가가<br>알아서 정리돼요.</div>
+      </div>
+
+      <!-- 2장: 메뉴 원가율 -->
+      <div class="onb-slide" data-slide="1">
+        <div class="onb-art">
+          <div class="onb-mini-card">
+            <div class="onb-menu-row"><div><div class="onb-mini-name">소금빵</div><div class="onb-menu-sub">3,000원 · 원가 918원</div></div><span class="onb-rate ok">30.6%</span></div>
+            <div class="onb-menu-row"><div><div class="onb-mini-name">우유식빵</div><div class="onb-menu-sub">4,500원 · 원가 1,515원</div></div><span class="onb-rate warn">33.7%</span></div>
+            <div class="onb-menu-row"><div><div class="onb-mini-name">크루아상</div><div class="onb-menu-sub">3,000원 · 원가 1,191원</div></div><span class="onb-rate bad">39.7%</span></div>
+          </div>
+        </div>
+        <div class="onb-slide-title">메뉴 원가가 바로 나와요</div>
+        <div class="onb-slide-desc">재료만 골라 두면 메뉴마다<br>원가와 원가율을 계산해 드려요.</div>
+      </div>
+
+      <!-- 3장: 값이 오르면 알림 -->
+      <div class="onb-slide" data-slide="2">
+        <div class="onb-art">
+          <div class="onb-mini-card onb-insight">
+            <div class="onb-insight-head">💡 한눈에 보기</div>
+            <div class="onb-insight-line"><b>대다수 메뉴 원가율이 괜찮아요.</b> 크루아상 하나만 목표 35%를 많이 넘었어요.</div>
+            <div class="onb-insight-line">버터(+15%)·계란·우유 값이 올라 메뉴 10개의 원가율이 나빠졌어요.</div>
+          </div>
+        </div>
+        <div class="onb-slide-title">값이 오르면 알려드려요</div>
+        <div class="onb-slide-desc">어떤 식자재가 올랐고, 어느 메뉴가<br>손해인지 한눈에 보여 드려요.</div>
+      </div>
+
+      <div class="onb-slide-dots"><span class="active"></span><span></span><span></span></div>
+    </div>
     <!-- ── Panel 1: 업종 선택 ── -->
     <div class="onb-panel" id="onb-panel-1">
       <div class="onboard-step">STEP 1 · 업종 선택</div>
@@ -3373,9 +3440,10 @@
 
   </div>
   <div class="onboard-footer">
-    <button class="onboard-cta" id="onboard-next" onclick="onbNext()">시작하기 →</button>
+    <button class="onboard-cta" id="onboard-next" onclick="onbNext()">다음</button>
     <!-- 이미 쓰던 사장님은 업종을 다시 고르지 않고 로그인만 하면 그대로 이어서 써요 (첫 화면에서만 보임) -->
     <div class="onb-login-row" id="onb-login-row">이미 쓰고 계셨나요? <button type="button" onclick="openLoginSheet()">로그인</button></div>
+    <div class="onb-login-row" id="onb-demo-row">먼저 구경해 볼까요? <button type="button" onclick="openDemoTour()">예시 가게 둘러보기</button></div>
   </div>
 </div>
 
@@ -3493,6 +3561,7 @@
 <!-- ── MENUS PAGE (메뉴 또는 식자재 리스트, 하단 탭으로 전환) ── -->
 <main class="page" id="page-menus">
   <!-- 페이지 타이틀 제거됨 -->
+  <div class="first-steps" id="first-steps" hidden></div>
 
   <!-- 메뉴 뷰 -->
   <div id="menus-view">
@@ -5832,6 +5901,28 @@ document.getElementById('onboard-target-slider').addEventListener('input', e => 
 
 // ── 온보딩 단계 제어 ── Panel 0(소개) → Panel 1(업종) → Panel 2(목표) → 완료
 let _onbStep = 0;
+// 소개(Panel 0)는 넘겨 보는 3장이다. 마지막 장에서 '시작하기'를 누르면 업종 선택으로 간다.
+let _onbSlide = 0;
+const ONB_SLIDES = 3;
+function onbSlideGo(n) {
+  _onbSlide = Math.max(0, Math.min(ONB_SLIDES - 1, n));
+  document.querySelectorAll('#onb-panel-0 .onb-slide').forEach((el, i) => el.classList.toggle('active', i === _onbSlide));
+  document.querySelectorAll('#onb-panel-0 .onb-slide-dots span').forEach((el, i) => el.classList.toggle('active', i === _onbSlide));
+  const btn = document.getElementById('onboard-next');
+  if (btn && _onbStep === 0) { btn.textContent = _onbSlide === ONB_SLIDES - 1 ? '시작하기 →' : '다음'; btn.disabled = false; }
+}
+function onbSkipIntro() { _onbSlide = ONB_SLIDES - 1; onbNext(); }
+(function () { // 손가락으로 좌우로 넘기기
+  const el = document.getElementById('onb-panel-0');
+  if (!el) return;
+  let x0 = null;
+  el.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+  el.addEventListener('touchend', e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 40) onbSlideGo(_onbSlide + (dx < 0 ? 1 : -1));
+  }, { passive: true });
+})();
 const _onbDotMap = { 0: 0, 1: 1, 2: 2 }; // panel 번호 → dot 인덱스
 function onbGoPanel(n) {
   document.getElementById(`onb-panel-${_onbStep}`).classList.remove('active');
@@ -5841,9 +5932,13 @@ function onbGoPanel(n) {
   _onbStep = n;
   const loginRow = document.getElementById('onb-login-row');
   if (loginRow) loginRow.hidden = n !== 0 || !!(state.user && state.user.uid);
+  const demoRow = document.getElementById('onb-demo-row');
+  if (demoRow) demoRow.hidden = n !== 0 || DEMO_MODE;
+  if (n === 0) onbSlideGo(0);
 }
 function onbNext() {
   if (_onbStep === 0) {
+    if (_onbSlide < ONB_SLIDES - 1) { onbSlideGo(_onbSlide + 1); return; }
     onbGoPanel(1);
     document.getElementById('onboard-next').textContent = '다음 →';
     // 업종을 골라야 다음으로 (이미 고른 적 있으면 바로 가능)
@@ -5861,8 +5956,42 @@ function onbNext() {
   }
 }
 
+// ── 처음 3단계 카드 ── 온보딩을 마친 뒤 식자재·메뉴 화면 위에 보인다. 셋 다 끝나거나 닫으면 사라진다.
+function firstStepsStatus() {
+  const s1 = (state.ingredients || []).length > 0;
+  const s2 = (state.menus || []).length > 0;
+  const s3 = s1 && s2 && !!state.firstStepsStats;
+  return [s1, s2, s3];
+}
+function renderFirstSteps() {
+  const box = document.getElementById('first-steps');
+  if (!box) return;
+  const st = firstStepsStatus();
+  if (DEMO_MODE || !state.onboarded || state.firstStepsHidden || st.every(Boolean)) { box.hidden = true; return; }
+  const steps = [
+    ['영수증 사진 등록', '찍으면 식자재와 단가가 정리돼요', 'firstStepGo(1)'],
+    ['메뉴 등록', '메뉴판 사진을 찍거나 직접 넣어요', 'firstStepGo(2)'],
+    ['분석에서 원가율 확인', '남는 메뉴, 손해인 메뉴를 봐요', 'firstStepGo(3)'],
+  ];
+  box.innerHTML =
+    '<div class="fs-head"><span class="fs-title">처음이시죠? 이 3가지만 하면 돼요</span>' +
+    '<button type="button" class="fs-close" aria-label="닫기" onclick="hideFirstSteps()">✕</button></div>' +
+    steps.map((s, i) =>
+      `<button type="button" class="fs-step${st[i] ? ' done' : ''}" onclick="${s[2]}">` +
+      `<span class="fs-num">${st[i] ? '✓' : i + 1}</span>` +
+      `<span class="fs-text"><div class="fs-label">${s[0]}</div><div class="fs-desc">${s[1]}</div></span>` +
+      `<span class="fs-go">›</span></button>`).join('');
+  box.hidden = false;
+}
+function firstStepGo(n) {
+  if (n === 1) { navTo('ingredients'); startReceiptOcr(); }
+  else if (n === 2) { navTo('menus'); startMenuBoardOcr(); }
+  else navTo('stats');
+}
+function hideFirstSteps() { state.firstStepsHidden = true; saveState(); renderFirstSteps(); }
 // ── NAV ──
 function navTo(page) {
+  if (page === 'stats' && !DEMO_MODE && !state.firstStepsStats && (state.ingredients || []).length && (state.menus || []).length) { state.firstStepsStats = true; saveState(); }
   // 식자재 탭 = page-menus 안의 ingredients 서브탭으로 라우팅
   // 메뉴 탭 = page-menus 안의 menus 서브탭으로 라우팅
   let targetPage = page;
@@ -6436,6 +6565,7 @@ function logout() {
   { const r = document.getElementById('onb-login-row'); if (r) r.hidden = false; }
   document.querySelectorAll('.onb-panel').forEach((p, i) => p.classList.toggle('active', i === 0));
   document.querySelectorAll('.onb-dot').forEach((d, i) => d.classList.toggle('active', i === 0));
+  _onbSlide = 0; onbSlideGo(0);
   document.getElementById('onboard-next').textContent = '시작하기 →';
   document.getElementById('onboard-next').disabled = false;
   document.getElementById('onboard').classList.remove('hidden');
@@ -6573,6 +6703,7 @@ async function deleteAccount() {
   { const r = document.getElementById('onb-login-row'); if (r) r.hidden = false; }
   document.querySelectorAll('.onb-panel').forEach((p, i) => p.classList.toggle('active', i === 0));
   document.querySelectorAll('.onb-dot').forEach((d, i) => d.classList.toggle('active', i === 0));
+  _onbSlide = 0; onbSlideGo(0);
   document.getElementById('onboard-next').textContent = '시작하기 →';
   document.getElementById('onboard-next').disabled = false;
   document.getElementById('onboard').classList.remove('hidden');
@@ -7364,6 +7495,7 @@ function renderMenuGroupChips() {
 }
 
 function renderMenus() {
+  renderFirstSteps();
   renderMenuGroupChips();
   syncMonthNav();
 
@@ -10536,6 +10668,7 @@ function renderIngCatChips(ings) {
 
 // ── INGREDIENTS LIST RENDER ──
 function renderIngredients() {
+  renderFirstSteps();
   const list = document.getElementById('ingredients-list');
   if (!list) return;
   // 월 바 항상 갱신 (초기 렌더 포함)

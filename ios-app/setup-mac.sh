@@ -1,5 +1,6 @@
 #!/bin/sh
-# 원가계산기 아이폰 앱 — 맥북에서 처음 한 번 실행
+# 원가계산기 아이폰 앱 — 맥북에서 실행. Xcode 프로젝트(ios 폴더)를 만들고 앱 설정을 넣는다.
+# 여러 번 실행해도 된다: git pull 로 새 설정을 받은 뒤 다시 돌리면 같은 설정이 그대로 다시 들어간다.
 # 준비물: Xcode, Node.js, 이 폴더에 GoogleService-Info.plist (Firebase 콘솔에서 받기, README 2단계)
 set -e
 cd "$(dirname "$0")"
@@ -56,7 +57,7 @@ else
   echo "카카오 네이티브 앱 키가 아직 없어요 (capacitor.config.json). 카카오는 기본 브라우저 창으로 로그인해요."
 fi
 
-# 카메라·사진 사용 안내 문구 (없으면 아이폰이 사진 찍기·고르기를 막는다)
+# Info.plist 의 글자 값을 넣거나 바꾼다
 set_usage() {
   if /usr/libexec/PlistBuddy -c "Print :$1" "$PLIST" >/dev/null 2>&1; then
     /usr/libexec/PlistBuddy -c "Set :$1 $2" "$PLIST"
@@ -64,10 +65,9 @@ set_usage() {
     /usr/libexec/PlistBuddy -c "Add :$1 string $2" "$PLIST"
   fi
 }
-set_usage NSCameraUsageDescription "영수증과 메뉴판을 찍어 식자재와 메뉴를 등록할 때 카메라를 사용해요."
-set_usage NSPhotoLibraryUsageDescription "앨범에 있는 영수증·메뉴판·음식 사진을 골라 등록할 때 사진을 사용해요."
-set_usage NSPhotoLibraryAddUsageDescription "찍은 사진을 앨범에 저장할 때 사용해요."
-echo "카메라·사진 사용 안내: 넣었어요"
+
+# 앱스토어용 설정: 아이폰 전용, 세로 고정, 암호화 답, 카메라·사진 안내 문구 (configure-ios.py 위쪽 설명 참고)
+python3 configure-ios.py
 
 # 홈 화면 아이콘 아래에 나오는 앱 이름 (이미 만든 ios 폴더에도 반영되게 매번 넣는다)
 set_usage CFBundleDisplayName "원가계산기"
@@ -78,7 +78,13 @@ for f in ios/App/App/Assets.xcassets/AppIcon.appiconset/*.png; do
   [ -f "$f" ] && cp assets/AppIcon-1024.png "$f"
 done
 
+# 시작 화면(앱을 켤 때 잠깐 보이는 화면): 흰 바탕 가운데에 주판. 기본 Capacitor 그림 자리에 덮어쓴다
+for f in ios/App/App/Assets.xcassets/Splash.imageset/*.png; do
+  [ -f "$f" ] && cp assets/Splash-2732.png "$f"
+done
+echo "앱 아이콘·시작 화면: 넣었어요"
+
 npx cap sync ios
 echo ""
-echo "준비 끝! Xcode가 열리면 README.md 4단계부터 따라 해 주세요."
+echo "준비 끝! Xcode가 열리면 README.md 4단계부터 따라 해 주세요. (앱스토어에 올릴 때는 README 의 '앱스토어에 올리기')"
 npx cap open ios

@@ -4,6 +4,7 @@
   "webDir": "www",
   "server": {
     "url": "https://www.kimsiljang.com/cal/?source=ios",
+    "errorPath": "offline.html",
     "allowNavigation": [
       "www.kimsiljang.com",
       "kimsiljang.com",
