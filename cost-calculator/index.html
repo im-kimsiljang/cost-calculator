@@ -50,11 +50,6 @@
   import { getAuth, signInWithCredential, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, OAuthProvider, linkWithCredential, signInWithCustomToken, revokeAccessToken, signOut, deleteUser } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
   import { getFirestore, doc, setDoc, getDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
 
-  // 데모 모드에서는 Firebase 스킵
-  if (new URLSearchParams(location.search).get('demo') === '1') {
-    window.firebaseReady = false;
-  } else {
-
   const firebaseConfig = {
     apiKey: "AIzaSyA8hMB55pwsCv_pd8iWBO5LufFUTgV8xgg",
     authDomain: "kimsiljang-1e06d.firebaseapp.com",
@@ -63,6 +58,14 @@
     messagingSenderId: "807371329888",
     appId: "1:807371329888:web:827134a259e0dbedeb0e05"
   };
+
+  // 데모 모드에서는 Firebase 스킵 (로그인·저장 없음)
+  if (new URLSearchParams(location.search).get('demo') === '1') {
+    window.firebaseReady = false;
+    // 커뮤니티 글 읽기 전용: 커뮤니티 탭을 열 때만 만든다. 로그인(getAuth)을 붙이지 않아서 이 앱으로는 아무것도 쓸 수 없다
+    let readApp = null;
+    window.fbDemoReadApp = () => readApp || (readApp = initializeApp(firebaseConfig, 'demo-read'));
+  } else {
 
   const fbApp = initializeApp(firebaseConfig);
   const fbAuth = getAuth(fbApp);
@@ -1880,7 +1883,14 @@
   .rc-vendor { font-size: 15px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .rc-meta { font-size: 12px; color: var(--ink-mute); margin-top: 3px; }
   .rc-total { font-size: 15px; font-weight: 700; color: var(--ink); flex: none; }
+  .rc-icon.online { background: #eaf0ff; }
+  .rc-more { display: block; width: 100%; margin: 6px 0 8px; padding: 13px 0; border: 1px solid var(--rule); border-radius: 12px; background: var(--surface); color: var(--ink-soft); font-size: 14px; font-weight: 600; font-family: inherit; cursor: pointer; }
+  .rc-more:active { background: var(--bg); }
   .rd-summary { font-size: 13px; color: var(--ink-soft); margin-bottom: 12px; }
+  .rd-kind { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+  .rd-kind-label { font-size: 12px; font-weight: 500; color: var(--ink-mute); white-space: nowrap; }
+  .rd-kind-btn { flex: 1; padding: 8px 0; border-radius: 8px; border: 1.5px solid var(--rule); background: var(--bg); color: var(--ink-soft); font-size: 13px; font-weight: 600; font-family: inherit; cursor: pointer; }
+  .rd-kind-btn.on { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
   .rd-photo { margin-bottom: 16px; }
   .rd-photo img { width: 100%; max-height: 42vh; object-fit: contain; background: var(--bg); border-radius: 12px; border: 1px solid var(--rule); cursor: zoom-in; display: block; }
   .rd-photo-hint { font-size: 12px; color: var(--ink-mute); text-align: center; margin-top: 6px; }
@@ -3485,7 +3495,7 @@
         <button type="button" class="ing-add-outline-btn" onclick="openMenuEditor()">직접 등록</button>
         <button type="button" class="ing-add-icon-btn" onclick="startMenuBoardOcr()">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-          메뉴판 등록
+          메뉴 사진 등록
         </button>
       </div>
     </div>
@@ -3531,7 +3541,7 @@
           <button id="manual-add-btn" type="button" onclick="openIngredientManualAdd()" class="ing-add-outline-btn" style="display:flex;">직접 등록</button>
           <button type="button" class="ing-add-icon-btn" onclick="openIngredientAddSheet()">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1z"/><line x1="9" y1="9" x2="15" y2="9"/><line x1="9" y1="13" x2="15" y2="13"/></svg>
-            영수증 등록
+            영수증 사진 등록
           </button>
           </div>
         </div>
@@ -4293,6 +4303,11 @@
   </div>
   <div class="sheet-body">
     <div id="rd-summary" class="rd-summary"></div>
+    <div class="rd-kind">
+      <span class="rd-kind-label">산 곳</span>
+      <button type="button" class="rd-kind-btn" id="rd-kind-online" onclick="setReceiptKind('online')">📦 온라인</button>
+      <button type="button" class="rd-kind-btn" id="rd-kind-offline" onclick="setReceiptKind('offline')">🧾 매장</button>
+    </div>
     <div id="rd-photo" class="rd-photo"></div>
     <div class="rd-sub">이 영수증으로 등록한 품목</div>
     <div id="rd-items"></div>
@@ -6654,12 +6669,12 @@ ${menuRatioHitCardHTML()}
   const topIng = Object.values(ingCount).sort((a, b) => b.count - a.count)[0] || null;
 
   // 4) 구매처 비중
-  const ONLINE_KW = ['쿠팡', '컬리', '마켓컬리', '배민', '네이버', 'SSG', '이마트몰', 'G마켓', '지마켓', '11번가', '옥션', '인터파크', '홈쇼핑'];
+  // 영수증에 저장된 구분(vendorType)을 먼저 따르고, 없으면 구매처 이름으로 추정한다 — 영수증 목록의 아이콘과 같은 기준
   let onlineAmt = 0, offlineAmt = 0, noneAmt = 0;
   thisMonthItems.forEach(pi => {
     const amt = Number(pi.purchasePrice) || 0;
     if (!pi.vendor) noneAmt += amt;
-    else if (ONLINE_KW.some(kw => pi.vendor.includes(kw))) onlineAmt += amt;
+    else if (pi.vendorType ? pi.vendorType === 'online' : isOnlineVendorName(pi.vendor)) onlineAmt += amt;
     else offlineAmt += amt;
   });
   const grandTotal = onlineAmt + offlineAmt + noneAmt || 1;
@@ -6857,6 +6872,48 @@ function menuRatioHitCardHTML() {
       </div>`;
 }
 
+// ── 같은 식자재를 온라인과 매장 양쪽에서 샀을 때, 어느 쪽이 쌌는지 ──
+// 같은 식자재·단가 계산은 '오른 식자재'(computePriceChanges)와 같다: 이름이 같고 단위 종류(g·mL·개)가 같은 것끼리, g·mL·개 당 값으로.
+// 온라인/매장은 영수증 목록·구매처 비중과 같은 기준: 저장된 구분(vendorType) 먼저, 없으면 구매처 이름으로. 구매처가 없으면 뺀다.
+// 양쪽의 '가장 최근 구매'끼리 비교한다. 아래 경우는 비교하지 않는다:
+//   · 두 구매가 92일(약 3개월) 넘게 떨어져 있다 — 그 사이 값이 달라졌을 수 있다
+//   · 둘 중 나중 구매가 183일(약 6개월)보다 오래됐다 — 지금 값과 멀다
+//   · 4배 넘게 차이 난다 — 수량·단위를 잘못 넣었을 가능성이 크다 ('오른 식자재'와 같은 기준)
+//   · 차이가 5% 미만이거나, 보여 줄 금액(100g·100mL·1개 당)이 1원이 안 된다
+// bulk: 한 번에 산 양이 2배 넘게 다르다 (1kg 과 20kg 처럼) — 많이 살수록 싼 게 보통이라 문장에서 알려 준다
+function computeChannelPriceGaps() {
+  const DAY = 86400000;
+  const groups = {};
+  (state.purchaseItems || []).forEach(pi => {
+    if (pi.status === 'deleted' || !pi.vendor) return;
+    const up = piUnitPrice(pi);
+    if (!up) return;
+    const ing = pi.ingredientId && (state.ingredients || []).find(i => i.id === pi.ingredientId);
+    const name = (ing && ing.name) || pi.shortName || pi.name;
+    if (!name) return;
+    const kind = (pi.vendorType ? pi.vendorType === 'online' : isOnlineVendorName(pi.vendor)) ? 'online' : 'offline';
+    const key = name.replace(/\s+/g, '') + '|' + up.baseUnit;
+    const g = groups[key] = groups[key] || { name, baseUnit: up.baseUnit };
+    const t = piTime(pi);
+    if (!g[kind] || t > g[kind].t) g[kind] = { t, perBase: up.perBase, qty: up.perBase > 0 ? (Number(pi.purchasePrice) || 0) / up.perBase : 0, vendor: pi.vendor };
+  });
+  const gaps = [];
+  Object.values(groups).forEach(g => {
+    const on = g.online, off = g.offline;
+    if (!on || !off) return;
+    if (Math.abs(on.t - off.t) > 92 * DAY || Date.now() - Math.max(on.t, off.t) > 183 * DAY) return;
+    const cheapKind = on.perBase < off.perBase ? 'online' : 'offline';
+    const cheap = g[cheapKind], dear = cheapKind === 'online' ? off : on;
+    const ratio = cheap.perBase / dear.perBase;
+    if (!isFinite(ratio) || ratio <= 0.25 || ratio > 0.95) return;
+    const diff = Math.round((dear.perBase - cheap.perBase) * (g.baseUnit === '개' ? 1 : 100));
+    if (diff < 1) return;
+    const q = cheap.qty > 0 && dear.qty > 0 ? Math.max(cheap.qty, dear.qty) / Math.min(cheap.qty, dear.qty) : 1;
+    gaps.push({ name: g.name, baseUnit: g.baseUnit, cheapKind, cheapVendor: cheap.vendor, diff, pct: (1 - ratio) * 100, bulk: q > 2 });
+  });
+  return gaps.sort((a, b) => b.pct - a.pct);
+}
+
 // ── 분석 탭 맨 위 요약(한눈에 보기) ──
 // 화면에 이미 있는 숫자로만 문장을 만든다 (AI 호출 없음). 해당 자료가 없으면 그 문장은 뺀다.
 // 메뉴 원가율은 '지금 단가' 기준이고, 오른 식자재는 '가장 최근 구매 vs 바로 전 구매' 기준이라 고른 달과 상관이 없다.
@@ -6942,9 +6999,28 @@ function buildAnalysisInsight() {
     lines.push({ html: (lows.length === 1
       ? `${esc(l.m.name)} 원가율이 ${Math.round(l.ratio)}%로 낮은 편이에요.`
       : `${esc(l.m.name)}(${Math.round(l.ratio)}%) 등 ${lows.length}개는 원가율이 낮은 편이에요.`)
-      + ` 다른 메뉴와 세트로 묶어 보시면 어때요?` });
+      + ` 다른 메뉴와 세트로 묶어 보시면 어때요?`, low: true });
   }
-  return lines;
+
+  // ⑤ 같은 식자재를 온라인과 매장 양쪽에서 샀을 때: 차이가 가장 큰 것 하나 (같은 쪽이 싼 것이 더 있으면 '등 n가지')
+  const gaps = computeChannelPriceGaps();
+  if (gaps.length) {
+    const g = gaps[0];
+    const same = gaps.filter(x => x.cheapKind === g.cheapKind);
+    const per = (g.baseUnit === '개' ? '개당 ' : `100${g.baseUnit}당 `) + won(g.diff);
+    const side = g.cheapKind === 'online' ? ['온라인', '매장'] : ['매장', '온라인'];
+    // 이름 끝 글자에 받침이 있으면 '은', 없으면 '는' (한글이 아니면 '는')
+    const last = String(g.name).trim().slice(-1).charCodeAt(0);
+    const eun = last >= 0xAC00 && last <= 0xD7A3 && (last - 0xAC00) % 28 ? '은' : '는';
+    // 한 번에 산 양이 많이 다르면 '쌌어요'라고 잘라 말하지 않는다
+    const tail = (same.length > 1 ? same.some(x => x.bulk) : g.bulk) ? ` 산 양이 달라서 참고만 하세요.` : '';
+    lines.push({ html: same.length > 1
+      ? `${esc(g.name, 8)} 등 ${same.length}가지는 ${side[0]}이 ${side[1]}보다 쌌어요 (${esc(g.name, 8)} ${per}).${tail}`
+      : `${esc(g.name, 8)}${eun} ${side[0]}(${esc(g.cheapVendor, 8)})이 ${side[1]}보다 ${per} 쌌어요.${tail}` });
+  }
+  // 다섯 문장까지만: 넘치면 ④ 낮은 메뉴 문장부터 뺀다 (지금은 최대 다섯이라 빠지는 일은 없다)
+  if (lines.length > 5) { const i = lines.findIndex(l => l.low); if (i >= 0) lines.splice(i, 1); }
+  return lines.slice(0, 5);
 }
 function analysisInsightCardHTML() {
   let lines = [];
@@ -9584,14 +9660,19 @@ function saveOcrItems() {
   classifyPurchaseItems(newPurchaseItems);
 }
 
+// 이름만 보고 온라인몰인지 (영수증에 저장된 구분 값이 없을 때 쓴다)
+const ONLINE_VENDOR_NAMES = ['쿠팡', '식봄', '프레시웨이', '이웃삼촌', '푸드팡', '네이버', '컬리', 'ssg', '쓱', '오아시스', 'b마트', '배민', 'g마켓', '지마켓', '11번가', '옥션', '이마트몰', '인터파크', '홈쇼핑'];
+function isOnlineVendorName(vendor) {
+  const v = String(vendor || '').toLowerCase();
+  return ONLINE_VENDOR_NAMES.some(n => v.includes(n));
+}
 // 구매처 온라인/오프라인 자동 추정
 function guessVendorType(vendor) {
   const v = String(vendor || '').toLowerCase();
-  const onlineVendors = ['쿠팡', '식봄', '프레시웨이', '이웃삼촌', '푸드팡', '네이버', '마켓컬리', 'ssg', '오아시스', 'b마트'];
-  if (onlineVendors.some(ov => v.includes(ov.toLowerCase()))) return 'online';
+  if (isOnlineVendorName(v)) return 'online';
   const offlineVendors = ['마트', '시장', '도매', '백화점', '하나로', '이마트', '홈플러스', '롯데마트', '코스트코', '모노'];
   if (offlineVendors.some(ov => v.includes(ov.toLowerCase()))) return 'offline';
-  return 'online';
+  return 'offline'; // 모르는 곳은 매장으로 본다 (온라인은 화면 캡처이거나 알려진 온라인몰 이름일 때만)
 }
 
 // 아주 가벼운 카테고리 추정 (이름 기반)
@@ -10543,6 +10624,7 @@ function switchIngTab(tab) {
   // 2026-12: '영수증 상품 목록' 탭을 없앴다. 예전 호출은 영수증 탭으로 보낸다.
   if (tab === 'purchase') tab = 'receipt';
   ingSubTab = tab;
+  rcMoreSteps = 0; // 영수증 '이전 달 더 보기'는 탭을 옮기면 처음으로
   document.getElementById('purchase-items-view').hidden = tab !== 'purchase';
   document.getElementById('classified-ingredients-view').hidden = tab !== 'ingredient';
   document.getElementById('receipt-list-view').hidden = tab !== 'receipt';
@@ -11385,27 +11467,83 @@ function renderReceiptList() {
   };
   const monthSum = {};
   groups.forEach(g => { const k = monthKey(g); monthSum[k] = (monthSum[k] || 0) + g.total; });
+  // 영수증이 많으면 최근 달만 먼저 보여 주고, 맨 아래 '이전 달 더 보기'로 이어서 본다 (달은 쪼개지 않는다)
+  const shown = receiptShownCount(groups.map(monthKey), rcMoreSteps);
   let lastKey = null;
-  list.innerHTML = groups.map(g => {
+  list.innerHTML = groups.slice(0, shown).map(g => {
     const k = monthKey(g);
+    const online = receiptKind(g) === 'online';
     const head = k !== lastKey ? `<div class="rc-month">${k || '날짜 없음'} · ${fmtWon(monthSum[k])}</div>` : '';
     lastKey = k;
     return head + `
     <div class="rc-card" onclick="openReceiptDetail('${g.id}')">
-      <div class="rc-icon">🧾</div>
+      <div class="rc-icon${online ? ' online' : ''}" title="${online ? '온라인' : '매장'}">${online ? '📦' : '🧾'}</div>
       <div class="rc-body">
         <div class="rc-vendor">${escapeHTML(g.vendor || '구매처 없음')}</div>
         <div class="rc-meta">${g.date ? fmtDate(g.date) + ' · ' : ''}품목 ${g.items.length}개</div>
       </div>
       <div class="rc-total">${fmtWon(g.total)}</div>
     </div>`;
-  }).join('');
+  }).join('') + (shown < groups.length ? '<button type="button" class="rc-more" onclick="showMoreReceipts()">이전 달 더 보기</button>' : '');
+}
+
+// 영수증 목록에서 한 번에 보여 줄 건수. keys = 최근 것부터 영수증마다의 달.
+// 한 묶음 = 달 단위로 채우다가 (3개월 이상이면서 20건 이상) 이거나 60건 이상이 되면 멈춘다. '더 보기'를 누를 때마다 한 묶음씩 더.
+const RC_PAGE_MONTHS = 3, RC_PAGE_MIN = 20, RC_PAGE_MAX = 60;
+var rcMoreSteps = 0; // var: 화면을 처음 그릴 때 switchIngTab 이 먼저 불려도 되게
+function receiptShownCount(keys, moreSteps) {
+  let i = 0;
+  for (let step = 0; step <= moreSteps && i < keys.length; step++) {
+    let months = 0, count = 0;
+    while (i < keys.length) {
+      const k = keys[i];
+      while (i < keys.length && keys[i] === k) { i++; count++; }
+      months++;
+      if ((months >= RC_PAGE_MONTHS && count >= RC_PAGE_MIN) || count >= RC_PAGE_MAX) break;
+    }
+  }
+  return i;
+}
+function showMoreReceipts() {
+  rcMoreSteps++;
+  renderReceiptList();
+}
+
+// 영수증이 온라인 주문인지 매장 구매인지. 품목에 저장된 값(vendorType)이 있으면 많은 쪽, 없으면 구매처 이름으로 추정.
+function receiptKind(g) {
+  let on = 0, off = 0;
+  g.items.forEach(pi => { if (pi.vendorType === 'online') on++; else if (pi.vendorType === 'offline') off++; });
+  if (on || off) return on >= off ? 'online' : 'offline';
+  return isOnlineVendorName(g.vendor) ? 'online' : 'offline';
+}
+let _rdReceiptId = null; // 지금 열어 본 영수증
+function updateReceiptKindUI(kind) {
+  document.getElementById('rd-kind-online').classList.toggle('on', kind === 'online');
+  document.getElementById('rd-kind-offline').classList.toggle('on', kind === 'offline');
+}
+// 영수증 상세에서 온라인/매장을 바꾼다 — 그 영수증 품목 전부와, 같은 구매처로 적힌 연결 식자재에 저장한다
+function setReceiptKind(kind) {
+  const g = groupReceipts(state.purchaseItems || []).find(x => x.id === _rdReceiptId);
+  if (!g || receiptKind(g) === kind && g.items.every(pi => pi.vendorType === kind)) return updateReceiptKindUI(kind);
+  const now = Date.now();
+  g.items.forEach(pi => {
+    pi.vendorType = kind;
+    pi.updatedAt = now;
+    const ing = pi.ingredientId && (state.ingredients || []).find(x => x.id === pi.ingredientId);
+    if (ing && (ing.vendor || '') === (pi.vendor || '') && ing.vendorType !== kind) { ing.vendorType = kind; ing.updatedAt = now; }
+  });
+  saveState();
+  updateReceiptKindUI(kind);
+  renderReceiptList();
+  showToast(kind === 'online' ? '온라인으로 바꿨어요' : '매장으로 바꿨어요');
 }
 
 async function openReceiptDetail(rid) {
   const g = groupReceipts(state.purchaseItems || []).find(x => x.id === rid);
   if (!g) return;
   document.getElementById('rd-title').textContent = g.vendor || '영수증';
+  _rdReceiptId = rid;
+  updateReceiptKindUI(receiptKind(g));
   document.getElementById('rd-summary').textContent =
     `${g.date ? fmtDate(g.date) + ' · ' : ''}품목 ${g.items.length}개 · 합계 ${fmtWon(g.total)}`;
   document.getElementById('rd-items').innerHTML = g.items.map(pi => {
@@ -12105,9 +12243,24 @@ async function renderCommunity() {
   const box = document.getElementById('cm-box');
   if (!box) return;
   const say = (msg) => { box.innerHTML = '<div style="text-align:center;color:var(--ink-mute);font-size:14px;padding:36px 0;line-height:1.7;">' + msg + '</div>'; };
-  if (DEMO_MODE) { say('체험 화면에서는 커뮤니티를 볼 수 없어요.<br>로그인하면 다른 사장님들의 글을 볼 수 있어요.'); return; }
   _cmMounting = true;
   try {
+    if (DEMO_MODE) {
+      // 체험 화면: 실제 글을 읽기만 한다. 로그인 정보(auth)를 넘기지 않아서 부품의 글쓰기·도움돼요·신고·차단은
+      // 모두 '로그인이 필요해요' 단계에서 멈추고 아무것도 저장하지 않는다. 그때 나오는 안내만 체험 화면 말로 바꾼다.
+      if (!window.fbDemoReadApp) throw new Error('offline');
+      const { mountCommunity } = await import('/common/community.js?v=1');
+      box.innerHTML = '';
+      _cm = mountCommunity(box, {
+        app: window.fbDemoReadApp(), auth: null, svc: 'cal',
+        login: { open: () => {} },   // 체험 화면의 가짜 로그인 창은 열지 않는다
+        toast: () => showToast('예시 화면이에요. 가입하면 글을 쓸 수 있어요', 2800),
+        fabBottom: 84,
+        width: 480,
+      });
+      _cm.refresh();
+      return;
+    }
     if (!window.firebaseReady) {
       await new Promise(r => { const c = setInterval(() => { if (window.firebaseReady) { clearInterval(c); r(); } }, 200); setTimeout(() => { clearInterval(c); r(); }, 5000); });
     }
@@ -12324,8 +12477,10 @@ function buildBakerySample(idTag = '') {
   };
   // 영수증: [몇 달 전, 날짜, 구매처, [[식자재, 가격], ...]] — 오래된 것부터 (수정 창은 마지막 구매를 보여 준다)
   // 버터·우유·계란은 이번 달에 올랐고(분석 탭 '오른 식자재'), 팥앙금은 내렸다
+  // 줄 끝의 숫자: 그 줄만 다른 영수증(몇 번째인지, 1부터)에 넣는다 — 구매 내역 id(pi_demo_줄 위치)는 그대로 두고 구매처·날짜만 그 영수증 것을 쓴다.
+  //   두 달 전 버터 한 번을 쿠팡에서 산 것으로 해서, 요약의 '온라인이 매장보다 쌌어요' 문장이 나온다 (금액·달·지금 단가는 그대로)
   const RECEIPTS = [
-    [2, 3,  MART,    [['ing_flour_s', 32000], ['ing_flour_w', 30000], ['ing_butter', 86000], ['ing_milk', 24000], ['ing_egg', 15600], ['ing_sugar', 24000], ['ing_salt', 4500]]],
+    [2, 3,  MART,    [['ing_flour_s', 32000], ['ing_flour_w', 30000], ['ing_butter', 86000, 3], ['ing_milk', 24000], ['ing_egg', 15600], ['ing_sugar', 24000], ['ing_salt', 4500]]],
     [2, 6,  BAKE,    [['ing_yeast', 6500], ['ing_anko', 24000], ['ing_ccheese', 27000], ['ing_choco', 14000]]],
     [2, 10, COUPANG, [['ing_bean', 56000], ['ing_syrup', 9000], ['ing_cup', 18000]]],
     [2, 18, MART,    [['ing_milk', 24000], ['ing_egg', 15600], ['ing_cream', 19600]]],
@@ -12340,16 +12495,18 @@ function buildBakerySample(idTag = '') {
   ];
   const demoPurchaseItems = [];
   const lastBuy = {}; // 식자재별 마지막 구매 { price, vendor, at }
-  RECEIPTS.forEach(([k, d, vendor, lines], ri) => {
-    const date = dayOf(k, d);
-    const at = new Date(date).getTime() + ri; // 같은 날로 몰려도 순서가 유지되게
-    const vendorType = vendor === COUPANG ? 'online' : 'offline';
-    lines.forEach(([ingId, price], li) => {
+  RECEIPTS.forEach(([, , , lines], ri) => {
+    lines.forEach(([ingId, price, moveTo], li) => {
+      const rcNo = moveTo || ri + 1; // 이 줄이 들어갈 영수증 번호
+      const [k, d, vendor] = RECEIPTS[rcNo - 1];
+      const date = dayOf(k, d);
+      const at = new Date(date).getTime() + rcNo - 1; // 같은 날로 몰려도 순서가 유지되게
+      const vendorType = vendor === COUPANG ? 'online' : 'offline';
       const [name, category, unit, amount] = ING[ingId];
       demoPurchaseItems.push({
         id: T(`pi_demo_${ri + 1}_${li + 1}`), name, category,
         purchaseUnit: unit, purchaseAmount: amount, purchasePrice: price,
-        vendor, vendorType, purchaseDate: date, receiptId: T(`rc_demo_${ri + 1}`),
+        vendor, vendorType, purchaseDate: date, receiptId: T(`rc_demo_${rcNo}`),
         shortName: name, ingredientId: T(ingId), status: 'active', createdAt: at, updatedAt: at,
       });
       lastBuy[ingId] = { price, vendor, vendorType, at };
