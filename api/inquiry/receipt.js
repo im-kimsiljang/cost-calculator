@@ -49,6 +49,26 @@ function buildMail(category) {
   return { subject, html, text };
 }
 
+// 슬랙 #contact 알림: 새 문의가 왔다는 사실과 종류만 알린다. 같은 문의는 한 번만(slackNotifiedAt).
+// 이름·연락처·이메일·문의 내용은 슬랙에 보내지 않는다(내용은 관리 화면에서 본다). 실패해도 접수·메일에는 영향이 없다.
+// SLACK_CONTACT_WEBHOOK_URL(슬랙 수신 웹훅 주소)이 없으면 아무것도 하지 않는다.
+async function notifySlack(ref, f, id, now) {
+  const url = process.env.SLACK_CONTACT_WEBHOOK_URL;
+  if (!url || f.slackNotifiedAt) return;
+  try {
+    await ref.update({ slackNotifiedAt: now });
+    const kind = CATEGORIES.includes(f.category) ? f.category : '문의';
+    const r = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: `📩 홈페이지에 새 문의가 왔어요 — *${kind}*\n내용은 관리 화면의 고객 의견에서 확인해 주세요.` }),
+    });
+    if (!r.ok) console.error('[inquiry/receipt]', id, 'slack status', r.status);
+  } catch (e) {
+    console.error('[inquiry/receipt]', id, 'slack failed');
+  }
+}
+
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method Not Allowed' });
@@ -66,6 +86,7 @@ module.exports = async function handler(req, res) {
     const now = Date.now();
     const age = now - new Date(f.createdAt || 0).getTime();
     if (f.source !== 'home' || f.uid !== 'guest' || !(age >= -60000 && age < FRESH_MS)) return res.status(200).json({ ok: true, skipped: true, reason: 'not_eligible' });
+    await notifySlack(ref, f, id, now); // 메일을 못 보내는 경우에도 알림은 나간다
     if (f.receiptMailedAt) return res.status(200).json({ ok: true, skipped: true, reason: 'already_sent' });
     const email = String(f.userEmail || '').trim();
     if (!okEmail(email)) return res.status(200).json({ ok: true, skipped: true, reason: 'no_email' });
