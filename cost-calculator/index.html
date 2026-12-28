@@ -2090,6 +2090,11 @@
   .mnav-row:has(.mnav-actions) .mnav-today { display: none; }
   .mnav-total { font-size: 12px; color: var(--ink-mute); font-weight: 500; margin: -4px 2px 10px; }
   .mnav-total:empty { display: none; }
+  /* 달 선택 없이 등록 버튼만 있는 줄: 두 버튼이 줄을 반씩 채운다 */
+  .mnav-row > .mnav-actions:only-child { flex: 1; }
+  .mnav-row > .mnav-actions:only-child > button { flex: 1; justify-content: center; }
+  .rc-month { font-size: 12px; font-weight: 700; color: var(--ink-mute); margin: 14px 2px 6px; }
+  .rc-month:first-child { margin-top: 2px; }
   /* 달 고르는 창 */
   .mpick-year { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 4px 0 16px; }
   .mpick-year b { font-size: 18px; font-weight: 800; min-width: 84px; text-align: center; }
@@ -3434,9 +3439,8 @@
 
   <!-- 메뉴 뷰 -->
   <div id="menus-view">
-    <!-- 한 줄: 달 선택 + 메뉴 등록 버튼 -->
+    <!-- 메뉴 등록 버튼 -->
     <div class="mnav-row">
-      <div class="mnav-wrap"><div class="mnav"><button type="button" class="mnav-arrow" onclick="changeMonth(-1)" aria-label="이전 달">‹</button><button type="button" class="mnav-label" onclick="openMonthPicker()"><span id="menus-month-label"></span><span class="mnav-caret">▾</span></button><button type="button" class="mnav-arrow" onclick="changeMonth(1)" aria-label="다음 달">›</button></div><button type="button" class="mnav-today" onclick="goThisMonth()" hidden>이번 달</button></div>
       <div class="mnav-actions">
         <button type="button" class="ing-add-outline-btn" onclick="openMenuEditor()">직접 등록</button>
         <button type="button" class="ing-add-icon-btn" onclick="startMenuBoardOcr()">
@@ -3481,9 +3485,8 @@
 
       <!-- 월 바 (구매항목 탭에서만 표시) -->
       <div id="ing-month-bar">
-        <!-- 한 줄: 달 선택 + 등록 버튼 -->
+        <!-- 등록 버튼 -->
         <div class="mnav-row">
-          <div class="mnav-wrap"><div class="mnav"><button type="button" class="mnav-arrow" id="pi-month-prev" onclick="changeMonth(-1)" aria-label="이전 달">‹</button><button type="button" class="mnav-label" onclick="openMonthPicker()"><span id="pi-month-label"></span><span class="mnav-caret">▾</span></button><button type="button" class="mnav-arrow" id="pi-month-next" onclick="changeMonth(1)" aria-label="다음 달">›</button></div><button type="button" class="mnav-today" onclick="goThisMonth()" hidden>이번 달</button></div>
           <div class="mnav-actions">
           <button id="manual-add-btn" type="button" onclick="openIngredientManualAdd()" class="ing-add-outline-btn" style="display:flex;">직접 등록</button>
           <button type="button" class="ing-add-icon-btn" onclick="openIngredientAddSheet()">
@@ -3492,7 +3495,6 @@
           </button>
           </div>
         </div>
-        <div id="pi-month-total" class="mnav-total"></div>
       </div>
 
       <!-- 탭: 구매항목 / 식자재품목 -->
@@ -11218,10 +11220,9 @@ function groupReceipts(items) {
 function renderReceiptList() {
   const list = document.getElementById('receipt-list');
   if (!list) return;
-  const monthItems = getPiMonthItems();
-  updateMonthBar(monthItems);
+  // 달로 거르지 않고 전부 보여준다 (최근 영수증이 위, 달이 바뀌는 곳에 머리글)
   const hasAny = (state.purchaseItems || []).some(pi => pi.receiptId);
-  const groups = groupReceipts(monthItems);
+  const groups = groupReceipts(state.purchaseItems || []);
   if (!hasAny) {
     list.innerHTML = `
       <div class="empty-state">
@@ -11232,16 +11233,18 @@ function renderReceiptList() {
       </div>`;
     return;
   }
-  if (!groups.length) {
-    list.innerHTML = `
-      <div class="empty-state">
-        <div class="emoji">📭</div>
-        <div class="title">${piSelectedYear}년 ${piSelectedMonth + 1}월에 등록한 영수증이 없어요</div>
-        <div class="desc">다른 월을 확인해 보세요</div>
-      </div>`;
-    return;
-  }
-  list.innerHTML = groups.map(g => `
+  const monthKey = g => {
+    const d = g.date ? new Date(g.date) : new Date(g.createdAt || 0);
+    return isNaN(d) ? '' : `${d.getFullYear()}년 ${d.getMonth() + 1}월`;
+  };
+  const monthSum = {};
+  groups.forEach(g => { const k = monthKey(g); monthSum[k] = (monthSum[k] || 0) + g.total; });
+  let lastKey = null;
+  list.innerHTML = groups.map(g => {
+    const k = monthKey(g);
+    const head = k !== lastKey ? `<div class="rc-month">${k || '날짜 없음'} · ${fmtWon(monthSum[k])}</div>` : '';
+    lastKey = k;
+    return head + `
     <div class="rc-card" onclick="openReceiptDetail('${g.id}')">
       <div class="rc-icon">🧾</div>
       <div class="rc-body">
@@ -11249,7 +11252,8 @@ function renderReceiptList() {
         <div class="rc-meta">${g.date ? fmtDate(g.date) + ' · ' : ''}품목 ${g.items.length}개</div>
       </div>
       <div class="rc-total">${fmtWon(g.total)}</div>
-    </div>`).join('');
+    </div>`;
+  }).join('');
 }
 
 async function openReceiptDetail(rid) {
