@@ -306,6 +306,10 @@
   .last-login-badge { display: none; position: absolute; top: -9px; right: 12px; padding: 2px 8px; border-radius: 10px; background: var(--primary); color: #fff; font-size: 11px; font-weight: 700; }
   .is-last .last-login-badge { display: inline-block; }
 
+  .review-login-link { display: block; margin: 10px auto 0; padding: 8px 12px; background: none; border: 0; font-size: 12px; color: var(--ink-mute); text-decoration: underline; cursor: pointer; }
+  #review-login-form { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+  #review-login-form[hidden] { display: none; }
+  #review-login-form .form-input { font-size: 16px; }
   .login-note {
     margin-top: 14px;
     font-size: 12px;
@@ -3405,11 +3409,10 @@
     <div class="login-cta-card" style="background:var(--surface);border-radius:16px;padding:22px 20px;box-shadow:var(--shadow);margin-bottom:22px;text-align:center;">
       <div style="font-size:36px;margin-bottom:6px;">🔐</div>
       <div style="font-size:16px;font-weight:700;margin-bottom:4px;">우리가게 메뉴 원가율을 관리해보세요</div>
-      <div style="font-size:13px;color:var(--ink-mute);margin-bottom:18px;line-height:1.55;">구글로 로그인하면 메뉴별 원가·이익이<br>자동으로 계산·저장됩니다</div>
-      <button class="cta-btn" onclick="openLoginSheet()">
-        <svg viewBox="0 0 24 24" width="16" height="16" style="margin-right:4px;"><path fill="#fff" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#fff" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#fff" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#fff" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
-        구글로 로그인
-      </button>
+      <div style="font-size:13px;color:var(--ink-mute);margin-bottom:18px;line-height:1.55;">로그인하면 메뉴별 원가·이익이<br>자동으로 계산·저장됩니다</div>
+      <button class="cta-btn" onclick="openLoginSheet()">로그인하고 시작하기</button>
+      <!-- 로그인하지 않고 예시 가게(김실장 베이커리)를 둘러보는 길. 체험 화면 안에서는 숨긴다 -->
+      <div id="guest-demo-row" style="margin-top:10px;"><button class="cta-btn ghost" onclick="openDemoTour()">예시 가게 둘러보기</button></div>
     </div>
 
     <div class="list-header">
@@ -3718,9 +3721,9 @@
       <div class="setting-label">로그아웃</div>
       <div class="setting-value">›</div>
     </div>
-    <div class="setting-row" onclick="confirmDeleteAccount()" style="opacity:0.55;">
+    <div class="setting-row" onclick="confirmDeleteAccount()">
       <div class="setting-icon" style="background:var(--rule);color:var(--ink-mute);"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="17" y1="8" x2="23" y2="14"/><line x1="23" y1="8" x2="17" y2="14"/></svg></div>
-      <div class="setting-label" style="color:var(--ink-mute);">회원탈퇴</div>
+      <div class="setting-label">회원탈퇴</div>
       <div class="setting-value">›</div>
     </div>
   </div>
@@ -4716,7 +4719,7 @@
 <div class="sheet" id="limit-sheet">
   <div class="sheet-handle"></div>
   <div class="sheet-header">
-    <div class="sheet-title">무료 플랜 한도</div>
+    <div class="sheet-title" id="limit-sheet-head">무료 플랜 한도</div>
     <button class="sheet-close" onclick="closeSheet()">✕</button>
   </div>
   <div class="sheet-body">
@@ -4867,6 +4870,15 @@
       <span class="last-login-badge">지난번에 사용</span>
     </button>
     <div class="login-note"><a href="/terms/" style="color:var(--primary);text-decoration:underline;">서비스 이용약관</a>과 <a href="/privacy/" style="color:var(--primary);text-decoration:underline;">개인정보 처리방침</a>을 확인할 수 있어요.<br>처음 오셨다면 다음 화면에서 동의하고 가입해요.</div>
+    <!-- 스토어 심사용 로그인: 앱 안(또는 ?review=1)에서만 보인다. 서버(/api/auth/review)가 심사용 계정 하나로만 들여보낸다 -->
+    <div id="review-login" hidden>
+      <button type="button" class="review-login-link" id="review-login-toggle" onclick="toggleReviewLogin()">심사용 로그인</button>
+      <form id="review-login-form" hidden onsubmit="loginWithReview(event)">
+        <input class="form-input" id="review-login-id" type="text" placeholder="아이디" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="100">
+        <input class="form-input" id="review-login-pw" type="password" placeholder="비밀번호" autocomplete="off" maxlength="200">
+        <button type="submit" class="save-btn quiet" id="review-login-submit">로그인</button>
+      </form>
+    </div>
   </div>
 </div>
 
@@ -5036,7 +5048,15 @@ const URL_PARAMS = new URLSearchParams(location.search);
 const DEMO_MODE = URL_PARAMS.get('demo') === '1';
 const DEMO_SCREEN = URL_PARAMS.get('screen');
 const DEMO_STATE = URL_PARAMS.get('state'); // 'guest' | 'member' | 'onboarding'
+// 사람이 둘러보는 체험 화면인지 (갤러리·캡처용 ?screen= ?state= 와 자동 캡처는 뺀다).
+// 체험 화면에서는 실제 로그인이 켜지지 않는다 → 로그인·로그아웃을 누르면 실제 화면(/cal/)으로 보낸다.
+const DEMO_TOUR = DEMO_MODE && !DEMO_SCREEN && !DEMO_STATE && !navigator.webdriver;
+function leaveDemoToLogin() {
+  try { localStorage.removeItem('restaurant-cost-calc-v2-demo'); } catch (_) {}
+  location.href = location.pathname + '#login';
+}
 const DEMO_CAT = URL_PARAMS.get('cat');      // 업종 id (e.g. 'salad', 'korean' — 미지정 시 'korean')
+const DEMO_SHOP = URL_PARAMS.get('shop');    // 체험 화면에 보여 줄 예시 가게: 'gimbap' 이면 김실장 김밥, 없으면 김실장 베이커리
 
 const STORE_KEY = DEMO_MODE
   ? 'restaurant-cost-calc-v2-demo'
@@ -5257,8 +5277,10 @@ const IS_STORE_APP = IS_ANDROID_APP || IS_IOS_APP;
 // 반드시 구글 '개발자 제공 결제' 등록과 구글이 요구하는 연동(결제 선택 화면·거래 보고)을 끝낸 뒤에만 true.
 // 켤 때 함께: alba-manager/alba/index.html 의 같은 이름 스위치, 약관의 '결제는 웹에서만' 조항.
 const ANDROID_PAY_OPEN = false;
-// 결제·가격·업그레이드 화면을 숨길지. 아이폰 앱은 항상 숨긴다 (애플 인앱결제는 따로 만든다)
-const HIDE_PAY = IS_IOS_APP || (IS_ANDROID_APP && !ANDROID_PAY_OPEN);
+// ── 아이폰 앱 결제 스위치 ── 나중에 애플 인앱결제를 붙이고 심사를 통과한 뒤에만 true (지금은 구매 화면 없이 무료 기능만)
+const IOS_PAY_OPEN = false;
+// 결제·가격·업그레이드 화면을 숨길지
+const HIDE_PAY = (IS_IOS_APP && !IOS_PAY_OPEN) || (IS_ANDROID_APP && !ANDROID_PAY_OPEN);
 // 토스 결제 스크립트는 결제를 여는 곳에서만 불러온다 (f78b563 에서 실수로 지워진 것을 되살림 — 지우지 말 것)
 if (!HIDE_PAY) {
   const tossScript = document.createElement('script');
@@ -5899,10 +5921,13 @@ function handleAuthClick() {
 function openLoginSheet() {
   // 이미 로그인된 경우 계정 시트로 전환
   if (state.user) { openAccountSheet(); return; }
+  if (DEMO_TOUR) { leaveDemoToLogin(); return; } // 체험 화면에서는 로그인할 수 없다 → 실제 화면에서 로그인 창을 연다
   const appleBtn = document.getElementById('apple-login-btn');
   if (appleBtn) appleBtn.hidden = !APPLE_LOGIN_ENABLED;
   const kakaoBtn = document.getElementById('kakao-login-btn');
   if (kakaoBtn) kakaoBtn.hidden = !KAKAO_LOGIN_ENABLED;
+  const reviewBox = document.getElementById('review-login');
+  if (reviewBox) reviewBox.hidden = !REVIEW_LOGIN_SHOWN;
   markLastLogin();
   const onb = document.getElementById('onboard');
   document.body.classList.toggle('over-onboard', !!(onb && !onb.classList.contains('hidden')));
@@ -6066,14 +6091,14 @@ async function handleFirebaseUser(u) {
   // 처음 가입한 사장님(첫 안내 화면에서 로그인): 업종 고르기로 바로 넘어간다
   else if (onboardEl && !onboardEl.classList.contains('hidden') && _onbStep === 0) onbNext();
   showToast('👋 ' + withNim(getDisplayName()) + ' 환영합니다');
-  maybeLoadBakerySample(); // ?sample=bakery 로 열었을 때만 (서버 자료를 다 받은 뒤)
+  maybeLoadSample(); // ?sample=bakery · ?sample=gimbap 로 열었을 때만 (서버 자료를 다 받은 뒤)
 }
 
 // ── 같은 이메일 계정 연결 + 지난번 로그인 방법 ──
 // 같은 이메일로 이미 다른 방법(Google/Apple)으로 가입돼 있으면 Firebase 가 새 계정을 만들지 않고 오류를 낸다.
 // 그때 원래 방법으로 로그인하게 하고, 로그인되면 방금 시도한 방법을 그 계정에 붙인다 → 다음부터는 둘 다 같은 계정.
 const LAST_LOGIN_KEY = 'ksj-last-login';   // 'google' | 'apple' (이 기기에서 마지막으로 쓴 방법, 개인정보 아님)
-const LOGIN_LABEL = { google: 'Google', apple: 'Apple', kakao: '카카오' };
+const LOGIN_LABEL = { google: 'Google', apple: 'Apple', kakao: '카카오', review: '심사용 계정' };
 let _loginAttemptCred = null;   // 이번 로그인 시도의 자격 (연결용)
 let _pendingLinkCred = null;    // 원래 방법으로 로그인한 뒤 붙일 자격
 let _pendingLinkMethod = null;
@@ -6152,6 +6177,40 @@ function markLastLogin() {
     const on = btn.dataset.login === last;
     btn.classList.toggle('is-last', on);
   });
+}
+
+// ── 스토어 심사용 로그인 ──
+// 애플·구글 심사자는 구글·카카오·Apple 계정으로 로그인하기 어렵다(낯선 곳 로그인은 본인 확인에 막힘).
+// 앱 안(또는 주소에 ?review=1)에서만 로그인 창 맨 아래에 작은 입구를 보여 준다. 아이디·비밀번호는 서버 환경 변수와 맞춰 보고,
+// 맞으면 심사용 계정 하나로만 로그인한다 (api/auth/review.js). 일반 회원 가입·로그인과는 상관없다.
+const REVIEW_LOGIN_SHOWN = IS_STORE_APP || new URLSearchParams(location.search).get('review') === '1';
+function toggleReviewLogin() {
+  const f = document.getElementById('review-login-form');
+  if (!f) return;
+  f.hidden = !f.hidden;
+  if (!f.hidden) { const i = document.getElementById('review-login-id'); if (i) i.focus(); }
+}
+async function loginWithReview(ev) {
+  if (ev) ev.preventDefault();
+  const idEl = document.getElementById('review-login-id'), pwEl = document.getElementById('review-login-pw');
+  const btn = document.getElementById('review-login-submit');
+  const id = (idEl.value || '').trim(), password = pwEl.value || '';
+  if (!id || !password) { showToast('아이디와 비밀번호를 넣어 주세요'); return; }
+  btn.disabled = true;
+  try {
+    const res = await fetch('/api/auth/review', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, password }) });
+    const j = await res.json().catch(() => ({}));
+    if (res.status === 429) { showToast('여러 번 틀려서 잠시 막혔어요. 15분 뒤에 다시 해 주세요'); return; }
+    if (res.status === 401) { showToast('아이디나 비밀번호가 맞지 않아요'); return; }
+    if (!res.ok || !j.token) { showToast('심사용 로그인을 지금 쓸 수 없어요'); return; }
+    pwEl.value = '';
+    if (!window.firebaseReady || !window.fbSignInWithCustomToken) { showToast('로그인 준비 중이에요. 잠시 뒤 다시 해 주세요'); return; }
+    const result = await window.fbSignInWithCustomToken(window.fbAuth, j.token);
+    closeSheet();
+    await finishLogin(result.user, 'review');
+  } catch (e) {
+    showToast('로그인하지 못했어요. 다시 시도해 주세요');
+  } finally { btn.disabled = false; }
 }
 
 // ── 카카오 로그인 ──
@@ -6356,6 +6415,7 @@ function logout() {
     '로그아웃할까요?\n\n' +
     '등록한 식자재와 메뉴는 안전하게 저장돼 있어서\n' +
     '다시 로그인하면 그대로 볼 수 있어요.';
+  if (DEMO_TOUR) { leaveDemoToLogin(); return; } // 체험 화면의 로그아웃 = 체험을 끝내고 실제 화면으로
   if (!confirm(confirmMsg)) return;
 
   // Firebase 세션 해제 (비동기 처리)
@@ -6398,7 +6458,7 @@ function confirmDeleteAccount() {
     '• 모든 식자재 및 구매 항목\n' +
     '• 스캔된 영수증 사진\n' +
     '• 가게 정보 및 설정 전체\n' +
-    '• 프리미엄 구독 정보\n\n' +
+    (HIDE_PAY ? '\n' : '• 프리미엄 구독 정보\n\n') +
     '정말 탈퇴하시겠어요?'
   );
   if (!step1) return;
@@ -9658,7 +9718,9 @@ function saveOcrItems() {
       return;
     }
     if (picked.length > remaining) {
-      showToast(`무료 플랜은 ${FREE_ING_LIMIT}개까지만 등록 가능해요. 선택한 ${picked.length}개 중 ${remaining}개만 저장돼요.`);
+      showToast(HIDE_PAY
+        ? `식자재는 ${FREE_ING_LIMIT}개까지 등록할 수 있어요. 고른 ${picked.length}개 중 ${remaining}개만 저장했어요.`
+        : `무료 플랜은 ${FREE_ING_LIMIT}개까지만 등록 가능해요. 선택한 ${picked.length}개 중 ${remaining}개만 저장돼요.`);
       // 상위 remaining개만 유지
       picked.splice(remaining);
     }
@@ -9886,7 +9948,8 @@ function openIngredientEditor(id, fromPurchase = false) {
   } else {
     createdRow.hidden = true;
   }
-  if (receiptBtn) receiptBtn.hidden = !(linkedPI && (linkedPI.receiptId || linkedPI.receiptPhoto));
+  // 앱(결제 숨김)에서 프리미엄이 아니면 영수증 보기 버튼을 아예 보여 주지 않는다
+  if (receiptBtn) receiptBtn.hidden = !(linkedPI && (linkedPI.receiptId || linkedPI.receiptPhoto)) || (HIDE_PAY && !isPremium());
 
   // ── 하단: 등록일 ──
   const bottomRow = document.getElementById('ing-bottom-dates-row');
@@ -11651,7 +11714,7 @@ async function openReceiptViewer() {
     return;
   }
   if (!isPremium()) {
-    if (HIDE_PAY) { showToast('무료 플랜에서는 영수증 사진을 볼 수 없어요'); return; }
+    if (HIDE_PAY) return; // 앱에서는 영수증 보기 버튼을 숨긴다 (openIngredientEditor)
     showToast('영수증 보기는 프리미엄에서 쓸 수 있어요');
     setTimeout(() => openPremiumSheet(), 700);
     return;
@@ -12253,8 +12316,14 @@ function openLimitSheet(kind) {
   if (descEl) descEl.innerHTML = `무료 플랜에서는 ${label}를 최대 <strong>${limit}개</strong>까지 등록할 수 있어요.<br>프리미엄으로 업그레이드하면 무제한으로 등록할 수 있어요.`;
   if (cntEl) cntEl.textContent = `${count} / ${limit}`;
   const upgradeBtn = document.querySelector('#limit-sheet .limit-primary');
+  const headEl = document.getElementById('limit-sheet-head');
+  const laterBtn = document.querySelector('#limit-sheet .limit-secondary');
   if (HIDE_PAY) {
-    if (descEl) descEl.innerHTML = `무료 플랜에서는 ${label}를 최대 <strong>${limit}개</strong>까지 등록할 수 있어요.`;
+    // 앱: 요금제 이야기 없이 등록 한도만 알린다. 버튼은 '확인' 하나
+    if (headEl) headEl.textContent = '등록 한도';
+    if (titleEl) titleEl.textContent = `${label}를 ${limit}개까지 등록했어요`;
+    if (descEl) descEl.innerHTML = `${label}는 <strong>${limit}개</strong>까지 등록할 수 있어요.<br>안 쓰는 ${label}를 지우면 새로 등록할 수 있어요.`;
+    if (laterBtn) laterBtn.textContent = '확인';
     if (upgradeBtn) upgradeBtn.style.display = 'none';
   } else if (upgradeBtn) {
     upgradeBtn.style.display = '';
@@ -12508,13 +12577,15 @@ function fabClick() {
   }
 }
 
-// ── 예시 가게 '김실장 베이커리' 자료 만들기 ──
-// 체험 화면(seedDemoState)과 예시 자료 불러오기(?sample=bakery)가 같은 자료를 쓴다.
+// ── 예시 가게 자료 만들기 (김실장 베이커리 · 김실장 김밥) ──
+// 체험 화면(seedDemoState)과 예시 자료 불러오기(?sample=bakery, ?sample=gimbap)가 같은 자료를 쓴다.
 // idTag: id 뒤에 붙일 글자. 체험 화면은 '' (늘 같은 id), 실제 계정에 넣을 때는 넣을 때마다 다른 글자
 //        (지웠다가 다시 넣어도 '지운 기록(deletedIds)'에 걸려 사라지지 않게).
-function buildBakerySample(idTag = '') {
+// assembleSample: 두 가게가 같이 쓰는 조립 부분. 가게마다 식자재 표(ING)·영수증 표(RECEIPTS)만 다르다.
+//   onlineVendors: 온라인 구매처 이름들 (나머지는 매장) · idPrefix: 구매 내역·영수증·메뉴판 id 앞에 붙일 글자 (베이커리는 '', 김밥은 'gb_')
+function assembleSample(idTag, { ING, RECEIPTS, onlineVendors, idPrefix = '' }) {
   const T = id => id + idTag;
-  // 홍보 그림(인스타그램·스토어)에 늘 같은 가게·같은 숫자로 쓰는 테스트 셋: 지어낸 가게 '김실장 베이커리' (빵 + 음료)
+  const P = idPrefix;
   // 지금 저장 구조 그대로 만든다: 식자재(purchaseUnit/purchaseAmount/purchasePrice/lossRate),
   // 메뉴(recipeItems [{ ingredientId, qty }]), 구매 내역(purchaseItems — 분석 탭·영수증 탭이 이걸 본다)
   const now = new Date();
@@ -12524,6 +12595,58 @@ function buildBakerySample(idTag = '') {
     const x = new Date(now.getFullYear(), now.getMonth() - k, k === 0 ? Math.min(d, now.getDate()) : d);
     return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`;
   };
+  const demoPurchaseItems = [];
+  const lastBuy = {}; // 식자재별 마지막 구매 { price, vendor, at }
+  RECEIPTS.forEach(([, , , lines], ri) => {
+    lines.forEach(([ingId, price, moveTo], li) => {
+      const rcNo = moveTo || ri + 1; // 이 줄이 들어갈 영수증 번호
+      const [k, d, vendor] = RECEIPTS[rcNo - 1];
+      const date = dayOf(k, d);
+      const at = new Date(date).getTime() + rcNo - 1; // 같은 날로 몰려도 순서가 유지되게
+      const vendorType = onlineVendors.includes(vendor) ? 'online' : 'offline';
+      const [name, category, unit, amount] = ING[ingId];
+      demoPurchaseItems.push({
+        id: T(`${P}pi_demo_${ri + 1}_${li + 1}`), name, category,
+        purchaseUnit: unit, purchaseAmount: amount, purchasePrice: price,
+        vendor, vendorType, purchaseDate: date, receiptId: T(`${P}rc_demo_${rcNo}`),
+        shortName: name, ingredientId: T(ingId), status: 'active', createdAt: at, updatedAt: at,
+      });
+      lastBuy[ingId] = { price, vendor, vendorType, at };
+    });
+  });
+  // 메뉴·식자재 사진: 예시 사진 (cost-calculator/demo/ — 출처는 그 폴더의 '사진-출처.md').
+  // 사진 자체가 아니라 주소(글자)만 넣는다. 자동으로 찾은 사진(autoImage)처럼 주소 그대로 저장·동기화된다.
+  const DEMO_PHOTO_DIR = '/cost-calculator/demo/';
+  // 식자재 사진은 사장님이 직접 올린 사진과 같은 칸(photos·photo)에 넣는다 — 목록·수정 창·재료 줄이 모두 이 칸을 먼저 본다.
+  // noAutoImage: 자동 사진 찾기(영수증에서 오려 내기·네이버)를 하지 않는다 — 넣은 사진을 덮어쓰지 않고,
+  // 사진이 없는 식자재는 분류 아이콘 그대로 보인다.
+  const demoIngredients = Object.entries(ING).map(([id, [name, category, unit, amount, loss, role, photoFile]]) => {
+    const b = lastBuy[id];
+    const photo = photoFile ? DEMO_PHOTO_DIR + photoFile : null;
+    return {
+      id: T(id), name, category,
+      purchaseUnit: unit, purchaseAmount: amount, purchasePrice: b.price, lossRate: loss,
+      photos: photo ? [photo] : [], photo, noAutoImage: true,
+      vendor: b.vendor, vendorType: b.vendorType, status: 'active', role,
+      createdAt: b.at, updatedAt: b.at,
+    };
+  });
+  const menuAt = new Date(dayOf(0, 9)).getTime();
+  // 메뉴판 한 장으로 같이 등록한 것처럼 boardId 를 같게 둔다 — 목록에 아래 적은 순서 그대로 나온다
+  // 사진이 없는 메뉴는 자동 사진 찾기를 하지 않고(noAutoImage) 기본 아이콘 그대로 둔다
+  const menu = (id, name, group, price, items, photoFile) => {
+    const photo = photoFile ? DEMO_PHOTO_DIR + photoFile : null;
+    return {
+      id: T(id), name, group, price,
+      recipeItems: items.map(([ingredientId, qty]) => ({ ingredientId: T(ingredientId), qty })),
+      status: 'active', photos: photo ? [photo] : [], photo, createdAt: menuAt, boardId: T(`${P}mb_demo`),
+      ...(photo ? {} : { noAutoImage: true }),
+    };
+  };
+  return { ingredients: demoIngredients, purchaseItems: demoPurchaseItems, menu };
+}
+function buildBakerySample(idTag = '') {
+  // 홍보 그림(인스타그램·스토어)에 늘 같은 가게·같은 숫자로 쓰는 테스트 셋: 지어낸 가게 '김실장 베이커리' (빵 + 음료)
   const MART = '식자재마트', BAKE = '제과재료상', COUPANG = '쿠팡';
   // id: [이름, 분류, 단위, 한 번에 사는 양, 로스율, 주/부재료, 사진 파일]  — 지금 단가는 맨 마지막 구매 가격으로 정해진다
   // 사진 파일: 예시 사진 (cost-calculator/demo/ing-*.jpg — 출처는 그 폴더의 '사진-출처.md'). 맞는 사진이 없는 식자재(이스트·팥앙금·바닐라시럽)는 비워 두면 분류 아이콘으로 보인다
@@ -12562,52 +12685,7 @@ function buildBakerySample(idTag = '') {
     [0, 10, COUPANG, [['ing_bean', 56000], ['ing_syrup', 9000], ['ing_cup', 18000]]],
     [0, 18, MART,    [['ing_flour_s', 32000], ['ing_cream', 19600]]],
   ];
-  const demoPurchaseItems = [];
-  const lastBuy = {}; // 식자재별 마지막 구매 { price, vendor, at }
-  RECEIPTS.forEach(([, , , lines], ri) => {
-    lines.forEach(([ingId, price, moveTo], li) => {
-      const rcNo = moveTo || ri + 1; // 이 줄이 들어갈 영수증 번호
-      const [k, d, vendor] = RECEIPTS[rcNo - 1];
-      const date = dayOf(k, d);
-      const at = new Date(date).getTime() + rcNo - 1; // 같은 날로 몰려도 순서가 유지되게
-      const vendorType = vendor === COUPANG ? 'online' : 'offline';
-      const [name, category, unit, amount] = ING[ingId];
-      demoPurchaseItems.push({
-        id: T(`pi_demo_${ri + 1}_${li + 1}`), name, category,
-        purchaseUnit: unit, purchaseAmount: amount, purchasePrice: price,
-        vendor, vendorType, purchaseDate: date, receiptId: T(`rc_demo_${rcNo}`),
-        shortName: name, ingredientId: T(ingId), status: 'active', createdAt: at, updatedAt: at,
-      });
-      lastBuy[ingId] = { price, vendor, vendorType, at };
-    });
-  });
-  // 메뉴·식자재 사진: 예시 사진 (cost-calculator/demo/ — 출처는 그 폴더의 '사진-출처.md').
-  // 사진 자체가 아니라 주소(글자)만 넣는다. 자동으로 찾은 사진(autoImage)처럼 주소 그대로 저장·동기화된다.
-  const DEMO_PHOTO_DIR = '/cost-calculator/demo/';
-  // 식자재 사진은 사장님이 직접 올린 사진과 같은 칸(photos·photo)에 넣는다 — 목록·수정 창·재료 줄이 모두 이 칸을 먼저 본다.
-  // noAutoImage: 자동 사진 찾기(영수증에서 오려 내기·네이버)를 하지 않는다 — 넣은 사진을 덮어쓰지 않고,
-  // 사진이 없는 식자재는 분류 아이콘 그대로 보인다.
-  const demoIngredients = Object.entries(ING).map(([id, [name, category, unit, amount, loss, role, photoFile]]) => {
-    const b = lastBuy[id];
-    const photo = photoFile ? DEMO_PHOTO_DIR + photoFile : null;
-    return {
-      id: T(id), name, category,
-      purchaseUnit: unit, purchaseAmount: amount, purchasePrice: b.price, lossRate: loss,
-      photos: photo ? [photo] : [], photo, noAutoImage: true,
-      vendor: b.vendor, vendorType: b.vendorType, status: 'active', role,
-      createdAt: b.at, updatedAt: b.at,
-    };
-  });
-  const menuAt = new Date(dayOf(0, 9)).getTime();
-  // 메뉴판 한 장으로 같이 등록한 것처럼 boardId 를 같게 둔다 — 목록에 아래 적은 순서 그대로 나온다
-  const menu = (id, name, group, price, items, photoFile) => {
-    const photo = photoFile ? DEMO_PHOTO_DIR + photoFile : null;
-    return {
-      id: T(id), name, group, price,
-      recipeItems: items.map(([ingredientId, qty]) => ({ ingredientId: T(ingredientId), qty })),
-      status: 'active', photos: photo ? [photo] : [], photo, createdAt: menuAt, boardId: T('mb_demo'),
-    };
-  };
+  const { ingredients: demoIngredients, purchaseItems: demoPurchaseItems, menu } = assembleSample(idTag, { ING, RECEIPTS, onlineVendors: [COUPANG] });
   // 빵집 메뉴판처럼 네 묶음으로 나눈다
   const BREAD = '빵', BAKED = '스콘·쿠키', CAKE = '케이크', DRINK = '커피·음료';
   // 재료비·원가율 검산 (목표 35% 기준으로 색이 정해진다)
@@ -12637,14 +12715,101 @@ function buildBakerySample(idTag = '') {
   };
 }
 
+// ── 두 번째 예시 가게 '김실장 김밥' (분식·김밥집) ──
+// 베이커리와 같은 틀. 사진은 넣지 않는다(식자재는 분류 아이콘, 메뉴는 기본 아이콘). id 는 베이커리와 겹치지 않게 'gb_' 로 시작한다.
+function buildGimbapSample(idTag = '') {
+  const MART = '식자재마트', MARKET = '농산물시장', COUPANG = '쿠팡';
+  // id: [이름, 분류, 단위, 한 번에 사는 양, 로스율, 주/부재료]  — 지금 단가는 맨 마지막 구매 가격으로 정해진다
+  const ING = {
+    gb_ing_gim:     ['김밥용 김',   'dry',       'pcs', 100,  0,  'main'], // 13,800원 → 138원/장 (바로 전 12,000원, +15%)
+    gb_ing_rice:    ['쌀',          'grain',     'kg',  20,   0,  'main'], // 62,000원 → 3.1원/g
+    gb_ing_danmuji: ['단무지',      'vegetable', 'kg',  3,    0,  'main'], // 6,900원 → 2.3원/g
+    gb_ing_burdock: ['우엉조림',    'vegetable', 'kg',  1,    0,  'sub'],  // 9,800원 → 9.8원/g
+    gb_ing_carrot:  ['당근',        'vegetable', 'kg',  10,   10, 'sub'],  // 16,000원, 로스 10% → 1.78원/g
+    gb_ing_spinach: ['시금치',      'vegetable', 'kg',  4,    15, 'sub'],  // 18,000원, 로스 15% → 5.29원/g (지난달 20,000원, -10%)
+    gb_ing_egg:     ['계란',        'dairy',     'pcs', 60,   0,  'main'], // 17,400원 → 290원/개 (바로 전 15,600원, +12%)
+    gb_ing_ham:     ['김밥햄',      'meat',      'kg',  1,    0,  'main'], // 8,500원 → 8.5원/g
+    gb_ing_crab:    ['맛살',        'seafood',   'kg',  1,    0,  'sub'],  // 7,200원 → 7.2원/g
+    gb_ing_eomuk:   ['사각어묵',    'seafood',   'kg',  1,    0,  'main'], // 5,800원 → 5.8원/g
+    gb_ing_tuna:    ['참치캔',      'seafood',   'kg',  1.88, 0,  'main'], // 17,500원 → 9.31원/g (두 달 전 매장에서는 19,800원)
+    gb_ing_mayo:    ['마요네즈',    'sauce',     'kg',  3.2,  0,  'sub'],  // 13,500원 → 4.22원/g
+    gb_ing_sesoil:  ['참기름',      'sauce',     'L',   1.8,  0,  'sub'],  // 27,000원 → 15원/mL
+    gb_ing_sesame:  ['볶음참깨',    'dry',       'kg',  1,    0,  'sub'],  // 9,500원 → 9.5원/g
+    gb_ing_oil:     ['식용유',      'sauce',     'L',   18,   0,  'sub'],  // 46,800원 → 2.6원/mL
+    gb_ing_ramen:   ['봉지라면',    'dry',       'pcs', 40,   0,  'main'], // 30,000원 → 750원/개
+    gb_ing_tteok:   ['떡볶이떡',    'grain',     'kg',  3,    0,  'main'], // 8,400원 → 2.8원/g
+    gb_ing_gochu:   ['고추장',      'sauce',     'kg',  14,   0,  'sub'],  // 39,200원 → 2.8원/g
+    gb_ing_sugar:   ['설탕',        'sauce',     'kg',  3,    0,  'sub'],  // 5,400원 → 1.8원/g
+    gb_ing_soy:     ['진간장',      'sauce',     'L',   1.8,  0,  'sub'],  // 6,480원 → 3.6원/mL
+    gb_ing_scallion:['대파',        'vegetable', 'kg',  1,    10, 'sub'],  // 3,780원, 로스 10% → 4.2원/g
+    gb_ing_cheese:  ['슬라이스치즈', 'dairy',    'pcs', 100,  0,  'sub'],  // 16,000원 → 160원/장
+    gb_ing_cutlet:  ['냉동 돈가스', 'frozen',    'pcs', 20,   0,  'main'], // 24,000원 → 1,200원/장
+  };
+  // 영수증: [몇 달 전, 날짜, 구매처, [[식자재, 가격], ...]] — 오래된 것부터 (수정 창은 마지막 구매를 보여 준다)
+  // 김·계란은 이번 달 두 번째 장 볼 때(17일) 올랐고(분석 탭 '오른 식자재' — 가장 최근 구매를 바로 전 구매와 비교한다), 시금치는 내렸다.
+  // 참치캔은 두 달 전에 매장(19,800원)에서, 그 뒤로는 쿠팡(17,500원)에서 사서 요약의 '온라인이 매장보다 쌌어요' 문장이 나온다.
+  const RECEIPTS = [
+    [2, 2,  MART,    [['gb_ing_rice', 62000], ['gb_ing_gim', 12000], ['gb_ing_egg', 15600], ['gb_ing_ham', 8500], ['gb_ing_crab', 7200], ['gb_ing_eomuk', 5800], ['gb_ing_danmuji', 6900], ['gb_ing_burdock', 9800], ['gb_ing_tuna', 19800], ['gb_ing_tteok', 8400]]],
+    [2, 5,  MARKET,  [['gb_ing_carrot', 16000], ['gb_ing_spinach', 20000], ['gb_ing_scallion', 3780]]],
+    [2, 9,  COUPANG, [['gb_ing_sesoil', 27000], ['gb_ing_sesame', 9500], ['gb_ing_oil', 46800], ['gb_ing_mayo', 13500], ['gb_ing_gochu', 39200], ['gb_ing_sugar', 5400], ['gb_ing_soy', 6480], ['gb_ing_ramen', 30000], ['gb_ing_cheese', 16000], ['gb_ing_cutlet', 24000]]],
+    [2, 17, MART,    [['gb_ing_gim', 12000], ['gb_ing_egg', 15600], ['gb_ing_ham', 8500], ['gb_ing_eomuk', 5800], ['gb_ing_tteok', 8400]]],
+    [1, 2,  MART,    [['gb_ing_rice', 62000], ['gb_ing_gim', 12000], ['gb_ing_egg', 15600], ['gb_ing_ham', 8500], ['gb_ing_crab', 7200], ['gb_ing_eomuk', 5800], ['gb_ing_danmuji', 6900], ['gb_ing_burdock', 9800], ['gb_ing_tteok', 8400]]],
+    [1, 5,  MARKET,  [['gb_ing_carrot', 16000], ['gb_ing_spinach', 20000], ['gb_ing_scallion', 3780]]],
+    [1, 9,  COUPANG, [['gb_ing_tuna', 17500], ['gb_ing_mayo', 13500], ['gb_ing_ramen', 30000], ['gb_ing_cheese', 16000], ['gb_ing_cutlet', 24000]]],
+    [1, 17, MART,    [['gb_ing_gim', 12000], ['gb_ing_egg', 15600], ['gb_ing_ham', 8500], ['gb_ing_eomuk', 5800], ['gb_ing_tteok', 8400]]],
+    [0, 2,  MART,    [['gb_ing_rice', 62000], ['gb_ing_gim', 12000], ['gb_ing_egg', 15600], ['gb_ing_ham', 8500], ['gb_ing_crab', 7200], ['gb_ing_eomuk', 5800], ['gb_ing_danmuji', 6900], ['gb_ing_burdock', 9800], ['gb_ing_tteok', 8400]]],
+    [0, 5,  MARKET,  [['gb_ing_carrot', 16000], ['gb_ing_spinach', 18000], ['gb_ing_scallion', 3780]]],
+    [0, 9,  COUPANG, [['gb_ing_tuna', 17500], ['gb_ing_sesoil', 27000], ['gb_ing_oil', 46800], ['gb_ing_ramen', 30000], ['gb_ing_cheese', 16000], ['gb_ing_cutlet', 24000]]],
+    [0, 17, MART,    [['gb_ing_gim', 13800], ['gb_ing_egg', 17400], ['gb_ing_ham', 8500], ['gb_ing_eomuk', 5800], ['gb_ing_tteok', 8400]]],
+  ];
+  const { ingredients, purchaseItems, menu } = assembleSample(idTag, { ING, RECEIPTS, onlineVendors: [COUPANG], idPrefix: 'gb_' });
+  const GIMBAP = '김밥', BUNSIK = '분식', SET = '세트';
+  // 김밥 한 줄 기본 속 (밥 200g = 쌀 90g)
+  const ROLL = [['gb_ing_gim', 1], ['gb_ing_rice', 90], ['gb_ing_danmuji', 25], ['gb_ing_burdock', 15], ['gb_ing_carrot', 20], ['gb_ing_spinach', 20], ['gb_ing_egg', 0.5], ['gb_ing_sesoil', 3], ['gb_ing_sesame', 1], ['gb_ing_oil', 3]];
+  const HAM = [['gb_ing_ham', 20], ['gb_ing_crab', 15]];
+  const TTEOKBOKKI = [['gb_ing_tteok', 200], ['gb_ing_eomuk', 50], ['gb_ing_gochu', 35], ['gb_ing_sugar', 15], ['gb_ing_soy', 5], ['gb_ing_scallion', 20], ['gb_ing_egg', 0.5]];
+  const RAMEN = [['gb_ing_ramen', 1], ['gb_ing_egg', 1], ['gb_ing_scallion', 10]];
+  // 같은 식자재가 두 번 나오면 한 줄로 합친다 (세트: 김밥의 계란 + 떡볶이의 계란)
+  const merge = items => { const o = new Map(); items.forEach(([id, q]) => o.set(id, (o.get(id) || 0) + q)); return [...o]; };
+  // 줄 끝: 재료비(원가율) 검산. 목표 35% 기준으로 색이 정해진다 — 돈가스만 일부러 빨강이 되게 했다 (김·계란을 쓰지 않는 메뉴라 값이 오른 것과 상관없이 높다)
+  const menus = [
+    menu('gb_menu_1',  '야채김밥',         GIMBAP, 4000, [...ROLL, ...HAM]),                                            // 1,248원 (31.2%)
+    menu('gb_menu_2',  '치즈김밥',         GIMBAP, 4500, [...ROLL, ...HAM, ['gb_ing_cheese', 1]]),                      // 1,408원 (31.3%)
+    menu('gb_menu_3',  '참치김밥',         GIMBAP, 5000, [...ROLL, ...HAM, ['gb_ing_tuna', 50], ['gb_ing_mayo', 15]]),  // 1,777원 (35.5%)
+    menu('gb_menu_4',  '계란김밥',         GIMBAP, 4500, merge([...ROLL, ...HAM, ['gb_ing_egg', 1]])),                  // 1,538원 (34.2%)
+    menu('gb_menu_5',  '돈가스김밥',       GIMBAP, 5000, [...ROLL, ['gb_ing_cutlet', 0.5]]),                            // 1,570원 (31.4%)
+    menu('gb_menu_6',  '떡볶이',           BUNSIK, 4500, TTEOKBOKKI),                                                   // 1,222원 (27.2%)
+    menu('gb_menu_7',  '라볶이',           BUNSIK, 6000, [['gb_ing_tteok', 120], ['gb_ing_ramen', 1], ['gb_ing_eomuk', 30], ['gb_ing_gochu', 30], ['gb_ing_sugar', 10], ['gb_ing_scallion', 15], ['gb_ing_egg', 0.5]]), // 1,570원 (26.2%)
+    menu('gb_menu_8',  '라면',             BUNSIK, 4500, RAMEN),                                                        // 1,082원 (24.0%)
+    menu('gb_menu_9',  '돈가스',           BUNSIK, 7000, [['gb_ing_cutlet', 2], ['gb_ing_rice', 90], ['gb_ing_oil', 40], ['gb_ing_mayo', 10]]), // 2,825원 (40.4%)
+    menu('gb_menu_10', '어묵탕',           BUNSIK, 5000, [['gb_ing_eomuk', 130], ['gb_ing_scallion', 15], ['gb_ing_soy', 10]]), // 853원 (17.1%)
+    menu('gb_menu_11', '김밥+떡볶이 세트', SET,    7500, merge([...ROLL, ...HAM, ...TTEOKBOKKI])),                      // 2,470원 (32.9%)
+    menu('gb_menu_12', '김밥+라면 세트',   SET,    7500, merge([...ROLL, ...HAM, ...RAMEN])),                           // 2,330원 (31.1%)
+  ];
+  return {
+    menus, ingredients, purchaseItems,
+    customVendors: [COUPANG, MART, MARKET],
+    storeInfo: { name: '김실장 김밥', address: '서울시 마포구', signatureMenu: '야채김밥' },
+  };
+}
+
+// 예시 가게 표: 주소에 쓰는 이름(?sample=…, ?shop=…) → 자료 만드는 함수, 업종, 목표 원가율, 가게 이름
+const SAMPLE_SHOPS = {
+  bakery: { build: buildBakerySample, category: 'bakery', target: 35, storeName: '김실장 베이커리' },
+  gimbap: { build: buildGimbapSample, category: 'snack',  target: 35, storeName: '김실장 김밥' },
+};
+
 // ── DEMO SEED (gallery iframes) ──
 function seedDemoState() {
   // 항상 fresh 데이터로 초기화 (iframe 간 일관성 유지)
-  const sample = buildBakerySample();
+  // ?demo=1 은 김실장 베이커리, ?demo=1&shop=gimbap 은 김실장 김밥 (화면 확인·캡처용. 화면에는 들어가는 길이 없다)
+  const shop = SAMPLE_SHOPS[DEMO_SHOP] ? DEMO_SHOP : 'bakery';
+  const sample = SAMPLE_SHOPS[shop].build();
   const isGuest = DEMO_STATE === 'guest';
   const isOnboarding = DEMO_STATE === 'onboarding';
-  // ?cat= 파라미터로 지정된 업종이 있으면 사용, 없으면 기본 베이커리 (목표 원가율 35%)
-  const seedCat = (DEMO_CAT && CATEGORIES.find(c => c.id === DEMO_CAT)) || CATEGORIES.find(c => c.id === 'bakery');
+  // ?cat= 파라미터로 지정된 업종이 있으면 사용, 없으면 그 가게의 업종 (베이커리·분식/김밥 모두 목표 원가율 35%)
+  const seedCat = (DEMO_CAT && CATEGORIES.find(c => c.id === DEMO_CAT)) || CATEGORIES.find(c => c.id === SAMPLE_SHOPS[shop].category)
+    || DEFAULT_STORE_CATS.find(c => c.id === SAMPLE_SHOPS[shop].category);
   state = {
     ...DEFAULT_STATE,
     subscription: { ...DEFAULT_SUBSCRIPTION },
@@ -12655,18 +12820,23 @@ function seedDemoState() {
     menus: isGuest || isOnboarding ? [] : sample.menus,
     ingredients: isGuest || isOnboarding ? [] : sample.ingredients,
     purchaseItems: isGuest || isOnboarding ? [] : sample.purchaseItems,
-    user: isGuest || isOnboarding ? null : { name: '김실장', email: 'bakery@kimsiljang.com', initial: '김', provider: 'google', picture: '/cost-calculator/demo/profile.jpg' },
+    user: isGuest || isOnboarding ? null : shop === 'bakery'
+      ? { name: '김실장', email: 'bakery@kimsiljang.com', initial: '김', provider: 'google', picture: '/cost-calculator/demo/profile.jpg' }
+      : { name: '김실장', email: 'gimbap@kimsiljang.com', initial: '김', provider: 'google', picture: '/cost-calculator/demo/profile.jpg' }, // 같은 김실장 사장님
     storeInfo: isGuest || isOnboarding ? { ...DEFAULT_STORE_INFO } : sample.storeInfo,
   };
 }
 
-// ── 예시 가게 자료 불러오기 (?sample=bakery) ──
-// 심사·홍보용 계정에 체험 화면과 같은 '김실장 베이커리' 자료를 넣는 숨은 기능. 화면에는 들어가는 길이 없다.
+// ── 예시 가게 자료 불러오기 (?sample=bakery · ?sample=gimbap) ──
+// 심사·홍보용 계정에 체험 화면과 같은 예시 가게('김실장 베이커리' 또는 '김실장 김밥') 자료를 넣는 숨은 기능. 화면에는 들어가는 길이 없다.
+// 두 가게 모두 같은 조건·같은 확인 절차로 한 함수(maybeLoadSample)가 처리한다.
 // 로그인한 계정이 비어 있을 때(메뉴·식자재·구매 내역 모두 0) 확인을 받은 뒤 넣는다.
-// 이미 예시 자료만 들어 있는 계정이면(아래 bakerySampleTagOf) 확인을 받은 뒤 예시 자료를 새것으로 바꾼다.
+// 이미 예시 자료만 들어 있는 계정이면(아래 sampleTagOf) 확인을 받은 뒤 예시 자료를 새것으로 바꾼다.
+// (다른 예시 가게 자료만 들어 있어도 같다 — 확인 창에 지워질 가게와 넣을 가게 이름을 적어 보여 준다)
 // 사장님이 직접 넣거나 이름을 고친 자료가 하나라도 있으면 아무것도 바꾸지 않는다. 합치기는 없다.
 // 로그인 정보(user)·구독(subscription)·결제 값은 건드리지 않고, 저장은 평소와 같은 saveState 로 한다.
-let _sampleLoad = !DEMO_MODE && URL_PARAMS.get('sample') === 'bakery' ? 'wait' : 'off'; // 'wait' | 'busy' | 'off'
+const SAMPLE_SHOP = Object.prototype.hasOwnProperty.call(SAMPLE_SHOPS, URL_PARAMS.get('sample') || '') ? URL_PARAMS.get('sample') : null; // 'bakery' | 'gimbap' | null
+let _sampleLoad = !DEMO_MODE && SAMPLE_SHOP ? 'wait' : 'off'; // 'wait' | 'busy' | 'off'
 function clearSampleParam() {
   _sampleLoad = 'off';
   try {
@@ -12681,26 +12851,26 @@ function isEmptyAccountData(d) {
   return n('menus') === 0 && n('ingredients') === 0 && n('purchaseItems') === 0;
 }
 // 예시 자료의 id (꼬리표 없는 것) → 이름. 넣을 때는 이 id 뒤에 꼬리표('_' + 넣은 시각을 36진수로)가 붙는다.
-let _bakerySampleNames = null;
-function bakerySampleNames() {
-  if (!_bakerySampleNames) {
-    const base = buildBakerySample('');
+const _sampleNames = {};
+function sampleNames(shop) {
+  if (!_sampleNames[shop]) {
+    const base = SAMPLE_SHOPS[shop].build('');
     const names = list => { const o = Object.create(null); list.forEach(x => { o[x.id] = x.name; }); return o; };
-    _bakerySampleNames = { menus: names(base.menus), ingredients: names(base.ingredients), purchaseItems: names(base.purchaseItems), storeName: base.storeInfo.name };
+    _sampleNames[shop] = { menus: names(base.menus), ingredients: names(base.ingredients), purchaseItems: names(base.purchaseItems), storeName: base.storeInfo.name };
   }
-  return _bakerySampleNames;
+  return _sampleNames[shop];
 }
-// 이 자료(d)가 '전부 예시 자료'이면 그 꼬리표를, 아니면 null 을 돌려준다. 하나라도 어긋나면 null (바꾸지 않는 쪽).
+// 이 자료(d)가 '전부 그 예시 가게(shop) 자료'이면 그 꼬리표를, 아니면 null 을 돌려준다. 하나라도 어긋나면 null (바꾸지 않는 쪽).
 //  1) 메뉴·식자재·구매 내역을 합쳐 1개 이상이고, 빠진 id·겹친 id 가 없다
 //  2) 모든 id 가 '예시 자료 id + 꼬리표' 모양이고(꼬리표 = '_' + 36진수 8~9자), 꼬리표가 전부 같다
 //  3) 꼬리표를 시각으로 읽으면 이 기능이 생긴 2026-12-01 뒤, 지금보다 하루 넘게 앞서지 않는다
 //  4) 꼬리표를 뗀 id 가 그 종류의 예시 자료 id 이고, 이름이 예시 자료 이름 그대로다 (가격·사진만 고친 것은 예시 자료로 본다)
 //  5) 메뉴 재료는 전부 같은 꼬리표가 붙은 식자재를 가리킨다
-//  6) 가게 이름이 '김실장 베이커리' 그대로다
+//  6) 가게 이름이 그 예시 가게 이름('김실장 베이커리' · '김실장 김밥') 그대로다
 //  7) 넣을 때 적어 둔 표시(sampleTag)가 있으면 꼬리표와 같다 (2026-12-28 에 넣은 자료는 표시가 없어 1~6 만 본다)
-function bakerySampleTagOf(d) {
+function sampleTagOf(d, shop) {
   if (!d || typeof d !== 'object') return null;
-  const ref = bakerySampleNames();
+  const ref = sampleNames(shop);
   let tag = null, count = 0;
   const seen = new Set();
   for (const key of ['menus', 'ingredients', 'purchaseItems']) {
@@ -12730,10 +12900,11 @@ function bakerySampleTagOf(d) {
   if (d.sampleTag != null && d.sampleTag !== tag) return null;
   return tag;
 }
-function applyBakerySample(avoidTag) {
+function applySample(shop, avoidTag) {
+  const def = SAMPLE_SHOPS[shop];
   let tag = '_' + Date.now().toString(36);
   if (tag === avoidTag) tag = '_' + (Date.now() + 1).toString(36); // 바꿀 때 옛 꼬리표와 겹치지 않게
-  const sample = buildBakerySample(tag);
+  const sample = def.build(tag);
   state.sampleTag = tag; // 예시 자료로 채운 계정이라는 표시 (다음에 새 예시 자료로 바꿀 때 본다)
   state.ingredients = sample.ingredients;
   state.purchaseItems = sample.purchaseItems;
@@ -12741,18 +12912,19 @@ function applyBakerySample(avoidTag) {
   const vendors = Array.isArray(state.customVendors) ? state.customVendors.slice() : [];
   sample.customVendors.forEach(v => { if (!vendors.includes(v)) vendors.push(v); });
   state.customVendors = vendors;
-  // 관리자가 업종 목록에서 베이커리를 뺐어도 이 가게는 베이커리로 보이게
-  if (!CATEGORIES.some(c => c.id === 'bakery')) {
-    const keep = DEFAULT_STORE_CATS.find(c => c.id === 'bakery');
+  // 관리자가 업종 목록에서 그 업종(베이커리·분식/김밥)을 뺐어도 이 가게는 그 업종으로 보이게
+  if (!CATEGORIES.some(c => c.id === def.category)) {
+    const keep = DEFAULT_STORE_CATS.find(c => c.id === def.category);
     if (keep) CATEGORIES.push(keep);
   }
-  state.category = 'bakery';
-  state.target = 35;
+  state.category = def.category;
+  state.target = def.target;
   state.storeInfo = { ...(state.storeInfo || {}), ...sample.storeInfo, updatedAt: Date.now() };
   state.onboarded = true;
 }
-async function maybeLoadBakerySample() {
-  if (_sampleLoad !== 'wait') return;
+async function maybeLoadSample() {
+  if (_sampleLoad !== 'wait' || !SAMPLE_SHOP) return;
+  const shop = SAMPLE_SHOP, shopName = SAMPLE_SHOPS[shop].storeName;
   const uid = state.user && state.user.uid;
   const cu = window.fbAuth && window.fbAuth.currentUser;
   if (!uid || !window.firebaseReady || !cu || cu.uid !== uid) return; // 로그인 전에는 아무 일도 하지 않는다
@@ -12769,8 +12941,13 @@ async function maybeLoadBakerySample() {
     return;
   }
   if (!(state.user && state.user.uid === uid)) { _sampleLoad = 'wait'; return; } // 그 사이 로그아웃
-  // 이 기기와 서버가 저마다 '비었거나, 전부 예시 자료'여야 한다. 둘 다 예시 자료면 꼬리표도 같아야 한다.
-  const tagOf = d => (isEmptyAccountData(d) ? '' : bakerySampleTagOf(d)); // '' 비어 있음 · null 사장님 자료가 있음
+  // 이 기기와 서버가 저마다 '비었거나, 전부 예시 자료(한 가게 것)'여야 한다. 둘 다 예시 자료면 가게와 꼬리표도 같아야 한다.
+  const shopOf = d => Object.keys(SAMPLE_SHOPS).find(k => sampleTagOf(d, k)) || null; // 어느 예시 가게 자료인지 (id 가 가게마다 달라 한 곳만 맞는다)
+  const tagOf = d => { // '' 비어 있음 · null 사장님 자료가 있음 · 그 밖에는 꼬리표
+    if (isEmptyAccountData(d)) return '';
+    const k = shopOf(d);
+    return k ? sampleTagOf(d, k) : null;
+  };
   const localTag = tagOf(state), cloudTag = tagOf(cloud);
   if (localTag === null || cloudTag === null || (localTag && cloudTag && localTag !== cloudTag)) {
     clearSampleParam();
@@ -12778,9 +12955,14 @@ async function maybeLoadBakerySample() {
     return;
   }
   const oldTag = localTag || cloudTag; // '' 이면 빈 계정
-  const ok = oldTag
-    ? confirm("예시 자료를 새로 넣을까요? 지금 있는 예시 자료는 지워져요.\n(새 자료: 식자재 15개, 영수증 12건, 메뉴 12개)")
-    : confirm("예시 가게 '김실장 베이커리' 자료를 이 계정에 넣을까요? (식자재 15개, 영수증 12건, 메뉴 12개)");
+  const oldShop = oldTag ? shopOf(localTag ? state : cloud) : null; // 지금 들어 있는 예시 가게
+  const fresh = SAMPLE_SHOPS[shop].build('');
+  const counts = `식자재 ${fresh.ingredients.length}개, 영수증 ${new Set(fresh.purchaseItems.map(p => p.receiptId)).size}건, 메뉴 ${fresh.menus.length}개`;
+  const ok = !oldTag
+    ? confirm(`예시 가게 '${shopName}' 자료를 이 계정에 넣을까요? (${counts})`)
+    : oldShop === shop
+      ? confirm(`예시 자료를 새로 넣을까요? 지금 있는 예시 자료는 지워져요.\n(새 자료: ${counts})`)
+      : confirm(`지금 있는 '${SAMPLE_SHOPS[oldShop].storeName}' 예시 자료를 지우고 '${shopName}' 예시 자료를 넣을까요?\n(새 자료: ${counts})`);
   clearSampleParam(); // 예·아니오 어느 쪽이든 새로고침해도 다시 묻지 않는다
   if (!ok) return;
   if (!(state.user && state.user.uid === uid)) return; // 확인 창이 떠 있는 사이 로그아웃
@@ -12791,7 +12973,7 @@ async function maybeLoadBakerySample() {
     [state, cloud].forEach(d => ['menus', 'ingredients', 'purchaseItems'].forEach(key =>
       (Array.isArray(d[key]) ? d[key] : []).forEach(x => markDeleted(x.id))));
   }
-  applyBakerySample(oldTag);
+  applySample(shop, oldTag);
   saveState();
   pushSharedStore(); // 가게 정보를 고쳤을 때와 같게 (saveStoreInfo)
   const onboardEl = document.getElementById('onboard');
@@ -12800,7 +12982,7 @@ async function maybeLoadBakerySample() {
   renderCategories();
   renderAll();
   navToStartPage();
-  showToast(oldTag ? '예시 자료를 새로 넣었어요' : "예시 가게 '김실장 베이커리' 자료를 넣었어요", 3500);
+  showToast(oldTag && oldShop === shop ? '예시 자료를 새로 넣었어요' : `예시 가게 '${shopName}' 자료를 넣었어요`, 3500);
 }
 // 이미 로그인된 채로 주소를 연 경우: 로그인 정보가 돌아온 뒤에 본다.
 // (로그인하면서 연 경우는 handleFirebaseUser 가 서버 자료를 다 받은 뒤에 부른다)
@@ -12812,7 +12994,7 @@ async function sampleLoadOnBoot() {
   try { if (window.fbAuth.authStateReady) await window.fbAuth.authStateReady(); } catch (_) {}
   // 방금 로그인하고 돌아온 길이면 handleFirebaseUser 쪽에서 처리한다
   try { if (window._fbRedirectPromise && await window._fbRedirectPromise) return; } catch (_) {}
-  maybeLoadBakerySample();
+  maybeLoadSample();
 }
 
 // ── BOOT ──
@@ -12826,12 +13008,16 @@ if (DEMO_MODE) {
 // 체험 화면 안내 띠: 홈페이지의 '예시 가게 둘러보기'(?demo=1)로 들어온 사람에게만 보인다.
 // 보이지 않는 곳 — 화면 모음(gallery.html: iframe 안이거나 screen·state 를 지정), 자동으로 화면을 찍을 때(navigator.webdriver).
 // 스토어·인스타그램용 캡처 도구가 찍는 그림이 달라지지 않게 하려는 것
+// 로그인 전 첫 화면의 '예시 가게 둘러보기': 같은 주소에 ?demo=1 을 붙여 연다 (앱 모드는 sessionStorage 에 남아 그대로 유지)
+function openDemoTour() { location.href = location.pathname + '?demo=1'; }
+(function () { const r = document.getElementById('guest-demo-row'); if (r && DEMO_MODE) r.hidden = true; })();
 function showDemoBar() {
   if (!DEMO_MODE || DEMO_SCREEN || DEMO_STATE || navigator.webdriver) return;
   try { if (window.self !== window.top) return; } catch (_) { return; }
   const bar = document.getElementById('demo-bar');
   const cta = document.getElementById('demo-bar-cta');
   if (!bar || !cta) return;
+  if (HIDE_PAY) cta.textContent = '로그인하고 시작하기'; // 앱에서는 요금을 떠올리게 하는 '무료' 를 쓰지 않는다
   cta.href = location.pathname; // 같은 주소에서 ?demo=1 만 뗀다 (/cal/). 앱 안에서도 같은 화면 안에서 넘어간다
   bar.parentElement.classList.add('has-demo-bar');
 }
@@ -13011,7 +13197,12 @@ if (!state.onboarded) {
   navToStartPage(); // 홈 대신 식자재 관리를 기본 화면으로 (메일 링크면 커뮤니티)
 }
 
-sampleLoadOnBoot(); // ?sample=bakery 로 열었을 때만
+sampleLoadOnBoot(); // ?sample=bakery · ?sample=gimbap 로 열었을 때만
+// 체험 화면에서 로그인을 눌러 넘어온 경우(/cal/#login): 로그인 창을 바로 연다
+if (!DEMO_MODE && location.hash === '#login') {
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
+  setTimeout(() => { if (!state.user) openLoginSheet(); }, 700);
+}
 
 // demo 모드: URL에서 지정된 화면으로 이동 (renderAll 직후 즉시)
 if (DEMO_MODE && DEMO_SCREEN && state.onboarded) {
