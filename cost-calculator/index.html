@@ -1957,9 +1957,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  /* 구매 횟수: 가격 아래에 작게. 두 번 이상 산 식자재는 파란색으로 */
-  .ing-card .ing-buy-tag { margin-top: 2px; font-size: 11px; font-weight: 600; color: var(--ink-mute); white-space: nowrap; text-align: right; line-height: 1.2; }
-  .ing-card .ing-buy-tag.multi { color: var(--primary); }
   .ing-card.ing-card-inactive { opacity: 0.55; }
   .ing-card.ing-card-inactive .ing-name::after {
     content: '사용완료';
@@ -10246,11 +10243,6 @@ function renderIngredients() {
       </div>`;
     return;
   }
-  // 식자재마다 몇 번 샀는지 (지운 내역 제외)
-  const buyCount = {};
-  (state.purchaseItems || []).forEach(pi => {
-    if (pi.ingredientId && pi.status !== 'deleted') buyCount[pi.ingredientId] = (buyCount[pi.ingredientId] || 0) + 1;
-  });
   const cards = filteredIngs.map(ing => {
     const cat = getAllIngCats().find(c => c.id === ing.category) || INGREDIENT_CATEGORIES[INGREDIENT_CATEGORIES.length - 1];
     const unitCost = calcIngredientUnitCost(ing);
@@ -10268,9 +10260,6 @@ function renderIngredients() {
       .filter(pi => pi.ingredientId === ing.id && pi.vendor && pi.status !== 'deleted')
       .sort((a, b) => piTime(b) - piTime(a))[0] || {}).vendor || '';
     const vendorTag = vendorName ? `<span class="ing-vendor-tag">${escapeHTML(vendorName)}</span>` : '';
-    // 구매 횟수: 이 식자재로 이어진 구매 내역 수 (직접 등록만 해서 내역이 없으면 표시하지 않는다)
-    const buyCnt = buyCount[ing.id] || 0;
-    const buyTag = buyCnt ? `<div class="ing-buy-tag${buyCnt > 1 ? ' multi' : ''}">${buyCnt}회 구매</div>` : '';
     const inactiveCls = ing.status === 'done' ? ' ing-card-inactive' : '';
     return `
       <div class="ing-card${inactiveCls}" data-id="${ing.id}">
@@ -10291,7 +10280,6 @@ function renderIngredients() {
             <div class="ing-cost-unit">원/${baseUnit === '개' ? '개' : `${ingM}${baseUnit}`}</div>
           </div>
           <div class="ing-meta">${Number(ing.purchaseAmount).toLocaleString('ko-KR')}${UNITS.find(u=>u.id===ing.purchaseUnit)?.label || ''} · ${fmtWon(ing.purchasePrice)}</div>
-          ${buyTag}
         </div>
       </div>`;
   }).join('');
@@ -12177,23 +12165,24 @@ function buildBakerySample(idTag = '') {
     return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`;
   };
   const MART = '식자재마트', BAKE = '제과재료상', COUPANG = '쿠팡';
-  // id: [이름, 분류, 단위, 한 번에 사는 양, 로스율, 주/부재료]  — 지금 단가는 맨 마지막 구매 가격으로 정해진다
+  // id: [이름, 분류, 단위, 한 번에 사는 양, 로스율, 주/부재료, 사진 파일]  — 지금 단가는 맨 마지막 구매 가격으로 정해진다
+  // 사진 파일: 예시 사진 (cost-calculator/demo/ing-*.jpg — 출처는 그 폴더의 '사진-출처.md'). 맞는 사진이 없는 식자재(이스트·팥앙금·바닐라시럽)는 비워 두면 분류 아이콘으로 보인다
   const ING = {
-    ing_flour_s: ['강력분',       'grain', 'kg',  20,  0, 'main'], // 32,000원 → 1.6원/g
-    ing_flour_w: ['박력분',       'grain', 'kg',  20,  0, 'main'], // 30,000원 → 1.5원/g
-    ing_butter:  ['버터',         'dairy', 'kg',  5,   0, 'main'], // 99,000원 → 19.8원/g (지난달 86,000원, +15%)
-    ing_milk:    ['우유',         'dairy', 'L',   10,  0, 'main'], // 26,500원 → 2.65원/mL (지난달 24,000원, +10%)
-    ing_cream:   ['생크림',       'dairy', 'L',   2,   5, 'sub'],  // 19,600원, 로스 5% → 10.32원/mL
-    ing_egg:     ['계란',         'dairy', 'pcs', 60,  0, 'sub'],  // 17,400원 → 290원/개 (지난달 15,600원, +12%)
-    ing_sugar:   ['설탕',         'sauce', 'kg',  15,  0, 'sub'],  // 24,000원 → 1.6원/g
-    ing_salt:    ['소금',         'sauce', 'kg',  3,   0, 'sub'],  // 4,500원 → 1.5원/g
+    ing_flour_s: ['강력분',       'grain', 'kg',  20,  0, 'main', 'ing-bread-flour.jpg'], // 32,000원 → 1.6원/g
+    ing_flour_w: ['박력분',       'grain', 'kg',  20,  0, 'main', 'ing-cake-flour.jpg'], // 30,000원 → 1.5원/g
+    ing_butter:  ['버터',         'dairy', 'kg',  5,   0, 'main', 'ing-butter.jpg'], // 99,000원 → 19.8원/g (지난달 86,000원, +15%)
+    ing_milk:    ['우유',         'dairy', 'L',   10,  0, 'main', 'ing-milk.jpg'], // 26,500원 → 2.65원/mL (지난달 24,000원, +10%)
+    ing_cream:   ['생크림',       'dairy', 'L',   2,   5, 'sub', 'ing-cream.jpg'],  // 19,600원, 로스 5% → 10.32원/mL
+    ing_egg:     ['계란',         'dairy', 'pcs', 60,  0, 'sub', 'ing-eggs.jpg'],  // 17,400원 → 290원/개 (지난달 15,600원, +12%)
+    ing_sugar:   ['설탕',         'sauce', 'kg',  15,  0, 'sub', 'ing-sugar.jpg'],  // 24,000원 → 1.6원/g
+    ing_salt:    ['소금',         'sauce', 'kg',  3,   0, 'sub', 'ing-salt.jpg'],  // 4,500원 → 1.5원/g
     ing_yeast:   ['이스트',       'dry',   'g',   500, 0, 'sub'],  // 6,500원 → 13원/g
     ing_anko:    ['팥앙금',       'other', 'kg',  5,   0, 'main'], // 22,000원 → 4.4원/g (지난달 24,000원, -8%)
-    ing_ccheese: ['크림치즈',     'dairy', 'kg',  2,   0, 'main'], // 27,000원 → 13.5원/g
-    ing_choco:   ['초콜릿칩',     'dry',   'kg',  1,   0, 'sub'],  // 14,000원 → 14원/g
-    ing_bean:    ['원두',         'other', 'kg',  2,   3, 'main'], // 56,000원, 로스 3% → 28.87원/g
+    ing_ccheese: ['크림치즈',     'dairy', 'kg',  2,   0, 'main', 'ing-cream-cheese.jpg'], // 27,000원 → 13.5원/g
+    ing_choco:   ['초콜릿칩',     'dry',   'kg',  1,   0, 'sub', 'ing-chocolate-chips.jpg'],  // 14,000원 → 14원/g
+    ing_bean:    ['원두',         'other', 'kg',  2,   3, 'main', 'ing-coffee-beans.jpg'], // 56,000원, 로스 3% → 28.87원/g
     ing_syrup:   ['바닐라시럽',   'sauce', 'L',   1,   0, 'sub'],  // 9,000원 → 9원/mL
-    ing_cup:     ['테이크아웃 컵', 'other', 'pcs', 200, 0, 'sub'],  // 18,000원 → 90원/개
+    ing_cup:     ['테이크아웃 컵', 'other', 'pcs', 200, 0, 'sub', 'ing-takeout-cup.jpg'],  // 18,000원 → 90원/개
   };
   // 영수증: [몇 달 전, 날짜, 구매처, [[식자재, 가격], ...]] — 오래된 것부터 (수정 창은 마지막 구매를 보여 준다)
   // 버터·우유·계란은 이번 달에 올랐고(분석 탭 '오른 식자재'), 팥앙금은 내렸다
@@ -12228,20 +12217,25 @@ function buildBakerySample(idTag = '') {
       lastBuy[ingId] = { price, vendor, vendorType, at };
     });
   });
-  const demoIngredients = Object.entries(ING).map(([id, [name, category, unit, amount, loss, role]]) => {
+  // 메뉴·식자재 사진: 예시 사진 (cost-calculator/demo/ — 출처는 그 폴더의 '사진-출처.md').
+  // 사진 자체가 아니라 주소(글자)만 넣는다. 자동으로 찾은 사진(autoImage)처럼 주소 그대로 저장·동기화된다.
+  const DEMO_PHOTO_DIR = '/cost-calculator/demo/';
+  // 식자재 사진은 사장님이 직접 올린 사진과 같은 칸(photos·photo)에 넣는다 — 목록·수정 창·재료 줄이 모두 이 칸을 먼저 본다.
+  // noAutoImage: 자동 사진 찾기(영수증에서 오려 내기·네이버)를 하지 않는다 — 넣은 사진을 덮어쓰지 않고,
+  // 사진이 없는 식자재는 분류 아이콘 그대로 보인다.
+  const demoIngredients = Object.entries(ING).map(([id, [name, category, unit, amount, loss, role, photoFile]]) => {
     const b = lastBuy[id];
+    const photo = photoFile ? DEMO_PHOTO_DIR + photoFile : null;
     return {
       id: T(id), name, category,
       purchaseUnit: unit, purchaseAmount: amount, purchasePrice: b.price, lossRate: loss,
-      photos: [], photo: null, vendor: b.vendor, vendorType: b.vendorType, status: 'active', role,
+      photos: photo ? [photo] : [], photo, noAutoImage: true,
+      vendor: b.vendor, vendorType: b.vendorType, status: 'active', role,
       createdAt: b.at, updatedAt: b.at,
     };
   });
   const menuAt = new Date(dayOf(0, 9)).getTime();
   // 메뉴판 한 장으로 같이 등록한 것처럼 boardId 를 같게 둔다 — 목록에 아래 적은 순서 그대로 나온다
-  // 메뉴 사진: 예시 사진 (cost-calculator/demo/ — 출처는 그 폴더의 '사진-출처.md').
-  // 사진 자체가 아니라 주소(글자)만 넣는다. 자동으로 찾은 사진(autoImage)처럼 주소 그대로 저장·동기화된다.
-  const DEMO_PHOTO_DIR = '/cost-calculator/demo/';
   const menu = (id, name, group, price, items, photoFile) => {
     const photo = photoFile ? DEMO_PHOTO_DIR + photoFile : null;
     return {
@@ -12304,7 +12298,9 @@ function seedDemoState() {
 
 // ── 예시 가게 자료 불러오기 (?sample=bakery) ──
 // 심사·홍보용 계정에 체험 화면과 같은 '김실장 베이커리' 자료를 넣는 숨은 기능. 화면에는 들어가는 길이 없다.
-// 로그인한 계정이 비어 있을 때만(메뉴·식자재·구매 내역 모두 0), 확인을 받은 뒤 넣는다. 덮어쓰기·합치기는 없다.
+// 로그인한 계정이 비어 있을 때(메뉴·식자재·구매 내역 모두 0) 확인을 받은 뒤 넣는다.
+// 이미 예시 자료만 들어 있는 계정이면(아래 bakerySampleTagOf) 확인을 받은 뒤 예시 자료를 새것으로 바꾼다.
+// 사장님이 직접 넣거나 이름을 고친 자료가 하나라도 있으면 아무것도 바꾸지 않는다. 합치기는 없다.
 // 로그인 정보(user)·구독(subscription)·결제 값은 건드리지 않고, 저장은 평소와 같은 saveState 로 한다.
 let _sampleLoad = !DEMO_MODE && URL_PARAMS.get('sample') === 'bakery' ? 'wait' : 'off'; // 'wait' | 'busy' | 'off'
 function clearSampleParam() {
@@ -12320,10 +12316,61 @@ function isEmptyAccountData(d) {
   const n = k => (d && Array.isArray(d[k]) ? d[k].length : 0);
   return n('menus') === 0 && n('ingredients') === 0 && n('purchaseItems') === 0;
 }
-function applyBakerySample() {
-  const sample = buildBakerySample('_' + Date.now().toString(36));
-  // 체험 화면처럼 식자재는 아이콘으로 보이게, 사진 자동 찾기는 하지 않는다
-  sample.ingredients.forEach(i => { i.noAutoImage = true; });
+// 예시 자료의 id (꼬리표 없는 것) → 이름. 넣을 때는 이 id 뒤에 꼬리표('_' + 넣은 시각을 36진수로)가 붙는다.
+let _bakerySampleNames = null;
+function bakerySampleNames() {
+  if (!_bakerySampleNames) {
+    const base = buildBakerySample('');
+    const names = list => { const o = Object.create(null); list.forEach(x => { o[x.id] = x.name; }); return o; };
+    _bakerySampleNames = { menus: names(base.menus), ingredients: names(base.ingredients), purchaseItems: names(base.purchaseItems), storeName: base.storeInfo.name };
+  }
+  return _bakerySampleNames;
+}
+// 이 자료(d)가 '전부 예시 자료'이면 그 꼬리표를, 아니면 null 을 돌려준다. 하나라도 어긋나면 null (바꾸지 않는 쪽).
+//  1) 메뉴·식자재·구매 내역을 합쳐 1개 이상이고, 빠진 id·겹친 id 가 없다
+//  2) 모든 id 가 '예시 자료 id + 꼬리표' 모양이고(꼬리표 = '_' + 36진수 8~9자), 꼬리표가 전부 같다
+//  3) 꼬리표를 시각으로 읽으면 이 기능이 생긴 2026-12-01 뒤, 지금보다 하루 넘게 앞서지 않는다
+//  4) 꼬리표를 뗀 id 가 그 종류의 예시 자료 id 이고, 이름이 예시 자료 이름 그대로다 (가격·사진만 고친 것은 예시 자료로 본다)
+//  5) 메뉴 재료는 전부 같은 꼬리표가 붙은 식자재를 가리킨다
+//  6) 가게 이름이 '김실장 베이커리' 그대로다
+//  7) 넣을 때 적어 둔 표시(sampleTag)가 있으면 꼬리표와 같다 (2026-12-28 에 넣은 자료는 표시가 없어 1~6 만 본다)
+function bakerySampleTagOf(d) {
+  if (!d || typeof d !== 'object') return null;
+  const ref = bakerySampleNames();
+  let tag = null, count = 0;
+  const seen = new Set();
+  for (const key of ['menus', 'ingredients', 'purchaseItems']) {
+    const list = d[key];
+    if (list == null) continue;
+    if (!Array.isArray(list)) return null;
+    for (const x of list) {
+      const id = x && x.id;
+      if (typeof id !== 'string' || seen.has(id)) return null;
+      seen.add(id);
+      const m = /^(.+)(_[0-9a-z]{8,9})$/.exec(id);
+      if (!m) return null;
+      if (tag === null) tag = m[2]; else if (tag !== m[2]) return null;
+      if (!Object.prototype.hasOwnProperty.call(ref[key], m[1]) || x.name !== ref[key][m[1]]) return null;
+      if (key === 'menus') {
+        const items = Array.isArray(x.recipeItems) ? x.recipeItems : [];
+        if (!items.every(it => it && typeof it.ingredientId === 'string' && it.ingredientId.endsWith(m[2])
+          && Object.prototype.hasOwnProperty.call(ref.ingredients, it.ingredientId.slice(0, -m[2].length)))) return null;
+      }
+      count++;
+    }
+  }
+  if (!count || !tag) return null;
+  const at = parseInt(tag.slice(1), 36);
+  if (!(at >= Date.UTC(2026, 11, 1) && at <= Date.now() + 86400000)) return null;
+  if (!d.storeInfo || d.storeInfo.name !== ref.storeName) return null;
+  if (d.sampleTag != null && d.sampleTag !== tag) return null;
+  return tag;
+}
+function applyBakerySample(avoidTag) {
+  let tag = '_' + Date.now().toString(36);
+  if (tag === avoidTag) tag = '_' + (Date.now() + 1).toString(36); // 바꿀 때 옛 꼬리표와 겹치지 않게
+  const sample = buildBakerySample(tag);
+  state.sampleTag = tag; // 예시 자료로 채운 계정이라는 표시 (다음에 새 예시 자료로 바꿀 때 본다)
   state.ingredients = sample.ingredients;
   state.purchaseItems = sample.purchaseItems;
   state.menus = sample.menus;
@@ -12358,15 +12405,29 @@ async function maybeLoadBakerySample() {
     return;
   }
   if (!(state.user && state.user.uid === uid)) { _sampleLoad = 'wait'; return; } // 그 사이 로그아웃
-  if (!isEmptyAccountData(state) || !isEmptyAccountData(cloud)) {
+  // 이 기기와 서버가 저마다 '비었거나, 전부 예시 자료'여야 한다. 둘 다 예시 자료면 꼬리표도 같아야 한다.
+  const tagOf = d => (isEmptyAccountData(d) ? '' : bakerySampleTagOf(d)); // '' 비어 있음 · null 사장님 자료가 있음
+  const localTag = tagOf(state), cloudTag = tagOf(cloud);
+  if (localTag === null || cloudTag === null || (localTag && cloudTag && localTag !== cloudTag)) {
     clearSampleParam();
     showToast('이미 자료가 있어서 불러오지 않았어요', 3500);
     return;
   }
-  const ok = confirm("예시 가게 '김실장 베이커리' 자료를 이 계정에 넣을까요? (식자재 15개, 영수증 12건, 메뉴 12개)");
+  const oldTag = localTag || cloudTag; // '' 이면 빈 계정
+  const ok = oldTag
+    ? confirm("예시 자료를 새로 넣을까요? 지금 있는 예시 자료는 지워져요.\n(새 자료: 식자재 15개, 영수증 12건, 메뉴 12개)")
+    : confirm("예시 가게 '김실장 베이커리' 자료를 이 계정에 넣을까요? (식자재 15개, 영수증 12건, 메뉴 12개)");
   clearSampleParam(); // 예·아니오 어느 쪽이든 새로고침해도 다시 묻지 않는다
   if (!ok) return;
-  applyBakerySample();
+  if (!(state.user && state.user.uid === uid)) return; // 확인 창이 떠 있는 사이 로그아웃
+  // 확인 창이 떠 있는 사이에 자료가 바뀌었으면(다른 기기에서 받아 옴) 그만둔다
+  if (tagOf(state) !== localTag) { showToast('그 사이 자료가 바뀌어서 넣지 않았어요', 3500); return; }
+  if (oldTag) {
+    // 옛 예시 자료는 평소 지울 때처럼 '지운 기록'에 남긴다 — 다른 기기가 예전 목록을 올려도 되살아나지 않게
+    [state, cloud].forEach(d => ['menus', 'ingredients', 'purchaseItems'].forEach(key =>
+      (Array.isArray(d[key]) ? d[key] : []).forEach(x => markDeleted(x.id))));
+  }
+  applyBakerySample(oldTag);
   saveState();
   pushSharedStore(); // 가게 정보를 고쳤을 때와 같게 (saveStoreInfo)
   const onboardEl = document.getElementById('onboard');
@@ -12375,7 +12436,7 @@ async function maybeLoadBakerySample() {
   renderCategories();
   renderAll();
   navToStartPage();
-  showToast("예시 가게 '김실장 베이커리' 자료를 넣었어요", 3500);
+  showToast(oldTag ? '예시 자료를 새로 넣었어요' : "예시 가게 '김실장 베이커리' 자료를 넣었어요", 3500);
 }
 // 이미 로그인된 채로 주소를 연 경우: 로그인 정보가 돌아온 뒤에 본다.
 // (로그인하면서 연 경우는 handleFirebaseUser 가 서버 자료를 다 받은 뒤에 부른다)
