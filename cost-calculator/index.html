@@ -3871,7 +3871,10 @@
     </div>
   </div>
   <div class="sheet-footer">
-    <button class="save-btn" id="save-btn" onclick="saveMenu()" disabled>저장하기</button>
+    <div id="menu-foot-actions">
+      <button class="del-btn" id="menu-del-btn" onclick="deleteMenu()" hidden>삭제</button>
+      <button class="save-btn" id="save-btn" onclick="saveMenu()" disabled>저장하기</button>
+    </div>
   </div>
 </div>
 
@@ -5248,10 +5251,17 @@ async function saveToFirestore() {
       if (cur.exists() && cur.data().data && curAt !== _cloudUpdatedAt) {
         const cloud = cur.data().data;
         let added = 0;
+        // 어느 기기에서든 지운 것은 지운 것으로 본다: 지운 기록을 합치고, 그 id 는 양쪽에서 뺀다
+        const mineDel = Array.isArray(state.deletedIds) ? state.deletedIds : [];
+        const gone = new Set(mineDel.concat(Array.isArray(cloud.deletedIds) ? cloud.deletedIds : []));
+        if (gone.size) state.deletedIds = Array.from(gone).slice(-500);
         ['menus', 'ingredients', 'purchaseItems'].forEach(key => {
-          const mine = Array.isArray(state[key]) ? state[key] : (state[key] = []);
+          let mine = Array.isArray(state[key]) ? state[key] : [];
+          const before = mine.length;
+          mine = state[key] = mine.filter(x => !(x && gone.has(x.id)));
+          if (mine.length !== before) added++;
           const have = new Set(mine.map(x => x && x.id));
-          (Array.isArray(cloud[key]) ? cloud[key] : []).forEach(x => { if (x && x.id && !have.has(x.id)) { mine.push(x); added++; } });
+          (Array.isArray(cloud[key]) ? cloud[key] : []).forEach(x => { if (x && x.id && !have.has(x.id) && !gone.has(x.id)) { mine.push(x); added++; } });
         });
         _cloudUpdatedAt = curAt;
         if (added) {
@@ -8168,6 +8178,9 @@ function openMenuEditor(id, opts) {
   closeSheetSoft();
   setTemplateMissingHint([]);
   editing = id || null;
+  // 이미 등록한 메뉴를 고칠 때만 삭제 버튼을 보여 준다 (식자재 수정 화면과 같은 배치)
+  document.getElementById('menu-del-btn').hidden = !id;
+  document.getElementById('menu-foot-actions').classList.toggle('ing-edit-actions', !!id);
   const groupList = document.getElementById('menu-group-list');
   if (groupList) groupList.innerHTML = menuGroups().map(g => `<option value="${escapeHTML(g)}"></option>`).join('');
   const statusEl = document.getElementById('in-menu-status');
@@ -8498,6 +8511,25 @@ function applyAdvicePortion(idx, newQty) {
   showToast('⚖️ 양을 조절했어요');
 }
 
+// 지운 메뉴·식자재의 id 를 적어 둔다. 다른 기기가 예전 목록을 올려도 지운 것이 되살아나지 않게 한다.
+function markDeleted(id) {
+  if (!id) return;
+  const list = Array.isArray(state.deletedIds) ? state.deletedIds : (state.deletedIds = []);
+  if (!list.includes(id)) list.push(id);
+  if (list.length > 500) list.splice(0, list.length - 500);
+}
+function deleteMenu() {
+  const id = editing;
+  const m = (state.menus || []).find(x => x.id === id);
+  if (!m) return;
+  if (!confirm(`"${m.name}" 메뉴를 삭제할까요?\n\n삭제하면 되돌릴 수 없어요.`)) return;
+  state.menus = state.menus.filter(x => x.id !== id);
+  markDeleted(id);
+  saveState();
+  closeSheet();
+  renderAll();
+  showToast('🗑️ 삭제했어요');
+}
 function saveMenu() {
   const name = document.getElementById('in-name').value.trim();
   const group = (document.getElementById('in-group').value || '').trim().slice(0, 12);
@@ -9961,6 +9993,7 @@ function confirmIngDelete(neverAgain) {
   if (!ing) return;
   if (neverAgain) addIngredientNeverAgain(ing.name);
   state.ingredients = state.ingredients.filter(i => i.id !== editingIng);
+  markDeleted(editingIng);
   // 구매항목 연결 참조도 정리
   (state.purchaseItems || []).forEach(pi => {
     if (pi.ingredientId === editingIng) pi.ingredientId = null;
