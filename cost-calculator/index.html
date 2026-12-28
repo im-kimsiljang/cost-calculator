@@ -3190,33 +3190,56 @@
     border-top: 1px solid var(--rule);
     text-align: center;
   }
+  /* ── 소개 3장: 흐린 파랑 배경이 화면을 꽉 채우는 모양 (홈 카드의 예시 화면 바탕과 같은 색) ── */
+  .onboard.intro { background: #EAEEFF; }
+  .onboard.intro .onboard-content { display: flex; flex-direction: column; padding: 8px 24px 0; overflow: hidden; }
+  .onboard.intro #onb-panel-0.active { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .onboard.intro #onboard-next { display: none; }
+  .onboard.intro .onboard-footer { background: transparent; padding-top: 0; }
+  .onboard.intro .onb-login-row { margin-top: 6px; font-size: 13px; }
+  .onb-head { display: flex; align-items: center; justify-content: space-between; height: 36px; flex: none; margin-top: 18px; }
+  .onb-logo { display: flex; align-items: center; gap: 7px; font-size: 16px; font-weight: 800; color: var(--ink); letter-spacing: -0.02em; }
+  .onb-logo img { width: 22px; height: 22px; border-radius: 6px; }
+  .onb-slide.active { display: flex; flex-direction: column; justify-content: center; flex: 1; min-height: 0; } /* 그림+글자를 한 묶음으로 가운데에 */
+  .onb-msg { flex: none; text-align: left; padding-bottom: 56px; }
+  .onb-lines { display: flex; justify-content: center; padding: 0 0 38px; flex: none; }
+  .onb-lines span { width: 48px; height: 4px; background: rgba(59,95,255,.18); cursor: pointer; position: relative; transition: background-color .3s; }
+  .onb-lines span:first-child { border-radius: 100px 0 0 100px; } .onb-lines span:last-child { border-radius: 0 100px 100px 0; }
+  .onb-lines span::after { content: ''; position: absolute; inset: -14px 0; }
+  .onb-lines span.active { background: var(--primary); }
+  .onb-navrow { display: flex; align-items: center; justify-content: space-between; height: 56px; flex: none; margin-bottom: 44px; }
+  .onb-back { background: none; border: 0; padding: 12px 14px 12px 0; font: inherit; font-size: 14px; color: var(--ink-mute); cursor: pointer; }
+  .onb-back[disabled] { visibility: hidden; }
+  .onb-go { width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--primary); color: #fff; display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; box-shadow: 0 8px 18px rgba(59,95,255,.28); }
+  .onb-go svg { width: 24px; height: 24px; }
+  .onb-start { height: 56px; padding: 0 30px; border-radius: 100px; border: 0; background: var(--primary); color: #fff; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; box-shadow: 0 8px 18px rgba(59,95,255,.28); }
+  .onb-go[hidden], .onb-start[hidden] { display: none; }
   /* 온보딩 소개 3장 (그림은 김실장 베이커리 숫자로 화면 안에 직접 그린다) */
-  #onb-panel-0 { position: relative; }
-  .onb-skip { position: absolute; top: -22px; right: -6px; background: none; border: 0; padding: 10px; font: inherit; font-size: 13px; color: var(--ink-mute); }
-  .onb-slide { display: none; text-align: center; animation: onbFade 0.2s ease; }
-  .onb-slide.active { display: block; }
-  .onb-art { min-height: 250px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; margin: 14px 0 26px; }
+  #onb-panel-0 { position: relative; user-select: none; -webkit-user-select: none; }
+  .onb-skip { position: relative; top: 36px; background: none; border: 0; padding: 8px 0 8px 12px; font: inherit; font-size: 14px; color: var(--ink-mute); cursor: pointer; }
+  .onb-slide { display: none; animation: onbFade 0.25s ease; }
+  .onb-art { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding-bottom: 12px; } /* 높이를 고정해 장마다 제목 위치가 같게 */
   .onb-art-arrow { color: var(--primary); font-size: 20px; font-weight: 700; line-height: 1; }
-  .onb-receipt { width: 78%; background: #fff; border-radius: 6px 6px 0 0; padding: 14px 16px 12px; box-shadow: 0 6px 18px rgba(30,40,90,.10); text-align: left; font-family: 'JetBrains Mono', monospace; border-bottom: 2px dashed var(--rule); }
+  .onb-cam { position: absolute; top: -20px; right: -16px; width: 46px; height: 46px; border-radius: 50%; background: var(--primary); color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 14px rgba(59,95,255,.3); border: 3px solid #EAEEFF; } /* 영수증을 찍는다는 뜻의 카메라 */
+  .onb-receipt { position: relative; width: 78%; background: #fff; border-radius: 6px 6px 0 0; padding: 14px 16px 12px; box-shadow: 0 6px 18px rgba(30,40,90,.10); text-align: left; font-family: 'JetBrains Mono', monospace; border-bottom: 2px dashed var(--rule); }
   .onb-receipt-head { font-size: 11px; color: var(--ink-mute); margin-bottom: 8px; }
   .onb-receipt-row { display: flex; justify-content: space-between; font-size: 13px; color: var(--ink); padding: 3px 0; }
-  .onb-mini-card { width: 100%; background: var(--surface); border-radius: 16px; padding: 6px 16px; box-shadow: 0 6px 18px rgba(30,40,90,.08); text-align: left; }
+  .onb-mini-card { width: 100%; background: #fff; border-radius: 16px; padding: 6px 16px; box-shadow: 0 10px 28px rgba(40,60,140,.12); text-align: left; }
   .onb-mini-row, .onb-menu-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; }
   .onb-mini-row + .onb-mini-row, .onb-menu-row + .onb-menu-row { border-top: 1px solid var(--rule); }
   .onb-mini-name { font-size: 15px; font-weight: 700; color: var(--ink); }
   .onb-mini-num { font-family: 'JetBrains Mono', monospace; font-size: 16px; font-weight: 700; color: var(--primary); }
   .onb-mini-num small { font-size: 11px; font-weight: 500; color: var(--ink-mute); margin-left: 3px; }
   .onb-menu-sub { font-size: 12px; color: var(--ink-mute); margin-top: 2px; }
+  .onb-menu-thumb { width: 46px; height: 46px; border-radius: 10px; object-fit: cover; flex: none; margin-right: 12px; } /* 김실장 베이커리 메뉴 사진 */
+  .onb-menu-txt { flex: 1; min-width: 0; }
   .onb-rate { font-family: 'JetBrains Mono', monospace; font-size: 16px; font-weight: 700; }
   .onb-rate.ok { color: #16a34a; } .onb-rate.warn { color: #d97706; } .onb-rate.bad { color: #dc2626; }
-  .onb-insight { padding: 16px; background: #eef1ff; box-shadow: none; }
+  .onb-insight { padding: 18px; }
   .onb-insight-head { font-size: 12px; font-weight: 700; color: var(--primary); margin-bottom: 8px; }
   .onb-insight-line { font-size: 14px; line-height: 1.55; color: var(--ink); padding: 4px 0; }
-  .onb-slide-title { font-size: 24px; font-weight: 800; color: var(--ink); line-height: 1.35; margin-bottom: 8px; }
-  .onb-slide-desc { font-size: 14px; color: var(--ink-mute); line-height: 1.6; }
-  .onb-slide-dots { display: flex; justify-content: center; gap: 6px; margin-top: 22px; }
-  .onb-slide-dots span { width: 6px; height: 6px; border-radius: 3px; background: var(--rule); transition: all .3s; }
-  .onb-slide-dots span.active { width: 20px; background: var(--primary); }
+  .onb-slide-title { font-size: 28px; font-weight: 800; color: var(--ink); line-height: 1.25; letter-spacing: -0.02em; margin-bottom: 10px; }
+  .onb-slide-desc { font-size: 16px; color: var(--ink-mute); line-height: 1.45; }
   #onb-demo-row { margin-top: 6px; }
 
   /* 처음 3단계 카드 (식자재·메뉴 화면 위) */
@@ -3349,7 +3372,7 @@
 <body>
 
 <!-- ── ONBOARDING ── -->
-<div class="onboard" id="onboard">
+<div class="onboard intro" id="onboard" data-slide="0">
   <!-- 단계 점 -->
   <div class="onb-dots-row">
     <div class="onb-dots">
@@ -3363,12 +3386,16 @@
 
     <!-- ── Panel 0: 가치 소개 ── -->
     <div class="onb-panel active" id="onb-panel-0">
-      <button type="button" class="onb-skip" onclick="onbSkipIntro()">건너뛰기</button>
+      <div class="onb-head">
+        <div class="onb-logo"><img src="/cost-calculator/icons/icon-192.png?v=5" alt="" width="22" height="22">원가계산기</div>
+        <button type="button" class="onb-skip" id="onb-skip" onclick="onbSkipIntro()">건너뛰기</button>
+      </div>
 
       <!-- 1장: 영수증 → 식자재 단가 -->
       <div class="onb-slide active" data-slide="0">
         <div class="onb-art">
           <div class="onb-receipt">
+            <span class="onb-cam" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3.2"/></svg></span>
             <div class="onb-receipt-head">식자재마트 · 영수증</div>
             <div class="onb-receipt-row"><span>강력분 20kg</span><b>32,000</b></div>
             <div class="onb-receipt-row"><span>생크림 2L</span><b>19,600</b></div>
@@ -3380,21 +3407,25 @@
             <div class="onb-mini-row"><span class="onb-mini-name">생크림</span><span class="onb-mini-num">1,032<small>원/100mL</small></span></div>
           </div>
         </div>
-        <div class="onb-slide-title">영수증만 찍으세요</div>
-        <div class="onb-slide-desc">사진 한 장이면 식자재와 단가가<br>알아서 정리돼요.</div>
+        <div class="onb-msg">
+          <div class="onb-slide-title">영수증만 찍으세요</div>
+          <div class="onb-slide-desc">사진 한 장이면 식자재와 단가가<br>알아서 정리돼요.</div>
+        </div>
       </div>
 
       <!-- 2장: 메뉴 원가율 -->
       <div class="onb-slide" data-slide="1">
         <div class="onb-art">
           <div class="onb-mini-card">
-            <div class="onb-menu-row"><div><div class="onb-mini-name">소금빵</div><div class="onb-menu-sub">3,000원 · 원가 918원</div></div><span class="onb-rate ok">30.6%</span></div>
-            <div class="onb-menu-row"><div><div class="onb-mini-name">우유식빵</div><div class="onb-menu-sub">4,500원 · 원가 1,515원</div></div><span class="onb-rate warn">33.7%</span></div>
-            <div class="onb-menu-row"><div><div class="onb-mini-name">크루아상</div><div class="onb-menu-sub">3,000원 · 원가 1,191원</div></div><span class="onb-rate bad">39.7%</span></div>
+            <div class="onb-menu-row"><img class="onb-menu-thumb" src="/cost-calculator/demo/salt-bread.jpg" alt="" width="46" height="46"><div class="onb-menu-txt"><div class="onb-mini-name">소금빵</div><div class="onb-menu-sub">3,000원 · 원가 918원</div></div><span class="onb-rate ok">30.6%</span></div>
+            <div class="onb-menu-row"><img class="onb-menu-thumb" src="/cost-calculator/demo/milk-bread.jpg" alt="" width="46" height="46"><div class="onb-menu-txt"><div class="onb-mini-name">우유식빵</div><div class="onb-menu-sub">4,500원 · 원가 1,515원</div></div><span class="onb-rate warn">33.7%</span></div>
+            <div class="onb-menu-row"><img class="onb-menu-thumb" src="/cost-calculator/demo/croissant.jpg" alt="" width="46" height="46"><div class="onb-menu-txt"><div class="onb-mini-name">크루아상</div><div class="onb-menu-sub">3,000원 · 원가 1,191원</div></div><span class="onb-rate bad">39.7%</span></div>
           </div>
         </div>
-        <div class="onb-slide-title">메뉴 원가가 바로 나와요</div>
-        <div class="onb-slide-desc">재료만 골라 두면 메뉴마다<br>원가와 원가율을 계산해 드려요.</div>
+        <div class="onb-msg">
+          <div class="onb-slide-title">메뉴 원가가 바로 나와요</div>
+          <div class="onb-slide-desc">재료만 골라 두면 메뉴마다<br>원가와 원가율을 계산해 드려요.</div>
+        </div>
       </div>
 
       <!-- 3장: 값이 오르면 알림 -->
@@ -3406,11 +3437,18 @@
             <div class="onb-insight-line">버터(+15%)·계란·우유 값이 올라 메뉴 10개의 원가율이 나빠졌어요.</div>
           </div>
         </div>
-        <div class="onb-slide-title">값이 오르면 알려드려요</div>
-        <div class="onb-slide-desc">어떤 식자재가 올랐고, 어느 메뉴가<br>손해인지 한눈에 보여 드려요.</div>
+        <div class="onb-msg">
+          <div class="onb-slide-title">값이 오르면 알려드려요</div>
+          <div class="onb-slide-desc">어떤 식자재가 올랐고, 어느 메뉴가<br>손해인지 한눈에 보여 드려요.</div>
+        </div>
       </div>
 
-      <div class="onb-slide-dots"><span class="active"></span><span></span><span></span></div>
+      <div class="onb-lines"><span class="active" onclick="onbSlideGo(0)"></span><span onclick="onbSlideGo(1)"></span><span onclick="onbSlideGo(2)"></span></div>
+      <div class="onb-navrow">
+        <button type="button" class="onb-back" id="onb-prev" onclick="onbSlideGo(_onbSlide - 1)" disabled>뒤로</button>
+        <button type="button" class="onb-go" id="onb-fwd" aria-label="다음" onclick="onbNext()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+        <button type="button" class="onb-start" id="onb-start" onclick="onbNext()" hidden>원가계산기 시작하기</button>
+      </div>
     </div>
     <!-- ── Panel 1: 업종 선택 ── -->
     <div class="onb-panel" id="onb-panel-1">
@@ -3441,9 +3479,6 @@
   </div>
   <div class="onboard-footer">
     <button class="onboard-cta" id="onboard-next" onclick="onbNext()">다음</button>
-    <!-- 이미 쓰던 사장님은 업종을 다시 고르지 않고 로그인만 하면 그대로 이어서 써요 (첫 화면에서만 보임) -->
-    <div class="onb-login-row" id="onb-login-row">이미 쓰고 계셨나요? <button type="button" onclick="openLoginSheet()">로그인</button></div>
-    <div class="onb-login-row" id="onb-demo-row">먼저 구경해 볼까요? <button type="button" onclick="openDemoTour()">예시 가게 둘러보기</button></div>
   </div>
 </div>
 
@@ -5063,12 +5098,12 @@
 // 근거: 농식품부·KREI 2025 외식업체 경영실태조사(2024년 실적)에서 가게 전체 식재료비는 매출의 평균 40.7%, 업종별 37~45%.
 // 최대는 그 평균 근처, 목표는 그보다 4~6%p 낮게 잡았다 (2026-12-28). 샐러드·도시락은 근거를 못 찾아 그대로 둠.
 const CATEGORIES = [
+  { id: 'bakery',   name: '베이커리',   shopName: '베이커리',     icon: '🥖', min: 30, max: 40, target: 35 }, // 예시 가게(김실장 베이커리)와 맞춰 맨 앞에
   { id: 'meat',     name: '고깃집',     shopName: '고깃집',       icon: '🥩', min: 40, max: 50, target: 45 },
   { id: 'korean',   name: '한식',       shopName: '한식당',       icon: '🍚', min: 32, max: 42, target: 36 },
   { id: 'chinese',  name: '중식',       shopName: '중국집',       icon: '🥟', min: 30, max: 40, target: 35 },
   { id: 'japanese', name: '일식',       shopName: '일식집',       icon: '🍣', min: 35, max: 45, target: 40 },
   { id: 'snack',    name: '분식/김밥', shopName: '분식집',       icon: '🍙', min: 30, max: 40, target: 35 },
-  { id: 'bakery',   name: '베이커리',   shopName: '베이커리',     icon: '🥖', min: 30, max: 40, target: 35 },
   { id: 'cafe',     name: '카페',       shopName: '카페',         icon: '☕', min: 20, max: 35, target: 28 },
   { id: 'chicken',  name: '치킨',       shopName: '치킨집',       icon: '🍗', min: 35, max: 45, target: 40 },
   { id: 'pizza',    name: '피자',       shopName: '피자집',       icon: '🍕', min: 32, max: 42, target: 37 },
@@ -5907,9 +5942,20 @@ const ONB_SLIDES = 3;
 function onbSlideGo(n) {
   _onbSlide = Math.max(0, Math.min(ONB_SLIDES - 1, n));
   document.querySelectorAll('#onb-panel-0 .onb-slide').forEach((el, i) => el.classList.toggle('active', i === _onbSlide));
-  document.querySelectorAll('#onb-panel-0 .onb-slide-dots span').forEach((el, i) => el.classList.toggle('active', i === _onbSlide));
+  document.querySelectorAll('#onb-panel-0 .onb-lines span').forEach((el, i) => el.classList.toggle('active', i === _onbSlide));
+  const last = _onbSlide === ONB_SLIDES - 1;
+  const fwd = document.getElementById('onb-fwd'); if (fwd) fwd.hidden = last;
+  const start = document.getElementById('onb-start'); if (start) start.hidden = !last;
+  const skip = document.getElementById('onb-skip'); if (skip) skip.style.visibility = last ? 'hidden' : '';
+  onbIntroSync();
+  const prev = document.getElementById('onb-prev'); if (prev) prev.disabled = _onbSlide === 0;
   const btn = document.getElementById('onboard-next');
   if (btn && _onbStep === 0) { btn.textContent = _onbSlide === ONB_SLIDES - 1 ? '시작하기 →' : '다음'; btn.disabled = false; }
+}
+// 소개 중에는 화면 전체가 그 장의 색이 된다 (.onboard.intro[data-slide])
+function onbIntroSync() {
+  const ob = document.getElementById('onboard'); if (!ob) return;
+  ob.classList.toggle('intro', _onbStep === 0); ob.dataset.slide = String(_onbSlide);
 }
 function onbSkipIntro() { _onbSlide = ONB_SLIDES - 1; onbNext(); }
 (function () { // 손가락으로 좌우로 넘기기
@@ -5922,6 +5968,21 @@ function onbSkipIntro() { _onbSlide = ONB_SLIDES - 1; onbNext(); }
     const dx = e.changedTouches[0].clientX - x0; x0 = null;
     if (Math.abs(dx) > 40) onbSlideGo(_onbSlide + (dx < 0 ? 1 : -1));
   }, { passive: true });
+  // 마우스로 끌어서 넘기기 (PC)
+  let mx = null;
+  el.addEventListener('mousedown', e => { mx = e.clientX; });
+  window.addEventListener('mouseup', e => {
+    if (mx === null) return;
+    const dx = e.clientX - mx; mx = null;
+    if (_onbStep === 0 && Math.abs(dx) > 40) onbSlideGo(_onbSlide + (dx < 0 ? 1 : -1));
+  });
+  // 키보드 좌우 화살표
+  window.addEventListener('keydown', e => {
+    const ob = document.getElementById('onboard');
+    if (!ob || ob.classList.contains('hidden') || _onbStep !== 0) return;
+    if (e.key === 'ArrowRight') onbSlideGo(_onbSlide + 1);
+    else if (e.key === 'ArrowLeft') onbSlideGo(_onbSlide - 1);
+  });
 })();
 const _onbDotMap = { 0: 0, 1: 1, 2: 2 }; // panel 번호 → dot 인덱스
 function onbGoPanel(n) {
@@ -5934,7 +5995,7 @@ function onbGoPanel(n) {
   if (loginRow) loginRow.hidden = n !== 0 || !!(state.user && state.user.uid);
   const demoRow = document.getElementById('onb-demo-row');
   if (demoRow) demoRow.hidden = n !== 0 || DEMO_MODE;
-  if (n === 0) onbSlideGo(0);
+  if (n === 0) onbSlideGo(0); else onbIntroSync();
 }
 function onbNext() {
   if (_onbStep === 0) {
@@ -6565,8 +6626,7 @@ function logout() {
   { const r = document.getElementById('onb-login-row'); if (r) r.hidden = false; }
   document.querySelectorAll('.onb-panel').forEach((p, i) => p.classList.toggle('active', i === 0));
   document.querySelectorAll('.onb-dot').forEach((d, i) => d.classList.toggle('active', i === 0));
-  _onbSlide = 0; onbSlideGo(0);
-  document.getElementById('onboard-next').textContent = '시작하기 →';
+  _onbSlide = 0; onbSlideGo(0); // 버튼 글자('다음')는 onbSlideGo 가 맞춘다
   document.getElementById('onboard-next').disabled = false;
   document.getElementById('onboard').classList.remove('hidden');
   window.scrollTo(0, 0);
@@ -6703,8 +6763,7 @@ async function deleteAccount() {
   { const r = document.getElementById('onb-login-row'); if (r) r.hidden = false; }
   document.querySelectorAll('.onb-panel').forEach((p, i) => p.classList.toggle('active', i === 0));
   document.querySelectorAll('.onb-dot').forEach((d, i) => d.classList.toggle('active', i === 0));
-  _onbSlide = 0; onbSlideGo(0);
-  document.getElementById('onboard-next').textContent = '시작하기 →';
+  _onbSlide = 0; onbSlideGo(0); // 버튼 글자('다음')는 onbSlideGo 가 맞춘다
   document.getElementById('onboard-next').disabled = false;
   document.getElementById('onboard').classList.remove('hidden');
   window.scrollTo(0, 0);
@@ -11578,6 +11637,7 @@ function changeCategory() {
   document.querySelectorAll('.onb-panel').forEach(p => p.classList.remove('active'));
   document.getElementById('onb-panel-1').classList.add('active');
   _onbStep = 1;
+  onbIntroSync(); // 소개용 색 배경 끄기
   document.getElementById('onboard-next').textContent = '다음 →';
   document.getElementById('onboard-next').disabled = true;
   document.querySelectorAll('.category-card').forEach(c => c.classList.remove('selected'));
