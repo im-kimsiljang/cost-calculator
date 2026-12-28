@@ -59,28 +59,17 @@
   .cta-row { display: flex; gap: 10px; flex-wrap: wrap; }
   .cta-note { font-size: 13px; color: var(--ink-mute); margin-top: 12px; }
 
-  /* demo card */
-  .demo { background: var(--surface); border-radius: 24px; box-shadow: 0 20px 50px rgba(26,26,46,.12); padding: 22px; position: relative; }
-  .demo-step { font-size: 12px; font-weight: 700; color: var(--ink-mute); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
-  .demo-step b { display: inline-flex; width: 20px; height: 20px; border-radius: 50%; background: var(--primary); color: #fff; align-items: center; justify-content: center; font-size: 11px; }
-  .receipt { background: #fbfaf6; border: 1px dashed #d8d4c8; border-radius: 12px; padding: 14px 16px; font-size: 14px; margin-bottom: 16px; }
-  .receipt-row { display: flex; justify-content: space-between; padding: 3px 0; }
-  .receipt-row span:last-child { font-weight: 600; }
-  .receipt-row.dim { color: var(--ink-mute); text-decoration: line-through; }
-  .arrow { text-align: center; color: var(--primary); font-size: 13px; font-weight: 700; margin: -4px 0 12px; }
-  .result { border: 1px solid var(--rule); border-radius: 16px; padding: 16px; }
-  .result-head { display: flex; justify-content: space-between; align-items: baseline; }
-  .result-name { font-size: 16px; font-weight: 800; }
+  .cta-more { display: inline-block; margin-top: 14px; font-size: 14px; font-weight: 600; color: var(--ink-soft); text-decoration: underline; text-underline-offset: 3px; }
+  .cta-more:hover { color: var(--primary); }
+
+  /* 실제 화면 그림 (체험 화면 ?demo=1 을 찍은 것) */
+  .shot { margin: 0; }
+  .shot img { display: block; width: 100%; height: auto; border-radius: 22px; border: 1px solid var(--rule); box-shadow: 0 16px 40px rgba(26,26,46,.12); background: var(--bg); }
+  .shot figcaption { font-size: 12px; color: var(--ink-mute); text-align: center; margin-top: 10px; }
+  .hero-shot { width: 100%; max-width: 330px; margin: 0 auto; }
   .pill { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
   .pill.good { background: var(--good-soft); color: var(--good); }
   .pill.warn { background: var(--warn-soft); color: var(--warn); }
-  .big { font-size: 40px; font-weight: 800; letter-spacing: -0.03em; color: var(--good); line-height: 1.2; margin: 8px 0 2px; }
-  .result-sub { font-size: 13px; color: var(--ink-mute); }
-  .breakdown { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
-  .breakdown div { background: var(--bg); border-radius: 10px; padding: 10px; }
-  .breakdown small { display: block; font-size: 11px; color: var(--ink-mute); }
-  .breakdown strong { font-size: 15px; }
-  .demo-foot { font-size: 11px; color: var(--ink-mute); text-align: right; margin-top: 10px; }
 
   /* sections */
   section { padding: 88px 0; }
@@ -132,6 +121,12 @@
   .step h3 { font-size: 20px; margin: 8px 0 8px; }
   .step p { font-size: 15px; color: var(--ink-soft); }
   .step .tag { display: inline-block; margin-top: 14px; font-size: 12px; font-weight: 700; background: var(--bg); color: var(--ink-soft); padding: 4px 10px; border-radius: 999px; }
+  .shots-title { font-size: 20px; font-weight: 800; margin-top: 64px; letter-spacing: -0.02em; }
+  .shots-note { font-size: 13px; color: var(--ink-mute); margin-top: 6px; }
+  .shots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-top: 28px; }
+  .shots .shot img { border-radius: 16px; box-shadow: 0 8px 24px rgba(26,26,46,.09); }
+  .shots .shot figcaption { font-size: 15px; font-weight: 700; color: var(--ink); margin-top: 14px; }
+  .shots .shot figcaption small { display: block; font-size: 13px; font-weight: 500; color: var(--ink-soft); margin-top: 2px; }
 
   /* pricing */
   .plans { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 40px; max-width: 760px; margin-left: auto; margin-right: auto; text-align: left; }
@@ -164,6 +159,9 @@
   .final p { color: rgba(255,255,255,.85); font-size: 17px; margin: 14px 0 28px; }
   .final .btn { background: #fff; color: var(--primary); }
   .final .btn:hover { background: var(--primary-soft); }
+  .final .btn.ghost { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.65); }
+  .final .btn.ghost:hover { background: rgba(255,255,255,.12); }
+  .final .cta-row { justify-content: center; }
 
   footer { padding: 36px 0 48px; font-size: 13px; color: var(--ink-mute); background: var(--bg); }
   footer .links { display: flex; gap: 16px; margin-bottom: 12px; flex-wrap: wrap; }
@@ -178,6 +176,14 @@
     .compare-row { grid-template-columns: 76px 1fr 1fr; }
     .compare-row > div { padding: 14px 12px; font-size: 14px; }
     section { padding: 64px 0; }
+    .hero-shot { max-width: 300px; }
+    /* 화면 그림 4장: 휴대폰에서는 옆으로 넘겨 봐요 */
+    .shots { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; margin-left: -20px; margin-right: -20px; padding: 0 20px 18px; scroll-padding: 0 20px; }
+    .shots .shot { flex: 0 0 64%; max-width: 260px; scroll-snap-align: start; }
+    .shots-title { margin-top: 48px; }
+  }
+  @media (max-width: 480px) {
+    .cta-row .btn { flex: 1 1 auto; padding: 0 16px; font-size: 15px; white-space: nowrap; }
   }
 </style>
 </head>
@@ -209,36 +215,16 @@
         <p class="lead">재료값이 오를 때마다 계산기 두드리지 마세요.<br>단가 정리와 원가율 계산은 대신해드려요.</p>
         <div class="cta-row">
           <a class="btn" href="/cal/">무료로 시작하기</a>
-          <a class="btn ghost" href="#how">어떻게 쓰는지 보기</a>
+          <a class="btn ghost" href="/cal/?demo=1" rel="nofollow">예시 가게 둘러보기</a>
         </div>
         <p class="cta-note">구글·카카오로 로그인 · 식자재 50개, 메뉴 30개까지 무료</p>
+        <a class="cta-more" href="#how">어떻게 쓰는지 보기</a>
       </div>
 
-      <div class="demo" role="img" aria-label="식자재 마트 영수증을 찍으면 돼지 앞다리살 단가가 들어가고, 제육볶음 1인분 원가 3,180원, 원가율 31.8%가 나오는 예시 화면">
-        <div class="demo-step"><b>1</b> 식자재 마트 영수증을 찍으면</div>
-        <div class="receipt num">
-          <div class="receipt-row"><span>돼지 앞다리살 3kg</span><span>33,000원</span></div>
-          <div class="receipt-row"><span>양파 15kg</span><span>18,000원</span></div>
-          <div class="receipt-row"><span>고추장 3kg</span><span>14,000원</span></div>
-          <div class="receipt-row dim"><span>봉투</span><span>100원</span></div>
-        </div>
-        <div class="arrow">↓ 단가가 저절로 들어가고</div>
-        <div class="demo-step"><b>2</b> 메뉴 원가가 계산돼요</div>
-        <div class="result">
-          <div class="result-head">
-            <span class="result-name">제육볶음 1인분</span>
-            <span class="pill good">목표 34% 안</span>
-          </div>
-          <div class="big num">31.8%</div>
-          <div class="result-sub num">원가율 · 판매가 10,000원 기준</div>
-          <div class="breakdown num">
-            <div><small>원가</small><strong>3,180원</strong></div>
-            <div><small>한 그릇 남는 돈</small><strong>6,820원</strong></div>
-            <div><small>판매가</small><strong>10,000원</strong></div>
-          </div>
-        </div>
-        <div class="demo-foot">예시 화면이에요 · 금액은 예시예요</div>
-      </div>
+      <figure class="shot hero-shot">
+        <img src="/cal/intro-img/menus.webp" width="780" height="1688" alt="원가계산기 메뉴 원가 화면. 소금빵 원가율 30.6%, 크루아상 39.7%, 우유식빵 33.7%처럼 메뉴마다 사진과 판매가, 원가, 원가율이 나와요." fetchpriority="high">
+        <figcaption>예시 화면이에요 · 가게와 금액은 예시예요</figcaption>
+      </figure>
     </div>
   </div>
 
@@ -354,6 +340,27 @@
           <span class="tag">메뉴마다 한 번</span>
         </div>
       </div>
+
+      <h3 class="shots-title">하고 나면 이런 화면이 보여요</h3>
+      <p class="shots-note">예시 화면이에요 · 가게와 금액은 예시예요</p>
+      <div class="shots">
+        <figure class="shot">
+          <img src="/cal/intro-img/ingredients.webp" width="780" height="1688" loading="lazy" alt="식자재 관리 화면. 영수증으로 들어온 강력분, 생크림, 원두 같은 식자재가 사진과 함께 100g당 단가로 정리돼 있어요.">
+          <figcaption>식자재 단가<small>영수증으로 들어온 재료가 정리돼요</small></figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="/cal/intro-img/menu-recipe.webp" width="780" height="1688" loading="lazy" alt="메뉴 수정 화면. 크루아상 판매가 3,000원에 강력분 55g, 버터 50g, 우유 20mL처럼 재료와 양을 넣으면 재료비가 나와요.">
+          <figcaption>메뉴 원가<small>재료와 양을 고르면 재료비가 나와요</small></figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="/cal/intro-img/menu-rate.webp" width="780" height="1688" loading="lazy" alt="메뉴 원가율 화면. 크루아상 원가율 39.7%, 판매가 3,000원, 원가 1,191원, 이익 1,809원과 함께 판매가 조정·양 조절 어드바이스가 나와요.">
+          <figcaption>원가율과 어드바이스<small>목표를 넘으면 맞추는 방법을 알려줘요</small></figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="/cal/intro-img/stats.webp" width="780" height="1688" loading="lazy" alt="분석 화면. 이번 달에 오른 식자재(버터 15%, 계란 12%, 우유 10%)와 그 때문에 원가율이 나빠진 메뉴가 나와요.">
+          <figcaption>분석<small>오른 식자재와 영향 받은 메뉴가 보여요</small></figcaption>
+        </figure>
+      </div>
     </div>
   </section>
 
@@ -433,7 +440,10 @@
     <div class="wrap">
       <h2>오늘 받은 영수증 한 장만<br>찍어 보세요.</h2>
       <p>우리 가게 메뉴 한 그릇에 얼마 남는지, 1분이면 알 수 있어요.</p>
-      <a class="btn" href="/cal/">무료로 시작하기</a>
+      <div class="cta-row">
+        <a class="btn" href="/cal/">무료로 시작하기</a>
+        <a class="btn ghost" href="/cal/?demo=1" rel="nofollow">예시 가게 둘러보기</a>
+      </div>
     </div>
   </section>
 

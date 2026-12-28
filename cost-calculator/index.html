@@ -172,6 +172,27 @@
     gap: 10px;
     border-bottom: 1px solid var(--rule);
   }
+  /* 체험 화면(?demo=1) 안내 띠 — 헤더 안 둘째 줄. 헤더와 함께 위에 붙어 있어서 아래 탭·창을 가리지 않는다 */
+  .demo-bar { display: none; }
+  .appbar.has-demo-bar { flex-wrap: wrap; }
+  .appbar.has-demo-bar .demo-bar {
+    display: flex; align-items: center; gap: 10px;
+    flex: 0 0 calc(100% + 40px);
+    margin: 4px -20px -14px;
+    padding: 6px 12px 6px 20px;
+    background: var(--primary-soft);
+    font-size: 13px; font-weight: 600; color: var(--primary-deep);
+    line-height: 1.35;
+  }
+  .demo-bar-text { flex: 1; min-width: 0; }
+  .demo-bar-cta {
+    flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    height: 28px; padding: 0 12px; border-radius: 999px;
+    background: var(--primary); color: #fff;
+    font-size: 13px; font-weight: 700; text-decoration: none; white-space: nowrap;
+  }
+  .demo-bar-cta:active { opacity: 0.85; }
   .appbar-logo {
     width: 24px; height: 24px;
     object-fit: contain;
@@ -3337,6 +3358,11 @@
   <div class="appbar-spacer"></div>
   <button class="auth-btn" id="auth-btn" onclick="handleAuthClick()"></button>
   <button class="appbar-icon-btn appbar-settings" id="appbar-settings" onclick="navTo('settings')" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true" width="22" height="22"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" stroke="currentColor" stroke-width="2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
+  <!-- 체험 화면 안내 띠: showDemoBar() 가 켠다 (캡처·화면 모음에서는 꺼져 있음) -->
+  <div class="demo-bar" id="demo-bar">
+    <span class="demo-bar-text">예시 화면이에요 · 저장되지 않아요</span>
+    <a class="demo-bar-cta" id="demo-bar-cta" href="/cal/">무료로 시작하기</a>
+  </div>
 </header>
 
 <!-- ── HOME PAGE ── -->
@@ -12458,6 +12484,20 @@ if (DEMO_MODE) {
   // saveState를 no-op으로 (iframe 조작이 실제 저장에 영향 없게)
   window.saveState = function() {};
 }
+
+// 체험 화면 안내 띠: 홈페이지의 '예시 가게 둘러보기'(?demo=1)로 들어온 사람에게만 보인다.
+// 보이지 않는 곳 — 화면 모음(gallery.html: iframe 안이거나 screen·state 를 지정), 자동으로 화면을 찍을 때(navigator.webdriver).
+// 스토어·인스타그램용 캡처 도구가 찍는 그림이 달라지지 않게 하려는 것
+function showDemoBar() {
+  if (!DEMO_MODE || DEMO_SCREEN || DEMO_STATE || navigator.webdriver) return;
+  try { if (window.self !== window.top) return; } catch (_) { return; }
+  const bar = document.getElementById('demo-bar');
+  const cta = document.getElementById('demo-bar-cta');
+  if (!bar || !cta) return;
+  cta.href = location.pathname; // 같은 주소에서 ?demo=1 만 뗀다 (/cal/). 앱 안에서도 같은 화면 안에서 넘어간다
+  bar.parentElement.classList.add('has-demo-bar');
+}
+showDemoBar();
 
 renderCategories();
 renderAuthButton();
