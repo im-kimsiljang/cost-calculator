@@ -6223,7 +6223,7 @@ async function signInWithKakaoToken(token) {
 // ── Apple 로그인 ──
 // 아이폰 앱: 아이폰 기본 Apple 로그인 창 → 받은 토큰으로 Firebase 로그인.
 // 웹·안드로이드: Firebase 팝업. Apple 개발자 콘솔의 Services ID 와 Firebase 설정이 끝나야 해서 APPLE_WEB_LOGIN 으로 막아 둔다.
-const APPLE_WEB_LOGIN = false;
+const APPLE_WEB_LOGIN = true;
 const APPLE_LOGIN_ENABLED = IS_IOS_APP || APPLE_WEB_LOGIN;
 async function loginWithApple() {
   closeSheet();
