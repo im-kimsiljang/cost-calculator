@@ -3256,14 +3256,14 @@
   .onb-slide-desc { font-size: 16px; color: var(--ink-mute); line-height: 1.45; }
   /* 화면 높이가 낮을 때(가로로 든 태블릿, 작은 휴대폰): 여백을 줄여 그림이 글자와 겹치지 않게 */
   @media (max-height: 820px) { .onb-skip { top: 16px; } }
-  @media (max-height: 700px) {
+  @media (max-height: 740px) {
     .onb-head { margin-top: 4px; }
     .onb-skip { top: 0; }
     .onb-msg { padding-bottom: 22px; }
     .onb-lines { padding-bottom: 20px; }
     .onb-navrow { margin-bottom: 20px; }
   }
-  @media (max-height: 600px) {
+  @media (max-height: 620px) {
     .onb-art { zoom: .82; }
     .onb-slide-title { font-size: 24px; margin-bottom: 6px; }
     .onb-slide-desc { font-size: 14px; }
@@ -3273,8 +3273,20 @@
     .onb-go { width: 50px; height: 50px; }
     .onb-start { height: 50px; }
   }
-  @media (max-height: 500px) { .onb-art { zoom: .62; } }
+  @media (max-height: 530px) { .onb-art { zoom: .62; } }
+  @media (max-height: 485px) { .onb-art { zoom: .4; } } /* 가로로 눕힌 큰 아이폰(높이 428~440): .62 로는 그림이 제목·머리글과 겹친다 */
   @media (max-height: 420px) { .onb-art { zoom: .4; } .onb-slide-title { font-size: 20px; margin-bottom: 2px; } .onb-msg { padding-bottom: 8px; } .onb-lines { padding-bottom: 8px; } .onb-navrow { margin-bottom: 6px; } }
+  /* 1장의 카메라 표시가 '건너뛰기'와 겹치지 않게: 그림 칸(.onb-art)이 낮으면 모자란 만큼 영수증을 아래로 내린다.
+     화면 높이가 아니라 그림 칸의 실제 높이(100cqh = 그림 칸 높이 − 아래 여백 12)로 정하므로,
+     노치와 홈 막대 때문에 쓸 수 있는 높이가 줄어든 아이폰 앱에서도 맞는다.
+     앞 숫자 = (그림 칸 위에서 '건너뛰기' 아래 끝까지 + 간격 7 + 카메라가 영수증 위로 나온 23) × 2 + 그림 높이 272.
+     ('건너뛰기' 아래 끝: 740 이하 4, 820 이하 20, 그보다 크면 40) 뒤 숫자는 그림이 제목을 밀지 않게 하는 한도.
+     가운데 맞춤이라 여백의 절반만큼만 내려간다. 이 단위를 모르는 옛 브라우저에서는 이 줄들만 무시되어 전과 같다 */
+  .onb-art { container-type: size; }
+  .onb-skip { z-index: 2; } /* 그림 칸이 겹침 순서를 따로 갖게 되므로 '건너뛰기'가 항상 위에 오게 (안 그러면 눌리지 않는다) */
+  @media (min-height: 621px) { .onb-receipt { margin-top: clamp(0px, calc(334px - 100cqh), calc(100cqh - 272px)); } }
+  @media (min-height: 741px) { .onb-receipt { margin-top: clamp(0px, calc(366px - 100cqh), calc(100cqh - 272px)); } }
+  @media (min-height: 821px) { .onb-receipt { margin-top: clamp(0px, calc(406px - 100cqh), calc(100cqh - 272px)); } }
   #onb-demo-row { margin-top: 6px; }
   /* ── 로그인 화면: 소개 3장과 같은 바탕. 내용이 화면보다 길면 겹치지 않고 스크롤된다 ── */
   .login-gate { position: fixed; inset: 0; z-index: 150; max-width: 480px; margin: 0 auto; background: #EAEEFF; display: flex; flex-direction: column; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: calc(8px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom)); }
@@ -6705,7 +6717,7 @@ async function loginWithApple() {
 
 async function loginWithGoogle() {
   if (DEMO_MODE) {
-    state.user = { name: '김실장', email: 'demo@kimsiljang.com', initial: '김' };
+    state.user = { name: '김실장', email: 'demo@kimsiljang.com', initial: '김', provider: 'google', picture: '/cost-calculator/demo/profile.jpg?v=2' }; // 샘플 가게와 같은 프로필 그림
     saveState(); closeSheet(); renderAll();
     showToast('👋 김실장님 환영합니다 (데모)');
     return;
@@ -13266,8 +13278,8 @@ function seedDemoState() {
     ingredients: isGuest || isOnboarding ? [] : sample.ingredients,
     purchaseItems: isGuest || isOnboarding ? [] : sample.purchaseItems,
     user: isGuest || isOnboarding ? null : shop === 'bakery'
-      ? { name: '김실장', email: 'bakery@kimsiljang.com', initial: '김', provider: 'google', picture: '/cost-calculator/demo/profile.jpg' }
-      : { name: '김실장', email: 'gimbap@kimsiljang.com', initial: '김', provider: 'google', picture: '/cost-calculator/demo/profile.jpg' }, // 같은 김실장 사장님
+      ? { name: '김실장', email: 'bakery@kimsiljang.com', initial: '김', provider: 'google', picture: '/cost-calculator/demo/profile.jpg?v=2' }
+      : { name: '김실장', email: 'gimbap@kimsiljang.com', initial: '김', provider: 'google', picture: '/cost-calculator/demo/profile.jpg?v=2' }, // 같은 김실장 사장님
     storeInfo: isGuest || isOnboarding ? { ...DEFAULT_STORE_INFO } : sample.storeInfo,
   };
 }
