@@ -91,12 +91,20 @@ App Store Connect 에 붙여 넣을 문구예요. 첫 버전 `1.0.0` 기준이�
 
 ### 스크린샷
 
-- **꼭 필요**: 다이내믹 아일랜드가 있는 아이폰(중간 크기 화면) 세로 **1179 × 2556** 또는 **1206 × 2622** 픽셀, 1장 이상 10장까지
-- 큰 화면용(1290 × 2796 등)은 선택
+올릴 그림은 만들어 뒀어요. 두 크기 모두 같은 그림 5장이고, 파일 번호 순서대로 올려요.
+
+| 올리는 칸 | 폴더 | 크기(픽셀) | 꼭 필요 |
+|---|---|---|---|
+| 다이내믹 아일랜드가 있는 아이폰 · 중간 화면 | `screenshots/1179x2556/` | 1179 × 2556 | **예** |
+| 다이내믹 아일랜드가 있는 아이폰 · 큰 화면 | `screenshots/` | 1290 × 2796 | 아니요 (선택) |
+
+- 그림 5장: ① 대표 그림(파란 바탕) ② 식자재 관리 ③ 메뉴 원가 ④ 원가율 계산 ⑤ 분석. 모두 샘플 가게 "김실장 베이커리" 화면이에요.
+- 한 칸에 1장 이상 10장까지, png 나 jpg, 투명 배경 안 됨
 - 아이패드용은 필요 없어요 (아이폰 전용 앱)
-- png 나 jpg, 투명 배경 안 됨
-- 넣을 화면 (예시 가게 "김실장 베이커리" 자료로 찍기): ① 식자재 단가 목록 ② 영수증 확인 화면 ③ 메뉴 원가 상세 ④ 목표 원가율 넘는 메뉴 표시 ⑤ 분석
 - 스크린샷에 값·요금 문구나 다른 휴대폰 그림을 넣지 않아요. 실제 앱 화면이어야 해요.
+- App Store Connect 에서 칸 이름이 다르게 보이면 크기(픽셀)가 맞는 칸에 올려요. 크기가 안 맞는 그림은 받아 주지 않아요.
+- 큰 화면용을 다시 만들면(`tools/compose-cover.py`, `tools/compose-light.py`) `tools/make-medium.py` 도 돌려서 중간 화면용을 맞춰요.
+- Apple 문서를 2026-12-29 (화) 에 다시 확인했어요: 필수는 "다이내믹 아일랜드가 있는 아이폰(중간 화면) 1장 이상" 이에요.
 
 ---
 
@@ -151,6 +159,20 @@ App Store Connect 에 붙여 넣을 문구예요. 첫 버전 `1.0.0` 기준이�
 
 ---
 
+## 가격, 판매 국가, EU 판매자 여부
+
+| 칸 | 넣을 값 |
+|---|---|
+| 가격 | 무료 |
+| 판매 국가 | 사용자가 정해요. 한국어 전용 앱이라 첫 버전은 대한민국만 고르는 쪽을 권했어요 (2026-12-29 화, 메인의 제안 · 사용자 확인 전) |
+| EU 디지털서비스법(DSA) 판매자 여부 | 앱을 처음 제출할 때 물어요. EU 에 내놓지 않아도 답은 해야 해요 |
+
+- Apple 안내: EU 앱스토어에 앱을 내놓지 않으면 앱스토어에서 판매자(trader)로 활동하는 것이 아니에요.
+- 판매자로 답하고 EU 에 내놓으면 주소·전화번호·이메일이 EU 의 앱 페이지에 공개돼요. 개인으로 가입한 계정은 그 주소를 직접 입력해요.
+- 판매자인지는 본인이 판단해 답하는 칸이에요. Apple 도 대신 정해 주지 않아요.
+
+---
+
 ## 확인할 것 (올리기 전에)
 
 - 콘텐츠 권한: 예시 메뉴 사진처럼 남이 만든 자료가 앱 화면에 나오면 "타사 콘텐츠 포함, 권리 있음" 으로 답해야 해요. 사진 출처는 `cost-calculator/demo/사진-출처.md` 에 있어요.
@@ -161,7 +183,8 @@ App Store Connect 에 붙여 넣을 문구예요. 첫 버전 `1.0.0` 기준이�
 
 - 이름·부제 글자 수: https://developer.apple.com/help/app-store-connect/reference/app-information/app-information/
 - 홍보 문구·설명·키워드·지원 URL·심사 메모: https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/
-- 스크린샷 크기: https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/
+- 스크린샷 크기 (2026-12-29 다시 확인): https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/
+- EU 판매자 여부 (2026-12-29 확인): https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/
 - 연령 등급 항목과 뜻: https://developer.apple.com/help/app-store-connect/reference/age-ratings-values-and-definitions/
 - 개인정보 라벨 항목과 뜻: https://developer.apple.com/app-store/app-privacy-details/
 - 심사 지침 (1.2, 2.3.7, 2.3.10, 5.1.1, 5.1.2(i)): https://developer.apple.com/app-store/review/guidelines/
