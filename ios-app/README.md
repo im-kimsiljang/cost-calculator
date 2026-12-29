@@ -71,7 +71,7 @@ Xcode 가 열려요.
 
 ### 3. 버전과 빌드 번호
 TARGETS **App** → **General** → **Identity**
-- **Version**: 스토어에 보이는 버전. 처음은 `1.0.0`
+- **Version**: 스토어에 보이는 버전. 처음은 `1.0` (App Store Connect 에 만든 버전과 같게 맞춰요)
 - **Build**: 올릴 때마다 1씩 올리는 번호. 처음은 `1`. 같은 버전을 다시 올릴 때는 `2`, `3` … 으로 올려야 받아 줘요.
 - 같은 화면 **Supported Destinations** 에 iPhone 만 있는지, **Deployment Info** 의 방향이 Portrait 만인지 확인해요 (스크립트가 넣어 줘요).
 
@@ -81,7 +81,7 @@ TARGETS **App** → **General** → **Identity**
 3. 끝나면 Organizer 창이 열려요 (안 열리면 **Window > Organizer**)
 
 ### 5. App Store Connect 로 올리기
-1. 처음이면 먼저 https://appstoreconnect.apple.com → **앱** → **+** → **신규 앱**: 플랫폼 iOS, 이름 `원가계산기`, 기본 언어 한국어, 번들 ID `com.kimsiljang.cal`, SKU `kimsiljang-cal` (SKU 는 나중에 못 바꿔요)
+1. 처음이면 먼저 https://appstoreconnect.apple.com → **앱** → **+** → **신규 앱**: 플랫폼 iOS, 이름 `원가계산기 - 김실장` (`원가계산기` 는 다른 앱이 이미 써서 받아 주지 않아요), 기본 언어 한국어, 번들 ID `com.kimsiljang.cal`, SKU `kimsiljang-cal` (SKU 는 나중에 못 바꿔요)
 2. Organizer 에서 방금 만든 Archive 선택 → **Distribute App** → **App Store Connect** → **Upload** → 끝까지 진행
 3. "Upload Successful" 이 나오면 끝. Apple 이 처리하는 데 시간이 조금 걸리고, 끝나면 메일이 와요.
 
@@ -91,7 +91,7 @@ TARGETS **App** → **General** → **Identity**
 3. 꼭 볼 것: 앱을 켤 때 시작 화면(주판), 구글·카카오·Apple 로그인, **심사용 로그인**, 영수증 사진 찍기와 앨범에서 고르기, 화면을 눕혀도 세로 그대로인지, 비행기 모드에서 켰을 때 "다시 시도" 화면, 설정의 회원탈퇴, 구매·요금 화면이 안 보이는지
 
 ### 7. 심사 제출
-1. App Store Connect → 앱 → **배포** 탭 → 버전 `1.0.0`
+1. App Store Connect → 앱 → **배포** 탭 → 버전 `1.0`
 2. `store/listing.md` 대로 문구·스크린샷·분류·연령 등급·개인정보 답을 채워요
 3. **빌드** 에서 TestFlight 에 올라온 빌드 선택
 4. **앱 심사 정보** 에 `store/review-notes.md` 의 메모를 붙여 넣고, 심사용 아이디·비밀번호는 **로그인 정보 칸에 직접** 적어요 (파일이나 git 에는 적지 않아요)
