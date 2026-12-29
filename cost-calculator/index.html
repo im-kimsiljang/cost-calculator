@@ -1483,6 +1483,7 @@
     height: 100%;
     object-fit: cover;
     display: block;
+    pointer-events: none; /* 길게 눌러 옮길 때 브라우저의 이미지 메뉴가 뜨지 않게 (누르기는 칸이 받는다) */
   }
   .photo-thumb-del {
     position: absolute;
@@ -8987,7 +8988,7 @@ function updateMenuPhotoUI() {
       updateMenuPhotoUI();
     });
   });
-  attachPhotoSortable(grid, draftMenuPhotos, updateMenuPhotoUI);
+  attachPhotoSortable(grid, () => draftMenuPhotos, updateMenuPhotoUI);
 }
 
 async function handleMenuPhotosInput(event) {
@@ -9278,7 +9279,11 @@ function saveMenu() {
       const prev = state.menus[idx];
       // 자동으로 찾은 사진은 직접 올린 사진과 따로 둔다. 수정 창에서 지웠으면 다시 찾지 않는다.
       const autoRemoved = !!prev.autoImage && !draftMenuPhotos.includes(prev.autoImage);
-      const ownPhotos = draftMenuPhotos.filter(u => u !== prev.autoImage);
+      // 단, 자동 사진을 직접 올린 사진보다 앞으로 옮겼으면 그 순서 그대로 저장한다 (맨 앞이 대표 사진)
+      const autoAt = prev.autoImage ? draftMenuPhotos.indexOf(prev.autoImage) : -1;
+      const ownPhotos = autoAt >= 0 && autoAt < draftMenuPhotos.length - 1
+        ? draftMenuPhotos.slice()
+        : draftMenuPhotos.filter(u => u !== prev.autoImage);
       state.menus[idx] = {
         ...prev,
         // 메뉴 이름이 바뀌면 자동 사진은 새 이름으로 다시 찾는다
@@ -10469,7 +10474,8 @@ const MAX_ING_PHOTOS = 5;
 let draftIngPhotos = [];
 
 // 사진 그리드 드래그 재정렬 (모바일/데스크톱 공용)
-function attachPhotoSortable(grid, photosArray, rerenderFn) {
+// getPhotos: 지금 열려 있는 수정 창의 사진 목록을 돌려주는 함수. 창을 열 때마다 목록이 새 배열로 바뀌므로 배열을 직접 받지 않는다
+function attachPhotoSortable(grid, getPhotos, rerenderFn) {
   if (!grid || !window.Sortable || grid._sortableAttached) return;
   grid._sortableAttached = true;
   Sortable.create(grid, {
@@ -10486,8 +10492,9 @@ function attachPhotoSortable(grid, photosArray, rerenderFn) {
       const from = evt.oldDraggableIndex ?? evt.oldIndex;
       const to = evt.newDraggableIndex ?? evt.newIndex;
       if (from == null || to == null || from === to) return;
-      const [moved] = photosArray.splice(from, 1);
-      photosArray.splice(to, 0, moved);
+      const photos = getPhotos();
+      const [moved] = photos.splice(from, 1);
+      photos.splice(to, 0, moved);
       rerenderFn();
     }
   });
@@ -10523,7 +10530,7 @@ function updateIngPhotoUI() {
       updateIngPhotoUI();
     });
   });
-  attachPhotoSortable(grid, draftIngPhotos, updateIngPhotoUI);
+  attachPhotoSortable(grid, () => draftIngPhotos, updateIngPhotoUI);
 }
 
 async function handleIngPhotosInput(event) {
