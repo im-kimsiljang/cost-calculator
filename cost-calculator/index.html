@@ -6351,7 +6351,7 @@ async function showLoginProvider() {
   if (!icon) return;
   el.className = 'acc-provider p-' + m;
   el.innerHTML = icon.outerHTML;
-  el.title = el.ariaLabel = `${LOGIN_LABEL[m]}로 로그인했어요`;
+  el.title = el.ariaLabel = `${LOGIN_BY[m]} 로그인했어요`;
   el.setAttribute('role', 'img');
   el.hidden = false;
 }
@@ -6448,6 +6448,8 @@ async function handleFirebaseUser(u) {
 // 그때 원래 방법으로 로그인하게 하고, 로그인되면 방금 시도한 방법을 그 계정에 붙인다 → 다음부터는 둘 다 같은 계정.
 const LAST_LOGIN_KEY = 'ksj-last-login';   // 'google' | 'apple' (이 기기에서 마지막으로 쓴 방법, 개인정보 아님)
 const LOGIN_LABEL = { google: 'Google', apple: 'Apple', kakao: '카카오', review: '심사용 계정' };
+// '○○로 로그인했어요' 에 쓰는 말. 받침이 있으면 '으로' 라서 따로 적어 둔다 ('심사용 계정로' 가 되지 않게)
+const LOGIN_BY = { google: 'Google로', apple: 'Apple로', kakao: '카카오로', review: '심사용 계정으로' };
 let _loginAttemptCred = null;   // 이번 로그인 시도의 자격 (연결용)
 let _pendingLinkCred = null;    // 원래 방법으로 로그인한 뒤 붙일 자격
 let _pendingLinkMethod = null;
@@ -6503,9 +6505,10 @@ async function finishLogin(user, method) {
   _pendingLinkCred = null; _pendingLinkMethod = null;
   if ((await handleFirebaseUser(user)) === false) return; // 가입 동의를 취소함
   // 카카오톡 로그인은 순식간에 끝나서 됐는지 헷갈리기 쉽다 → 가입인지 로그인인지, 어떤 방법인지 조금 더 오래 보여 준다
+  const by = LOGIN_BY[method] ? LOGIN_BY[method] + ' ' : ''; // 'Google로 ' · '심사용 계정으로 '
   showToast(_justSignedUp
-    ? `🎉 ${LOGIN_LABEL[method] || ''}로 가입했어요 · 반가워요, ${withNim(getDisplayName())}`
-    : `✅ ${LOGIN_LABEL[method] || ''}로 로그인했어요 · ${withNim(getDisplayName())}`, 3500);
+    ? `🎉 ${by}가입했어요 · 반가워요, ${withNim(getDisplayName())}`
+    : `✅ ${by}로그인했어요 · ${withNim(getDisplayName())}`, 3500);
   if (pend && window.fbLinkWithCredential) {
     try {
       await window.fbLinkWithCredential(user, pend);
