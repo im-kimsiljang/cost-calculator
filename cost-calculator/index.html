@@ -4336,13 +4336,14 @@
           <span style="font-size:10px;color:var(--ink-mute);font-weight:500;">AI 분류</span>
         </div>
         <!-- 영수증 상품명 (수정 가능) -->
-        <div style="margin-top:10px;">
+        <div id="ing-classify-origin-wrap" style="margin-top:10px;">
           <div style="font-size:11px;color:var(--ink-mute);margin-bottom:2px;font-weight:500;">영수증 상품명</div>
           <input id="ing-classify-origin-name" class="menu-name-input" type="text" placeholder="영수증 상품명" maxlength="60">
         </div>
       </div>
 
-      <!-- 식재료명 (AI 분류 없을 때만 표시) -->
+      <!-- 식재료명 (영수증 상품목록에서 열었을 때만 숨긴다) -->
+      <div id="ing-name-label" hidden style="font-size:11px;color:var(--ink-mute);margin-bottom:2px;font-weight:500;">식자재 이름</div>
       <input class="menu-name-input" id="ing-name" placeholder="식재료명을 입력하세요" maxlength="30">
     </div>
 
@@ -10329,6 +10330,7 @@ function openIngredientEditor(id, fromPurchase = false) {
   // AI 분류 정보 + 구매일 표시: 연결된 구매항목 찾기
   const classifyInfo = document.getElementById('ing-classify-info');
   const ingNameInput = document.getElementById('ing-name');
+  const nameLabel = document.getElementById('ing-name-label');
   const purchaseDateRow = document.getElementById('ing-purchase-date-row');
   const purchaseDateVal = document.getElementById('ing-purchase-date-value');
   const linkedPIs = id ? (state.purchaseItems || []).filter(pi => pi.ingredientId === id) : [];
@@ -10341,21 +10343,28 @@ function openIngredientEditor(id, fromPurchase = false) {
       document.getElementById('ing-classify-cat-badge').style.background = cat.id === 'other' ? '#f3f4f6' : 'var(--primary-soft)';
       document.getElementById('ing-classify-name-badge').textContent = data.name;
       const originField = document.getElementById('ing-classify-origin-name');
+      const originWrap = document.getElementById('ing-classify-origin-wrap');
       originField.value = linkedPI.name;
       if (fromPurchase) {
         // 영수증 상품목록에서 열림 → 편집 가능
         originField.removeAttribute('readonly');
         originField.style.cssText = '';
+        originWrap.hidden = false;
       } else {
         // 식자재 품목에서 열림 → 읽기전용 (딤드)
         originField.setAttribute('readonly', '');
         originField.style.cssText = 'background:var(--bg);color:var(--ink-soft);cursor:default;pointer-events:none;';
+        // 식자재 이름과 같으면 같은 글자가 두 번 보이므로 숨긴다
+        originWrap.hidden = String(linkedPI.name || '').trim() === String(data.name || '').trim();
       }
       classifyInfo.hidden = false;
-      ingNameInput.hidden = true;
+      // 식자재 품목에서 열면 식자재 이름을 바꿀 수 있다 (영수증에서 왔어도)
+      ingNameInput.hidden = !!fromPurchase;
+      nameLabel.hidden = !!fromPurchase;
     } else {
       classifyInfo.hidden = true;
       ingNameInput.hidden = false;
+      nameLabel.hidden = true;
     }
   }
 
@@ -10906,7 +10915,7 @@ function saveIngredient() {
     // 영수증 상품명 수정 반영
     const originInput = document.getElementById('ing-classify-origin-name');
     const classifyInfoEl = document.getElementById('ing-classify-info');
-    if (originInput && classifyInfoEl && !classifyInfoEl.hidden) {
+    if (originInput && classifyInfoEl && !classifyInfoEl.hidden && !originInput.hasAttribute('readonly')) {
       const newOriginName = originInput.value.trim();
       if (newOriginName && linkedPIs.length > 0) {
         const latestPI = linkedPIs.slice().sort((a, b) => {
