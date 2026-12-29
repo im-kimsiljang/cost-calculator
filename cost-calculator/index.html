@@ -6396,7 +6396,8 @@ async function handleFirebaseUser(u) {
   // 기존 nickname/profilePhoto 보존 (커스텀 프로필이 있으면 유지)
   const prevNickname = state.user && state.user.nickname;
   const prevPhoto = state.user && state.user.profilePhoto;
-  const currentPhotoURL = u.photoURL || '';  // Google 프로필 사진 URL 보존
+  // 심사용 계정(스토어 심사용 로그인)은 프로필 사진이 없어 글자('실장')만 나온다 → 샘플 가게와 같은 김실장 그림을 쓴다 (seedDemoState 와 같은 주소)
+  const currentPhotoURL = u.photoURL || (u.uid === 'review:store' ? '/cost-calculator/demo/profile.jpg?v=2' : '');  // Google 프로필 사진 URL 보존
   // Apple 로그인은 이름을 안 주는 경우가 많아서 계정마다 정해지는 사장님 별명으로 부른다 (설정에서 닉네임을 바꿀 수 있음)
   const fbName = u.displayName || (u.providerData || []).map(p => p && p.displayName).find(Boolean) || '';
   const shownName = fbName || bossNickname(u.uid);
