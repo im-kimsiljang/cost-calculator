@@ -341,7 +341,8 @@
     flex-shrink: 0;
   }
   .account-card .acc-name { font-size: 16px; font-weight: 700; margin-bottom: 2px; }
-  .account-card .acc-email { font-size: 13px; color: var(--ink-mute); }
+  .account-card .acc-name { overflow-wrap: anywhere; }
+  .account-card .acc-email { font-size: 13px; color: var(--ink-mute); overflow-wrap: anywhere; line-height: 1.35; }   /* 긴 이메일은 가입 방법 표시 밑으로 들어가지 않게 줄을 바꾼다 */
   .signup-consent { position: fixed; inset: 0; z-index: 250; background: rgba(15,18,30,.55); display: flex; align-items: flex-end; justify-content: center; }
   .signup-consent[hidden] { display: none; }
   .sc-box { width: 100%; max-width: 480px; background: #fff; border-radius: 22px 22px 0 0; padding: 26px 22px calc(22px + env(safe-area-inset-bottom)); }
@@ -359,9 +360,12 @@
   .sc-ok { width: 100%; margin-top: 16px; height: 52px; border: none; border-radius: 14px; background: var(--primary); color: #fff; font-size: 16px; font-weight: 700; }
   .sc-ok:disabled { opacity: .4; }
   .sc-cancel { width: 100%; margin-top: 6px; height: 44px; border: none; background: none; color: var(--ink-mute); font-size: 14px; }
-  .acc-provider { flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+  /* 가입 방법 표시는 프로필 동그라미 오른쪽 아래에 작게 겹쳐 놓는다 (옆에 두면 긴 이메일을 가린다) */
+  .account-card .acc-avatar { order: 0; }
+  .account-card > div:not(.acc-avatar):not(.acc-provider) { order: 2; }
+  .acc-provider { order: 1; flex-shrink: 0; width: 22px; height: 22px; margin: 0 -2px 0 -34px; transform: translateY(17px); position: relative; z-index: 1; box-shadow: 0 0 0 2px var(--surface); border-radius: 50%; display: flex; align-items: center; justify-content: center; }
   .acc-provider[hidden] { display: none; }
-  .acc-provider svg { width: 22px; height: 22px; }
+  .acc-provider svg { width: 12px; height: 12px; }
   .acc-provider.p-kakao { background: #FEE500; }
   .acc-provider.p-google { background: #fff; border: 1px solid var(--line, #e5e7eb); }
   .acc-provider.p-apple { background: #000; color: #fff; }
@@ -3559,7 +3563,8 @@
     #account-sheet.show { transform: none; }
     #account-sheet .sheet-header { display: none; }
     #account-sheet .sheet-body { padding: 12px 12px 4px; }
-    #account-sheet .account-card { background: var(--bg); box-shadow: none; margin-bottom: 8px; }
+    #account-sheet .account-card { background: var(--bg); box-shadow: none; margin-bottom: 8px; padding: 14px; }
+    #account-sheet .acc-email { font-size: 12.5px; }
     #account-sheet .setting-group { background: var(--bg); box-shadow: none; margin-bottom: 0; }
     #account-sheet .sheet-footer { padding: 8px 12px 12px; border: 0; background: none; }
     #account-sheet .sheet-footer .save-btn { height: 42px; font-size: 14px; }
