@@ -1912,6 +1912,8 @@
   .rd-edit-f .rd-kind-label { flex: none; width: 38px; }
   .rd-edit-in { flex: 1; min-width: 0; height: 40px; padding: 0 10px; border-radius: 8px; border: 1.5px solid var(--rule); background: var(--surface); color: var(--ink); font-family: inherit; font-size: 16px; -webkit-appearance: none; appearance: none; }
   .rd-edit-in:focus { outline: none; border-color: var(--primary); }
+  .rd-del-wrap { text-align: center; margin: 18px 0 6px; }
+  .rd-del-btn { padding: 10px 16px; border: 0; background: none; color: var(--ink-mute); font-family: inherit; font-size: 13px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .rd-kind { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
   .rd-kind-label { font-size: 12px; font-weight: 500; color: var(--ink-mute); white-space: nowrap; }
   .rd-kind-btn { flex: 1; padding: 8px 0; border-radius: 8px; border: 1.5px solid var(--rule); background: var(--bg); color: var(--ink-soft); font-size: 13px; font-weight: 600; font-family: inherit; cursor: pointer; }
@@ -4794,6 +4796,7 @@
     <div id="rd-photo" class="rd-photo"></div>
     <div class="rd-sub">이 영수증으로 등록한 품목</div>
     <div id="rd-items"></div>
+    <div class="rd-del-wrap"><button type="button" class="rd-del-btn" onclick="deleteReceipt()">이 영수증 삭제</button></div>
   </div>
 </div>
 
@@ -6034,6 +6037,68 @@ async function getReceiptPhoto(id) {
   } catch (e) { console.warn('receipt photo load error:', e); }
   return null;
 }
+// 온라인으로 산 샘플 영수증: 종이 영수증 대신, 쇼핑 앱의 주문 내역 화면을 캡처한 모양으로 그린다.
+// 특정 쇼핑몰의 화면·색·로고를 따라 하지 않은 평범한 모양이다.
+function sampleOrderShot(g) {
+  const W = 720, M = 24, ROW = 148, n = g.items.length;
+  const H = 56 + 88 + 20 + 96 + n * ROW + 20 + 262 + 76;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  const FONT = "'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+  const won = v => (Number(v) || 0).toLocaleString('ko-KR') + '원';
+  const fit = (s, max) => { s = String(s); if (x.measureText(s).width <= max) return s; while (s.length > 1 && x.measureText(s + '…').width > max) s = s.slice(0, -1); return s + '…'; };
+  const box = (X, Y, w, h, r, fill) => { x.fillStyle = fill; x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); x.fill(); };
+  const line = (Y, x1, x2) => { x.strokeStyle = '#e8eaee'; x.lineWidth = 2; x.beginPath(); x.moveTo(x1, Y); x.lineTo(x2, Y); x.stroke(); };
+  x.textBaseline = 'alphabetic';
+  x.fillStyle = '#f2f3f6'; x.fillRect(0, 0, W, H);
+  // 맨 위 상태 줄 (시계·배터리)
+  x.fillStyle = '#fff'; x.fillRect(0, 0, W, 56 + 88);
+  x.fillStyle = '#111'; x.font = `600 24px ${FONT}`; x.textAlign = 'left'; x.fillText('9:41', M + 8, 38);
+  x.strokeStyle = '#111'; x.lineWidth = 2; x.strokeRect(W - M - 52, 20, 40, 20); x.fillRect(W - M - 48, 24, 26, 12); x.fillRect(W - M - 10, 26, 4, 8);
+  // 제목 줄
+  x.font = `400 40px ${FONT}`; x.fillText('‹', M + 6, 56 + 58);
+  x.font = `700 30px ${FONT}`; x.textAlign = 'center'; x.fillText('주문 상세', W / 2, 56 + 56);
+  line(56 + 87, 0, W);
+  // 주문일·구매처
+  let y = 56 + 88 + 20;
+  box(M, y, W - M * 2, 96 + n * ROW, 18, '#fff');
+  x.textAlign = 'left'; x.fillStyle = '#111'; x.font = `700 28px ${FONT}`;
+  x.fillText((g.date || '').replace(/-/g, '. ') + ' 주문', M + 24, y + 58);
+  x.textAlign = 'right'; x.fillStyle = '#8a8f98'; x.font = `500 22px ${FONT}`;
+  x.fillText(fit(g.vendor || '', 220), W - M - 24, y + 58);
+  y += 96;
+  g.items.forEach((pi, i) => {
+    line(y, M + 24, W - M - 24);
+    const unit = UNITS.find(u => u.id === pi.purchaseUnit)?.label || '';
+    box(M + 24, y + 24, 100, 100, 14, '#eef0f4');
+    x.textAlign = 'center'; x.font = `44px ${FONT}`; x.fillStyle = '#111'; x.fillText('📦', M + 74, y + 90);
+    const tx = M + 24 + 100 + 20;
+    x.textAlign = 'left'; x.font = `600 20px ${FONT}`; x.fillStyle = '#1f9d55'; x.fillText('배송 완료', tx, y + 46);
+    x.font = `500 25px ${FONT}`; x.fillStyle = '#111'; x.fillText(fit(pi.name, W - M - 24 - tx - 170), tx, y + 82);
+    x.font = `400 21px ${FONT}`; x.fillStyle = '#8a8f98';
+    x.fillText(Number(pi.purchaseAmount).toLocaleString('ko-KR') + unit + ' · 1개', tx, y + 114);
+    x.textAlign = 'right'; x.font = `700 26px ${FONT}`; x.fillStyle = '#111'; x.fillText(won(pi.purchasePrice), W - M - 24, y + 84);
+    y += ROW;
+  });
+  // 결제 정보
+  y += 20;
+  box(M, y, W - M * 2, 262, 18, '#fff');
+  const L = M + 24, R = W - M - 24;
+  x.textAlign = 'left'; x.font = `700 26px ${FONT}`; x.fillStyle = '#111'; x.fillText('결제 정보', L, y + 54);
+  x.font = `400 23px ${FONT}`; x.fillStyle = '#5b616b';
+  x.fillText('상품 금액', L, y + 106); x.fillText('배송비', L, y + 148);
+  x.textAlign = 'right'; x.fillStyle = '#111';
+  x.fillText(won(g.total), R, y + 106); x.fillText('무료', R, y + 148);
+  line(y + 176, L, R);
+  x.textAlign = 'left'; x.font = `700 26px ${FONT}`; x.fillText('총 결제 금액', L, y + 226);
+  x.textAlign = 'right'; x.font = `700 30px ${FONT}`; x.fillText(won(g.total), R, y + 226);
+  y += 262;
+  x.textAlign = 'center'; x.font = `400 19px ${FONT}`; x.fillStyle = '#9aa0a9';
+  x.fillText('샘플 가게용으로 만든 주문 내역 그림이에요', W / 2, y + 46);
+  return c.toDataURL('image/jpeg', 0.88);
+}
+
 // 샘플 가게 영수증(rc_demo_N)에는 찍은 사진이 없다. 그 영수증의 품목·금액으로 영수증 그림을 그려서 보여 준다.
 // 저장하지 않고 열 때마다 그린다. 가게 주소·사업자 번호 같은 지어낸 정보는 넣지 않는다.
 function sampleReceiptPhoto(id) {
@@ -6042,6 +6107,7 @@ function sampleReceiptPhoto(id) {
   if (!g || !g.items.length) return null;
   try {
     const online = receiptKind(g) === 'online';
+    if (online) return sampleOrderShot(g);
     const W = 720, PW = 520, PX = (W - PW) / 2, PAD = 34, ROW = 40;
     const H = 556 + g.items.length * ROW;
     const c = document.createElement('canvas');
@@ -12491,6 +12557,27 @@ function saveReceiptInfo() {
   showToast('영수증을 고쳤어요');
 }
 
+// 영수증 한 장을 지운다: 그 영수증의 구매 기록과 사진만 지운다 (분석의 구매 금액에서도 빠진다).
+// 식자재는 메뉴 레시피에 쓰이고 있을 수 있어서 그대로 둔다.
+function deleteReceipt() {
+  const rid = _rdReceiptId;
+  const g = groupReceipts(state.purchaseItems || []).find(x => x.id === rid);
+  if (!g) return;
+  if (!confirm(`"${g.vendor || '영수증'}" 영수증을 삭제할까요?\n\n구매 기록 ${g.items.length}개와 영수증 사진이 지워져요. 식자재는 그대로 남아요.\n삭제하면 되돌릴 수 없어요.`)) return;
+  const ids = new Set(g.items.map(pi => pi.id));
+  state.purchaseItems = (state.purchaseItems || []).filter(pi => !ids.has(pi.id));
+  ids.forEach(markDeleted);
+  deleteReceiptPhoto(rid).catch(() => {});
+  _rdReceiptId = null;
+  saveState();
+  if (isWide() && wdTab() === 'receipt') { wd.sel.receipt = null; wdHide('receipt'); wdBackdrop(); }
+  else closeSheet();
+  renderAll();
+  renderReceiptList();
+  if (isWide()) wdMark();
+  showToast('🗑️ 영수증을 삭제했어요');
+}
+
 async function openReceiptDetail(rid) {
   const g = groupReceipts(state.purchaseItems || []).find(x => x.id === rid);
   if (!g) return;
@@ -14191,6 +14278,7 @@ function wdArrange(k, mode) {
     move(body.querySelector(':scope > .rd-kind'), b);
     move(body.querySelector(':scope > .rd-sub'), b);
     move(document.getElementById('rd-items'), b);
+    move(body.querySelector(':scope > .rd-del-wrap'), b);
   }
 }
 // 지금 화면(탭·창 크기)에 맞게 상세 칸을 붙이고 뗀다. 탭을 옮겼을 때, 폰↔넓은 화면이 바뀌었을 때 부른다
