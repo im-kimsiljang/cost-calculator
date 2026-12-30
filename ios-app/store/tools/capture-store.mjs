@@ -2,6 +2,8 @@
 // 원래 설명: 구글 플레이 스크린샷용 원본 화면 4장을 찍는다 (원가계산기 체험 화면 ?demo=1, 예시 가게 "김실장 베이커리").
 // instagram/tools/capture.mjs 를 복사해 스토어용(3배 선명도, 4장)으로 고친 것. 이 PC 안에서만 돌고 운영 주소·로그인은 쓰지 않는다.
 // 쓰는 법: node capture-store.mjs   →  raw/s1~s4.png (1170×2538)  →  python compose.py 로 합성
+// 아이패드용 (버전 1.1, 아이패드 지원 때): node capture-store.mjs --device ipad   →  raw/ipad/s1~s4.png (가로 2732×2048 = 화면 1366×1024 · 2배)
+//   App Store Connect 의 '아이패드 13형' 칸에 그대로 올릴 수 있는 크기다. --device 를 안 붙이면 예전과 똑같이 아이폰용을 찍는다.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,7 +12,7 @@ import { createRequire } from 'node:module';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP_ROOT = path.resolve(HERE, '../../..');                       // cost-calculator 저장소 (읽기만)
-const OUT_DIR = path.join(HERE, 'raw');
+const RAW_DIR = path.join(HERE, 'raw');
 // puppeteer-core 는 instagram/tools 에 설치된 것을 빌려 쓴다
 const require = createRequire(path.resolve(HERE, '../../../../instagram/tools/package.json'));
 const puppeteer = require('puppeteer-core');
@@ -24,6 +26,16 @@ const CHROME = [
 const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i > 0 ? process.argv[i + 1] : def; };
 const FIX_DATE = arg('date', '2026-12-28');
 const MENU_NAME = arg('menu', '크루아상');
+// 찍을 기기. 기본은 아이폰(예전 그대로). ipad 는 13형 가로 화면
+const DEVICES = {
+  // 합성할 때 화면 칸이 692×1500 이라 같은 비율(390×846)로, 3배 선명도로 찍는다 — 아이폰 이미지(1290×2796)의 화면 칸 비율
+  iphone: { dir: RAW_DIR, viewport: { width: 390, height: 810, deviceScaleFactor: 3, isMobile: true, hasTouch: true } },
+  // 아이패드 13형 가로: 1366×1024 를 2배로 찍어 2732×2048. 합성 없이 그대로 스토어 크기다
+  ipad: { dir: path.join(RAW_DIR, 'ipad'), viewport: { width: 1366, height: 1024, deviceScaleFactor: 2, isMobile: true, hasTouch: true } },
+};
+const DEVICE = arg('device', 'iphone');
+if (!DEVICES[DEVICE]) { console.error(`--device 는 iphone 또는 ipad 만 돼요 (받은 값: ${DEVICE})`); process.exit(1); }
+const OUT_DIR = DEVICES[DEVICE].dir;
 const FONT_HOSTS = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
@@ -50,8 +62,7 @@ async function main() {
   const blocked = new Set();
   try {
     const page = await browser.newPage();
-    // 합성할 때 화면 칸이 692×1500 이라 같은 비율(390×846)로, 3배 선명도로 찍는다
-    await page.setViewport({ width: 390, height: 810, deviceScaleFactor: 3, isMobile: true, hasTouch: true }); // 아이폰 이미지(1290×2796)의 화면 칸 비율
+    await page.setViewport(DEVICES[DEVICE].viewport);
     await page.setRequestInterception(true);
     page.on('request', req => {
       const u = new URL(req.url());
@@ -120,7 +131,7 @@ async function main() {
     // s4) 분석
     await page.evaluate(() => { navTo('stats'); window.scrollTo(0, 0); });
     await shot('s4');
-    console.log(`끝. 화면 속 오늘: ${FIX_DATE} · 막은 외부 주소: ${[...blocked].join(', ') || '없음'}`);
+    console.log(`끝. 기기: ${DEVICE} (${DEVICES[DEVICE].viewport.width * DEVICES[DEVICE].viewport.deviceScaleFactor}×${DEVICES[DEVICE].viewport.height * DEVICES[DEVICE].viewport.deviceScaleFactor}) · 화면 속 오늘: ${FIX_DATE} · 막은 외부 주소: ${[...blocked].join(', ') || '없음'}`);
   } finally {
     await browser.close();
     await new Promise(r => server.close(r));
