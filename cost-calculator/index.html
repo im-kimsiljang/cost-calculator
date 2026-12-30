@@ -3508,6 +3508,8 @@
     }
     #page-menus.active { width: var(--wd-list); padding: 16px 16px 24px; }   /* 목록 칸 (식자재·영수증·메뉴 원가) */
     #page-stats.active { padding-top: 16px; padding-left: 16px; padding-right: 16px; }
+    /* 고정된 머리(버튼·탭 줄)가 칸의 위 여백까지 덮게 한다 → 목록을 올릴 때 버튼 위로 카드가 비치지 않는다 */
+    #page-menus.active #pi-sticky-header { top: -16px !important; margin-top: -16px !important; padding-top: 16px !important; }
 
     /* 목록에서 고른 카드 */
     #page-menus .wd-selected.menu-item, #page-menus .wd-selected.ing-card { background: var(--primary-soft); box-shadow: inset 0 0 0 1.5px var(--primary); }
