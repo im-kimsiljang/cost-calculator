@@ -3448,7 +3448,7 @@
      넓은 화면(아이패드·PC) 배치 — 화면 폭 900px 이상이면서 높이 500px 이상일 때만 쓴다 (기기 이름이 아니라 폭으로만 가른다).
      · 폰(세로·가로)에는 아래 한 줄(.wd-side, .wd-empty 숨김) 말고는 아무 규칙도 닿지 않는다.
      · 900~1023px : 아이콘만 있는 왼쪽 띠(72px) + 목록(364px) + 상세 한 칸
-       1024px~    : 이름이 보이는 왼쪽 메뉴(168px) + 목록(376px) + 상세 (1180px 부터 상세를 두 칸으로 — 요소 재배치는 JS 의 wdArrange)
+       1024px~    : 이름이 보이는 왼쪽 메뉴(208px) + 목록(376px) + 상세 (1280px 부터 상세를 두 칸으로 — 요소 재배치는 JS 의 wdArrange)
        전체 폭은 1440px 까지만 늘리고 가운데에 둔다.
      · 동작(JS)은 스크립트 끝쪽 "넓은 화면 배치" 묶음 하나에 모여 있다 (isWide()).
      ══════════════════════════════════════════════════════════════════ */
@@ -3584,7 +3584,7 @@
     .wd-dock .sheet-body:not(.wd-cols) > * { flex: none; margin-top: 0; margin-bottom: 0; }
     #editor-sheet.wd-dock .sheet-body:not(.wd-cols) > .result-box, #ing-editor-sheet.wd-dock .sheet-body:not(.wd-cols) > .result-box { order: -2; }
     #editor-sheet.wd-dock .sheet-body:not(.wd-cols) > .menu-advice-wrap { order: -1; }
-    /* 두 칸 배치 (1180px 부터) */
+    /* 두 칸 배치 (1280px 부터) */
     .wd-dock .sheet-body.wd-cols { display: grid; grid-template-columns: minmax(0, 1fr) 284px; column-gap: 12px; align-items: start; align-content: start; }
     #ing-editor-sheet.wd-dock .sheet-body.wd-cols { grid-template-columns: minmax(0, 1fr) 300px; }
     #receipt-detail-sheet.wd-dock .sheet-body.wd-cols { grid-template-columns: 300px minmax(0, 1fr); column-gap: 16px; }
@@ -3597,6 +3597,10 @@
     .wd-dock .result-value { font-size: 44px; }   /* 상세 칸은 폭이 좁아 폰(56px)보다 조금 작게 */
     .wd-dock .result-grid { gap: 6px; }
     .wd-dock .recipe-item .ri-meta { flex-flow: column nowrap; align-items: flex-start; }
+    .wd-dock .sheet-body.wd-cols .recipe-item .ri-qty-wrap { width: 84px; }   /* 단가 글자가 양 입력칸에 가려지지 않게 */
+    /* 구매 가격: 여섯 자리(116,000원)도 다 보이게 — 오른쪽 '100g당 …' 칸은 글자만큼만, 나머지는 입력칸이 쓴다 */
+    #ing-editor-sheet.wd-dock .ing-section > div:has(#ing-price) > div:last-child { flex: 0 1 auto !important; min-width: 0 !important; }
+    #ing-editor-sheet.wd-dock .ing-section > div:has(#ing-price) > .op-input-wrap { flex: 1 1 0 !important; }
     .wd-dock .ing-select-wrap:has(#ing-vendor-type) { flex: 0 0 104px !important; }   /* '오프라인' 글자와 화살표가 붙지 않게 */
     /* 영수증 상세(두 칸): 날짜·품목 수·합계는 제목 줄 오른쪽 */
     .wd-dock .sheet-header .rd-summary { margin: 0; flex: none; white-space: nowrap; }
@@ -3608,11 +3612,11 @@
     #page-stats .analysis-grid { gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
   @media (min-width: 1024px) and (min-height: 500px) {
-    body { --wd-side: 168px; --wd-list: 376px; }
+    body { --wd-side: 208px; --wd-list: 376px; }
     .wd-side { padding: 16px 10px 12px; }
     .wd-me { justify-content: flex-start; gap: 8px; padding: 0 2px 0 10px; }
     .wd-me-text { display: block; }
-    .wd-side .nav-item { flex-direction: row; justify-content: flex-start; gap: 10px; height: 44px; padding: 0 10px; font-size: 14px; font-weight: 600; }
+    .wd-side .nav-item { flex-direction: row; justify-content: flex-start; gap: 10px; height: 48px; padding: 0 10px; font-size: 15px; font-weight: 600; }
     .wd-side .nav-item.active { font-weight: 700; }
     /* 분석: 큰 카드는 2열. 큰 카드가 셋이면 왼쪽에 둘을 쌓고 오른쪽에 하나를 길게 둔다 */
     #page-stats .analysis-grid > .analysis-card.span2 { grid-column: span 2; }
@@ -13891,7 +13895,7 @@ window.addEventListener('load', function() {
 //    openMenuEditor · openIngredientEditor · openReceiptDetail · renderMenus · renderIngredients · renderReceiptList · renderAll · renderAuthButton
 // ══════════════════════════════════════════════════════════════════
 const WD_MQ = window.matchMedia('(min-width: 900px) and (min-height: 500px)');
-const WD_MQ_COLS = window.matchMedia('(min-width: 1180px)'); // 상세 칸을 두 칸으로 펼칠 만큼 넓은지
+const WD_MQ_COLS = window.matchMedia('(min-width: 1280px)'); // 상세 칸을 두 칸으로 펼칠 만큼 넓은지 (왼쪽 메뉴 208px 기준)
 function isWide() { return WD_MQ.matches; }
 // 상세 칸에 고정하는 창: 탭 → 창 id
 const WD_DOCKS = { menus: 'editor-sheet', ingredient: 'ing-editor-sheet', receipt: 'receipt-detail-sheet' };
