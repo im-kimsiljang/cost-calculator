@@ -3460,17 +3460,17 @@
       --wd-x0: calc((100vw - var(--wd-w)) / 2);
       --wd-side: 72px;
       --wd-list: 364px;
-      --wd-top: 0px;
+      --wd-top: env(safe-area-inset-top, 0px);   /* 아이패드 앱: 시계·배터리 줄 아래에서 시작한다 (사파리에서는 0) */
       max-width: none; width: var(--wd-w);
       height: 100vh; height: 100dvh; min-height: 0;
       padding: 0; overflow: hidden;
     }
     /* 체험 화면 안내 띠가 있으면 그 높이만큼 아래에서 시작한다 */
-    body:has(.appbar.has-demo-bar) { --wd-top: 40px; }
+    body:has(.appbar.has-demo-bar) { --wd-top: calc(40px + env(safe-area-inset-top, 0px)); }
 
     /* ── 폰 머리줄·하단 탭 대신 왼쪽 메뉴 ── */
     .appbar { display: none; }
-    .appbar.has-demo-bar { display: flex; position: fixed; top: 0; left: var(--wd-x0); width: var(--wd-w); height: 40px; padding: 0; border: 0; z-index: 12; }
+    .appbar.has-demo-bar { display: flex; position: fixed; top: env(safe-area-inset-top, 0px); left: var(--wd-x0); width: var(--wd-w); height: 40px; padding: 0; border: 0; z-index: 12; }
     .appbar.has-demo-bar > :not(.demo-bar) { display: none; }
     .appbar.has-demo-bar .demo-bar { flex: 1; margin: 0; padding: 0 16px; justify-content: center; }
     .appbar.has-demo-bar .demo-bar-text { flex: 0 1 auto; }
@@ -3582,14 +3582,16 @@
       z-index: 10;
     }
     .sheet.wd-dock.show { display: flex; transform: none; transition: none; }
-    .wd-dock .sheet-close { display: none; }
+    /* 연 상세는 오른쪽 위 ✕ 로 닫는다 (닫으면 목록만 남는다) */
+    .wd-dock .sheet-close { display: flex; position: absolute; top: 16px; right: 16px; margin: 0; z-index: 2; }
     .wd-dock.wd-new .sheet-close { display: flex; margin-left: auto; }   /* 새로 등록하는 중에는 ✕ 로 그만둘 수 있다 */
     .wd-dock .sheet-header { height: 64px; padding: 16px 16px 12px; gap: 12px; }
-    #editor-sheet.wd-dock .sheet-header, #ing-editor-sheet.wd-dock .sheet-header { padding-right: 150px; }   /* 오른쪽 위 저장·삭제 버튼 자리 */
-    #editor-sheet.wd-dock.wd-new .sheet-header, #ing-editor-sheet.wd-dock.wd-new .sheet-header { padding-right: 16px; }
+    #editor-sheet.wd-dock .sheet-header, #ing-editor-sheet.wd-dock .sheet-header { padding-right: 190px; }   /* 오른쪽 위 저장·삭제 버튼 자리 */
+    #editor-sheet.wd-dock.wd-new .sheet-header, #ing-editor-sheet.wd-dock.wd-new .sheet-header { padding-right: 56px; }
+    #receipt-detail-sheet.wd-dock .sheet-header { padding-right: 56px; }
     .wd-dock .sheet-body { padding: 0 16px 16px; overscroll-behavior: contain; scrollbar-width: thin; }
     /* 저장·삭제: 아래쪽 큰 버튼 대신 제목 줄 오른쪽의 작은 버튼 */
-    .wd-dock .sheet-footer { position: absolute; top: 14px; right: 16px; padding: 0; border: 0; background: none; display: flex; align-items: center; gap: 6px; }
+    .wd-dock .sheet-footer { position: absolute; top: 14px; right: 56px; padding: 0; border: 0; background: none; display: flex; align-items: center; gap: 6px; }
     .wd-dock.wd-new .sheet-footer { right: 56px; }
     .wd-dock .sheet-footer #menu-foot-actions, .wd-dock .sheet-footer .ing-edit-actions:not([hidden]) { display: flex; align-items: center; gap: 6px; }
     .wd-dock .sheet-footer .save-btn, .wd-dock .sheet-footer .del-btn { width: auto; height: 36px; padding: 0 14px; border-radius: 999px; font-size: 13px; line-height: 1; white-space: nowrap; }
@@ -14147,6 +14149,20 @@ function wdOpened(k) {
 }
 
 // ── 원래 함수 감싸기 (폰에서는 원래 함수 그대로) ──
+// 상세 칸의 ✕: 고른 항목을 풀고 목록만 남긴다. 새로 등록하던 양식의 ✕ 는 원래대로(closeSheet) 둔다
+document.addEventListener('click', function (e) {
+  const btn = e.target.closest && e.target.closest('.sheet.wd-dock .sheet-close');
+  if (!btn || !isWide()) return;
+  const sheet = btn.closest('.sheet');
+  if (sheet.classList.contains('wd-new')) return;
+  e.stopPropagation(); e.preventDefault();
+  const k = wdTab();
+  if (!k || !wdCanLeave()) return;
+  wd.sel[k] = null;
+  wdHide(k);
+  wdBackdrop();
+  wdMark();
+}, true);
 (function wdWrap() {
   const _navTo = navTo, _switchIngTab = switchIngTab, _switchMenuTab = switchMenuTab;
   const _openSheet = openSheet, _closeSheet = closeSheet, _closeSheetSoft = closeSheetSoft;
