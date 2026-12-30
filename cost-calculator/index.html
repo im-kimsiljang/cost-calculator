@@ -3541,6 +3541,22 @@
     .sheet .sheet-header { padding-top: 18px; }
     .sheet.sheet-page { top: 50%; height: min(92vh, 820px); height: min(92dvh, 820px); max-height: none; border-radius: 22px; }
     #welcome-sheet { max-height: min(88vh, 820px); max-height: min(88dvh, 820px); }
+    /* 계정: 가운데 창 대신, 왼쪽 위 프로필 바로 아래에 붙어서 펼쳐지는 작은 메뉴. 화면을 어둡게 덮지 않는다 (바깥을 누르면 닫힌다) */
+    #account-sheet {
+      top: calc(var(--wd-top) + 62px); left: calc(var(--wd-x0) + 12px);
+      width: 304px; max-height: calc(100vh - var(--wd-top) - 78px); max-height: calc(100dvh - var(--wd-top) - 78px);
+      border-radius: 18px; background: var(--surface); border: 1px solid var(--rule);
+      box-shadow: 0 12px 32px rgba(15,20,45,0.16), 0 2px 6px rgba(15,20,45,0.06);
+      transform: translateY(-6px);
+    }
+    #account-sheet.show { transform: none; }
+    #account-sheet .sheet-header { display: none; }
+    #account-sheet .sheet-body { padding: 12px 12px 4px; }
+    #account-sheet .account-card { background: var(--bg); box-shadow: none; margin-bottom: 8px; }
+    #account-sheet .setting-group { background: var(--bg); box-shadow: none; margin-bottom: 0; }
+    #account-sheet .sheet-footer { padding: 8px 12px 12px; border: 0; background: none; }
+    #account-sheet .sheet-footer .save-btn { height: 42px; font-size: 14px; }
+    body:has(#account-sheet.show) .sheet-backdrop { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
     /* 인라인 스타일로 바닥에 붙여 둔 작은 창들도 가운데로 */
     #photo-source-overlay, #ai-consent-overlay, #ing-delete-overlay { align-items: center !important; }
     #photo-source-overlay > div, #ai-consent-overlay > div, #ing-delete-overlay > div { border-radius: 20px !important; max-height: 92vh; max-height: 92dvh; }
@@ -3626,6 +3642,13 @@
     #page-stats .analysis-grid:has(> .span2:nth-child(3)) > .span2:nth-child(3) { grid-column: 3 / span 2; grid-row: 1 / span 2; display: flex; flex-direction: column; }
     #page-stats .analysis-grid:has(> .span2:nth-child(3)) > .span2:nth-child(3) .price-rise-row { flex: 1; }
     #page-stats .insight-line { text-wrap: balance; }
+  }
+  /* 아이패드 가로(1180px~): 왼쪽 메뉴에 가로 여유를 더 준다 */
+  @media (min-width: 1180px) and (min-height: 500px) {
+    body { --wd-side: 240px; }
+    .wd-side { padding: 18px 16px 14px; }
+    .wd-me { margin-bottom: 16px; padding: 0 2px 0 8px; gap: 10px; }
+    .wd-side .nav-item { padding: 0 12px; gap: 12px; }
   }
 </style>
 <!-- Fluent Emoji 런타임 변환 (크로스플랫폼 일관성) -->
@@ -13995,8 +14018,9 @@ function wdRenderSide() {
   const u = state.user;
   const name = u ? (getDisplayName() || u.name || '') : '';
   const shop = ((state.storeInfo && state.storeInfo.name) || '').trim();
-  shopEl.textContent = shop || name || '원가계산기';
-  nameEl.textContent = shop ? name : '';
+  // 첫 줄(굵게) = 로그인한 이름, 둘째 줄 = 가게 이름
+  shopEl.textContent = name || shop || '원가계산기';
+  nameEl.textContent = name ? shop : '';
   if (u) setAvatarContent(av, u.profilePhoto || u.picture || '', name, '36px');
   else av.innerHTML = '';
 }
