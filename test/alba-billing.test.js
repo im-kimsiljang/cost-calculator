@@ -336,7 +336,7 @@ test('안내 메일 내용: 서비스 이름, 결제 예정일, 59,000원, 해�
   const mail = require('../lib/renewal-mail');
   for (const [product, name] of [['alba', '알바관리'], ['premium', '원가계산기 프리미엄']]) {
     const m = mail.buildMail({ product, payDate: '2028-01-27T15:30:00.000Z', amount: 59000 });
-    for (const body of [m.html, m.text]) for (const w of [name, '2028년 1월 28일', '59,000원', '설정 → 구독 정보', 'cony@yumyum.im']) assert.ok(body.includes(w), `${product}: ${w}`);
+    for (const body of [m.html, m.text]) for (const w of [name, '2028년 1월 28일', '59,000원', '설정 → 구독 정보', 'kim@yumyum.im']) assert.ok(body.includes(w), `${product}: ${w}`);
     assert.ok(m.subject.includes(name));
   }
 });
