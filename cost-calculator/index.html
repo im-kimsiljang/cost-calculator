@@ -3443,6 +3443,182 @@
     border-color: var(--primary);
     color: #fff;
   }
+
+  /* ══════════════════════════════════════════════════════════════════
+     넓은 화면(아이패드·PC) 배치 — 화면 폭 900px 이상이면서 높이 500px 이상일 때만 쓴다 (기기 이름이 아니라 폭으로만 가른다).
+     · 폰(세로·가로)에는 아래 한 줄(.wd-side, .wd-empty 숨김) 말고는 아무 규칙도 닿지 않는다.
+     · 900~1023px : 아이콘만 있는 왼쪽 띠(72px) + 목록(364px) + 상세 한 칸
+       1024px~    : 이름이 보이는 왼쪽 메뉴(168px) + 목록(376px) + 상세 (1180px 부터 상세를 두 칸으로 — 요소 재배치는 JS 의 wdArrange)
+       전체 폭은 1440px 까지만 늘리고 가운데에 둔다.
+     · 동작(JS)은 스크립트 끝쪽 "넓은 화면 배치" 묶음 하나에 모여 있다 (isWide()).
+     ══════════════════════════════════════════════════════════════════ */
+  .wd-side, .wd-empty { display: none; }
+  @media (min-width: 900px) and (min-height: 500px) {
+    html { overflow: hidden; }
+    body {
+      --wd-w: min(100vw, 1440px);
+      --wd-x0: calc((100vw - var(--wd-w)) / 2);
+      --wd-side: 72px;
+      --wd-list: 364px;
+      --wd-top: 0px;
+      max-width: none; width: var(--wd-w);
+      height: 100vh; height: 100dvh; min-height: 0;
+      padding: 0; overflow: hidden;
+    }
+    /* 체험 화면 안내 띠가 있으면 그 높이만큼 아래에서 시작한다 */
+    body:has(.appbar.has-demo-bar) { --wd-top: 40px; }
+
+    /* ── 폰 머리줄·하단 탭 대신 왼쪽 메뉴 ── */
+    .appbar { display: none; }
+    .appbar.has-demo-bar { display: flex; position: fixed; top: 0; left: var(--wd-x0); width: var(--wd-w); height: 40px; padding: 0; border: 0; z-index: 12; }
+    .appbar.has-demo-bar > :not(.demo-bar) { display: none; }
+    .appbar.has-demo-bar .demo-bar { flex: 1; margin: 0; padding: 0 16px; justify-content: center; }
+    .appbar.has-demo-bar .demo-bar-text { flex: 0 1 auto; }
+    .bottom-nav { display: none; }
+    .wd-side {
+      display: flex; flex-direction: column;
+      position: fixed; top: var(--wd-top); bottom: 0; left: var(--wd-x0); width: var(--wd-side);
+      padding: 16px 6px 10px;
+      background: var(--surface); border-right: 1px solid var(--rule);
+      overflow-y: auto; scrollbar-width: none;
+    }
+    .wd-side::-webkit-scrollbar { display: none; }
+    .wd-me { display: flex; align-items: center; justify-content: center; gap: 9px; flex: none; height: 36px; margin-bottom: 12px; padding: 0; text-align: left; }
+    .wd-me-avatar { width: 36px; height: 36px; border-radius: 50%; overflow: hidden; flex: none; background: var(--primary-soft); display: flex; align-items: center; justify-content: center; }
+    .wd-me-text { display: none; min-width: 0; }
+    .wd-me-shop, .wd-me-name { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .wd-me-shop { font-size: 14px; font-weight: 700; line-height: 18px; letter-spacing: -0.2px; color: var(--ink); }
+    .wd-me-name { font-size: 12px; font-weight: 500; line-height: 16px; color: var(--ink-mute); }
+    .wd-me-name:empty { display: none; }
+    .wd-tabs { display: flex; flex-direction: column; gap: 2px; }
+    .wd-side-fill { flex: 1; min-height: 12px; }
+    .wd-side .nav-item { flex: none; justify-content: center; height: 54px; padding: 0; border-radius: 12px; color: var(--ink-soft); }
+    .wd-side .nav-item.active { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+
+    /* ── 화면(.page): 창 전체가 아니라 칸마다 따로 스크롤한다 ── */
+    .page { padding: 16px 16px 24px; }
+    .page.active {
+      position: fixed; top: var(--wd-top); bottom: 0;
+      left: calc(var(--wd-x0) + var(--wd-side)); width: calc(var(--wd-w) - var(--wd-side));
+      overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin;
+      /* 커뮤니티·설정처럼 한 칸짜리 화면은 읽기 좋은 폭(640px)으로 가운데에 둔다 */
+      padding-top: 24px;
+      padding-left: max(16px, calc((var(--wd-w) - var(--wd-side) - 640px) / 2));
+      padding-right: max(16px, calc((var(--wd-w) - var(--wd-side) - 640px) / 2));
+    }
+    #page-menus.active { width: var(--wd-list); padding: 16px 16px 24px; }   /* 목록 칸 (식자재·영수증·메뉴 원가) */
+    #page-stats.active { padding-top: 16px; padding-left: 16px; padding-right: 16px; }
+
+    /* 목록에서 고른 카드 */
+    #page-menus .wd-selected.menu-item, #page-menus .wd-selected.ing-card { background: var(--primary-soft); box-shadow: inset 0 0 0 1.5px var(--primary); }
+    #page-menus .wd-selected.rc-card { background: var(--primary-soft); border-color: var(--primary); box-shadow: inset 0 0 0 0.5px var(--primary); }
+    #page-menus .wd-selected .ing-cat-tag { background: var(--surface); }
+
+    /* 상세 칸이 비었을 때의 안내 (목록에 항목이 없을 때) */
+    body.wd-split .wd-empty {
+      display: flex; align-items: center; justify-content: center; text-align: center;
+      position: fixed; top: var(--wd-top); bottom: 0;
+      left: calc(var(--wd-x0) + var(--wd-side) + var(--wd-list)); width: calc(var(--wd-w) - var(--wd-side) - var(--wd-list));
+      padding: 24px; border-left: 1px solid var(--rule);
+      font-size: 14px; line-height: 1.6; color: var(--ink-mute); word-break: keep-all;
+    }
+
+    /* ── 창(.sheet): 바닥에 붙는 대신 가운데에 뜬다 ── */
+    .sheet {
+      top: 50%; bottom: auto;
+      width: 480px; max-width: calc(100vw - 48px);
+      max-height: min(92vh, 820px); max-height: min(92dvh, 820px);
+      border-radius: 22px; overflow: hidden;
+      box-shadow: var(--shadow-lg);
+      transform: translate(-50%, -48%); opacity: 0; visibility: hidden;
+      transition: transform 0.2s ease, opacity 0.2s ease, visibility 0s linear 0.2s;
+    }
+    .sheet.show { transform: translate(-50%, -50%); opacity: 1; visibility: visible; transition: transform 0.2s ease, opacity 0.2s ease; }
+    .sheet .sheet-handle { display: none; }
+    .sheet .sheet-header { padding-top: 18px; }
+    .sheet.sheet-page { top: 50%; height: min(92vh, 820px); height: min(92dvh, 820px); max-height: none; border-radius: 22px; }
+    #welcome-sheet { max-height: min(88vh, 820px); max-height: min(88dvh, 820px); }
+    /* 인라인 스타일로 바닥에 붙여 둔 작은 창들도 가운데로 */
+    #photo-source-overlay, #ai-consent-overlay, #ing-delete-overlay { align-items: center !important; }
+    #photo-source-overlay > div, #ai-consent-overlay > div, #ing-delete-overlay > div { border-radius: 20px !important; max-height: 92vh; max-height: 92dvh; }
+    .signup-consent { align-items: center; }
+    .sc-box { border-radius: 22px; }
+    .toast { bottom: 32px; }
+    /* 소개·로그인 화면은 480px 그대로 가운데에 두고, 양옆으로 뒤 화면이 비치지 않게 바깥을 채운다 */
+    .onboard, .login-gate { box-shadow: 0 0 0 100vmax #d8dce7; }
+    /* 커뮤니티(공통 부품)의 글쓰기 버튼·글쓰기 창 */
+    #page-community .ksjc .ksjc-fab { right: calc(var(--wd-x0) + max(24px, (var(--wd-w) - var(--wd-side) - 640px) / 2)); bottom: 24px !important; }
+    #page-community .ksjc-sheet { top: 50%; bottom: auto; max-height: min(92vh, 820px); max-height: min(92dvh, 820px); border-radius: 24px; transform: translate(-50%, -48%); opacity: 0; visibility: hidden; transition: transform 0.2s ease, opacity 0.2s ease, visibility 0s linear 0.2s; }
+    #page-community .ksjc-sheet.show { transform: translate(-50%, -50%); opacity: 1; visibility: visible; transition: transform 0.2s ease, opacity 0.2s ease; }
+    #page-community .ksjc-sheet-handle { display: none; }
+
+    /* ── 상세 칸: 수정 창을 오른쪽 칸에 고정해 쓴다 (.wd-dock 은 JS 의 wdApply 가 붙인다) ── */
+    .sheet.wd-dock {
+      display: none;
+      top: var(--wd-top); bottom: 0;
+      left: calc(var(--wd-x0) + var(--wd-side) + var(--wd-list)); width: calc(var(--wd-w) - var(--wd-side) - var(--wd-list));
+      max-width: none; max-height: none; height: auto;
+      border-radius: 0; border-left: 1px solid var(--rule); box-shadow: none;
+      transform: none; opacity: 1; visibility: visible; transition: none;
+      z-index: 10;
+    }
+    .sheet.wd-dock.show { display: flex; transform: none; transition: none; }
+    .wd-dock .sheet-close { display: none; }
+    .wd-dock.wd-new .sheet-close { display: flex; margin-left: auto; }   /* 새로 등록하는 중에는 ✕ 로 그만둘 수 있다 */
+    .wd-dock .sheet-header { height: 64px; padding: 16px 16px 12px; gap: 12px; }
+    #editor-sheet.wd-dock .sheet-header, #ing-editor-sheet.wd-dock .sheet-header { padding-right: 150px; }   /* 오른쪽 위 저장·삭제 버튼 자리 */
+    #editor-sheet.wd-dock.wd-new .sheet-header, #ing-editor-sheet.wd-dock.wd-new .sheet-header { padding-right: 16px; }
+    .wd-dock .sheet-body { padding: 0 16px 16px; overscroll-behavior: contain; scrollbar-width: thin; }
+    /* 저장·삭제: 아래쪽 큰 버튼 대신 제목 줄 오른쪽의 작은 버튼 */
+    .wd-dock .sheet-footer { position: absolute; top: 14px; right: 16px; padding: 0; border: 0; background: none; display: flex; align-items: center; gap: 6px; }
+    .wd-dock.wd-new .sheet-footer { right: 56px; }
+    .wd-dock .sheet-footer #menu-foot-actions, .wd-dock .sheet-footer .ing-edit-actions:not([hidden]) { display: flex; align-items: center; gap: 6px; }
+    .wd-dock .sheet-footer .save-btn, .wd-dock .sheet-footer .del-btn { width: auto; height: 36px; padding: 0 14px; border-radius: 999px; font-size: 13px; line-height: 1; white-space: nowrap; }
+    .wd-dock .sheet-footer .save-btn:not(:disabled) { box-shadow: 0 3px 10px rgba(59,95,255,0.25), 0 1px 2px rgba(15,20,45,0.08); }
+    .wd-dock .sheet-footer .del-btn { padding: 0 13px; border: 1.5px solid var(--rule); background: var(--surface); color: var(--ink-soft); font-weight: 600; }
+    /* 한 칸 배치: 결과(원가율·단가)를 맨 위로 올려 스크롤 없이 보이게 */
+    .wd-dock .sheet-body:not(.wd-cols) { display: flex; flex-direction: column; gap: 12px; }
+    .wd-dock .sheet-body:not(.wd-cols) > * { flex: none; margin-top: 0; margin-bottom: 0; }
+    #editor-sheet.wd-dock .sheet-body:not(.wd-cols) > .result-box, #ing-editor-sheet.wd-dock .sheet-body:not(.wd-cols) > .result-box { order: -2; }
+    #editor-sheet.wd-dock .sheet-body:not(.wd-cols) > .menu-advice-wrap { order: -1; }
+    /* 두 칸 배치 (1180px 부터) */
+    .wd-dock .sheet-body.wd-cols { display: grid; grid-template-columns: minmax(0, 1fr) 284px; column-gap: 12px; align-items: start; align-content: start; }
+    #ing-editor-sheet.wd-dock .sheet-body.wd-cols { grid-template-columns: minmax(0, 1fr) 300px; }
+    #receipt-detail-sheet.wd-dock .sheet-body.wd-cols { grid-template-columns: 300px minmax(0, 1fr); column-gap: 16px; }
+    .wd-col { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+    .wd-col > * { margin-top: 0; margin-bottom: 0; }
+    .wd-col > .price-box { border-radius: 16px; }
+    .wd-col .form-card > .slider-wrap:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+    .wd-dock .form-card { padding: 16px; }
+    .wd-dock .result-box { padding: 18px 16px 17px; }
+    .wd-dock .result-grid { gap: 6px; }
+    .wd-dock .recipe-item .ri-meta { flex-flow: column nowrap; align-items: flex-start; }
+    .wd-dock .ing-select-wrap:has(#ing-vendor-type) { flex: 0 0 104px !important; }   /* '오프라인' 글자와 화살표가 붙지 않게 */
+    /* 영수증 상세(두 칸): 날짜·품목 수·합계는 제목 줄 오른쪽 */
+    .wd-dock .sheet-header .rd-summary { margin: 0; flex: none; white-space: nowrap; }
+    .wd-dock .rd-photo { margin-bottom: 0; }
+    .wd-dock .rd-photo-empty { background: var(--surface); border: 1px solid var(--rule); }
+    .wd-dock .rd-photo img { max-height: min(70vh, 640px); }
+
+    /* ── 분석: 작은 카드 4개는 한 줄 ── */
+    #page-stats .analysis-grid { gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  @media (min-width: 1024px) and (min-height: 500px) {
+    body { --wd-side: 168px; --wd-list: 376px; }
+    .wd-side { padding: 16px 10px 12px; }
+    .wd-me { justify-content: flex-start; gap: 8px; padding: 0 2px 0 10px; }
+    .wd-me-text { display: block; }
+    .wd-side .nav-item { flex-direction: row; justify-content: flex-start; gap: 10px; height: 44px; padding: 0 10px; font-size: 14px; font-weight: 600; }
+    .wd-side .nav-item.active { font-weight: 700; }
+    /* 분석: 큰 카드는 2열. 큰 카드가 셋이면 왼쪽에 둘을 쌓고 오른쪽에 하나를 길게 둔다 */
+    #page-stats .analysis-grid > .analysis-card.span2 { grid-column: span 2; }
+    #page-stats .analysis-grid:not(:has(> .span2 ~ .span2)) > .analysis-card.span2 { grid-column: 1 / -1; }
+    #page-stats .analysis-grid:has(> .span2:nth-child(3)) > .span2:nth-child(1) { grid-column: 1 / span 2; grid-row: 1; }
+    #page-stats .analysis-grid:has(> .span2:nth-child(3)) > .span2:nth-child(2) { grid-column: 1 / span 2; grid-row: 2; }
+    #page-stats .analysis-grid:has(> .span2:nth-child(3)) > .span2:nth-child(3) { grid-column: 3 / span 2; grid-row: 1 / span 2; display: flex; flex-direction: column; }
+    #page-stats .analysis-grid:has(> .span2:nth-child(3)) > .span2:nth-child(3) .price-rise-row { flex: 1; }
+    #page-stats .insight-line { text-wrap: balance; }
+  }
 </style>
 <!-- Fluent Emoji 런타임 변환 (크로스플랫폼 일관성) -->
 <script src="/icons/emoji/emoji-loader.js?v=1" defer></script>
@@ -3589,6 +3765,38 @@
     <a class="demo-bar-cta" id="demo-bar-cta" href="/cal/">무료로 시작하기</a>
   </div>
 </header>
+
+<!-- ── 넓은 화면(아이패드·PC)의 왼쪽 메뉴와 빈 상세 칸 안내. 폰에서는 숨겨 둔다 (.wd-side, .wd-empty) ── -->
+<nav class="wd-side" id="wd-side" aria-label="메뉴">
+  <button type="button" class="wd-me" id="wd-me" onclick="handleAuthClick()" aria-label="내 계정">
+    <span class="wd-me-avatar" id="wd-me-avatar"></span>
+    <span class="wd-me-text"><span class="wd-me-shop" id="wd-me-shop"></span><span class="wd-me-name" id="wd-me-name"></span></span>
+  </button>
+  <div class="wd-tabs">
+    <button class="nav-item" data-page="ingredients">
+      <svg class="nav-icon" viewBox="1.5 0.5 21 23" fill="none" aria-hidden="true"><path d="M12 21.6004L20.3138 16.8004V7.20039L12 2.40039L3.68616 7.20039V16.8004L12 21.6004ZM12 21.6004V12.6004M12 12.6004L4.2 7.80039M12 12.6004L19.8 7.80039" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>식자재 관리</span>
+    </button>
+    <button class="nav-item" data-page="menus">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.375 17.625L17.625 6.375M8.25 10.75V8.25M8.25 8.25V5.75M8.25 8.25H5.75M8.25 8.25H10.75M13.25 16.375H18.25M4.7027 22H19.2973C20.79 22 22 20.79 22 19.2973V4.7027C22 3.21004 20.79 2 19.2973 2H4.7027C3.21004 2 2 3.21004 2 4.7027V19.2973C2 20.79 3.21004 22 4.7027 22Z"/></svg>
+      <span>메뉴 원가</span>
+    </button>
+    <button class="nav-item" data-page="stats">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 20V10M12 20V4M6 20V14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>분석</span>
+    </button>
+    <button class="nav-item" data-page="community">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <span>커뮤니티</span>
+    </button>
+  </div>
+  <div class="wd-side-fill"></div>
+  <button class="nav-item" data-page="settings">
+    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" stroke="currentColor" stroke-width="2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+    <span>설정</span>
+  </button>
+</nav>
+<div class="wd-empty" id="wd-empty"></div>
 
 <!-- ── HOME PAGE ── -->
 <main class="page active" id="page-home">
@@ -11843,7 +12051,8 @@ function renderPickerList() {
   const getTag = () => fetch(location.pathname, { method: 'HEAD', cache: 'no-store' })
     .then(r => r.ok ? (r.headers.get('etag') || r.headers.get('last-modified')) : null).catch(() => null);
   getTag().then(t => { loadedTag = t; });
-  const busy = () => !!document.querySelector('.sheet.show') ||
+  // 넓은 화면에서는 상세 칸(.wd-dock)이 늘 열려 있다 → 뜬 창이 있거나 고치던 내용이 있을 때만 바쁜 것으로 본다 (폰에서는 전과 같다)
+  const busy = () => !!document.querySelector('.sheet.show:not(.wd-dock)') || wdDirty() ||
     /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible' || !loadedTag) return;
@@ -12062,7 +12271,7 @@ function renderReceiptList() {
     const head = k !== lastKey ? `<div class="rc-month">${k || '날짜 없음'} · ${fmtWon(monthSum[k])}</div>` : '';
     lastKey = k;
     return head + `
-    <div class="rc-card" onclick="openReceiptDetail('${g.id}')">
+    <div class="rc-card" data-id="${g.id}" onclick="openReceiptDetail('${g.id}')">
       <div class="rc-icon${online ? ' online' : ''}" title="${online ? '온라인' : '오프라인'}">${online ? '📦' : '🧾'}</div>
       <div class="rc-body">
         <div class="rc-vendor">${escapeHTML(g.vendor || '구매처 없음')}</div>
@@ -13669,6 +13878,335 @@ window.addEventListener('load', function() {
     navigator.serviceWorker.register('/sw.js').catch(function() {});
   }
 });
+
+// ══════════════════════════════════════════════════════════════════
+// 넓은 화면(아이패드·PC) 배치 — 폭 900px 이상 + 높이 500px 이상 (CSS 의 같은 조건과 짝)
+//  · 왼쪽 메뉴 + 목록 + 상세. 식자재·영수증·메뉴 원가의 수정 창(.sheet)을 오른쪽 칸에 고정해(.wd-dock) 쓴다.
+//  · 폰에서는 isWide() 가 false 라 아래 함수들이 원래 함수를 그대로 부르기만 한다 (폰 동작은 바뀌지 않는다).
+//  · 원래 함수 본문은 고치지 않고, 여기서 감싼다: navTo · switchIngTab · switchMenuTab · openSheet · closeSheet · closeSheetSoft ·
+//    openMenuEditor · openIngredientEditor · openReceiptDetail · renderMenus · renderIngredients · renderReceiptList · renderAll · renderAuthButton
+// ══════════════════════════════════════════════════════════════════
+const WD_MQ = window.matchMedia('(min-width: 900px) and (min-height: 500px)');
+const WD_MQ_COLS = window.matchMedia('(min-width: 1180px)'); // 상세 칸을 두 칸으로 펼칠 만큼 넓은지
+function isWide() { return WD_MQ.matches; }
+// 상세 칸에 고정하는 창: 탭 → 창 id
+const WD_DOCKS = { menus: 'editor-sheet', ingredient: 'ing-editor-sheet', receipt: 'receipt-detail-sheet' };
+const WD_CARDS = { menus: '#menus-list .menu-item', ingredient: '#ingredients-list .ing-card', receipt: '#receipt-list .rc-card' };
+const WD_EMPTY = {
+  menus: '메뉴를 등록하면<br>여기에서 원가를 볼 수 있어요',
+  ingredient: '식자재를 등록하면<br>여기에서 단가를 볼 수 있어요',
+  receipt: '영수증을 사진으로 등록하면<br>여기에서 볼 수 있어요',
+};
+const wd = {
+  sel: { menus: null, ingredient: null, receipt: null }, // 탭마다 마지막으로 고른 항목
+  key: null, snap: null, // 상세 칸 양식을 연 직후의 값 (저장하지 않은 변경을 가려내는 기준)
+  stale: false,          // 자료가 바뀌었으니 상세를 다시 채워야 함
+  newBase: null,         // 새로 등록하는 중: 그때 있던 id 들 (저장하면 새로 생긴 항목을 고른다)
+  pending: false,
+};
+const wdSheet = k => document.getElementById(WD_DOCKS[k]);
+// 지금 목록+상세로 보여 줄 탭. 넓은 화면이 아니거나 한 칸짜리 화면이면 null
+function wdTab() {
+  if (!isWide()) return null;
+  const pg = document.querySelector('.page.active');
+  if (!pg || pg.id !== 'page-menus') return null;
+  if (menuSubTab === 'menus') return 'menus';
+  return ingSubTab === 'ingredient' ? 'ingredient' : 'receipt';
+}
+function wdReady() {
+  if (!state.user) return false;
+  const onb = document.getElementById('onboard'), gate = document.getElementById('login-gate');
+  return !!onb && onb.classList.contains('hidden') && !!gate && gate.classList.contains('hidden');
+}
+function wdCurId(k) { return k === 'menus' ? editing : k === 'ingredient' ? editingIng : _rdReceiptId; }
+function wdAllIds(k) {
+  if (k === 'menus') return (state.menus || []).map(m => m.id);
+  if (k === 'ingredient') return (state.ingredients || []).map(i => i.id);
+  return groupReceipts(state.purchaseItems || []).map(g => g.id);
+}
+// 양식에 지금 들어 있는 값 (영수증 상세는 고치는 양식이 아니다)
+function wdFormState(k) {
+  const val = id => { const e = document.getElementById(id); return e ? e.value : ''; };
+  if (k === 'menus') return JSON.stringify([['in-name', 'in-group', 'in-price', 'in-menu-status'].map(val), draftRecipeItems, draftTarget, draftMenuPhotos]);
+  if (k === 'ingredient') return JSON.stringify([['ing-name', 'ing-amount', 'ing-price', 'ing-loss-slider', 'ing-vendor', 'ing-vendor-type', 'ing-status', 'ing-role', 'ing-classify-origin-name'].map(val), draftIngCategory, draftIngUnit, draftIngPhotos]);
+  return '';
+}
+function wdDirtyOf(k) {
+  if (k === 'receipt' || wd.key !== k || wd.snap == null) return false;
+  const sheet = wdSheet(k);
+  return sheet.classList.contains('wd-dock') && sheet.classList.contains('show') && wdFormState(k) !== wd.snap;
+}
+// 상세 칸에 저장하지 않은 변경이 있는지 (폰에서는 늘 false)
+function wdDirty() { return isWide() && !!wd.key && wdDirtyOf(wd.key); }
+// 다른 항목·다른 탭으로 넘어가도 되는지. 고치던 내용이 있으면 먼저 묻는다
+function wdCanLeave() {
+  if (!wdDirty()) return true;
+  if (!confirm('저장하지 않은 변경이 있어요.\n\n저장하지 않고 넘어갈까요?')) return false;
+  const k = wd.key;
+  if (!wdCurId(k)) wdHide(k);          // 새로 등록하던 빈 양식은 닫는다
+  else { wd.snap = wdFormState(k); wd.stale = true; } // 고치던 값은 버린 것으로 치고, 다음에 저장된 값으로 다시 채운다
+  return true;
+}
+function wdHide(k) {
+  wdSheet(k).classList.remove('show', 'wd-new');
+  if (k === 'menus') editing = null;
+  if (k === 'ingredient') editingIng = null;
+  if (wd.key === k) { wd.key = null; wd.snap = null; }
+}
+// 넓은 화면: 오른쪽 칸에 고정된 창만 떠 있으면 어둡게 덮지 않는다
+function wdBackdrop() {
+  const modal = !!document.querySelector('.sheet.show:not(.wd-dock)');
+  document.getElementById('sheet-backdrop').classList.toggle('show', modal);
+  if (!modal) document.body.style.overflow = '';
+}
+// 목록에서 고른 카드 표시
+function wdMark() {
+  document.querySelectorAll('.wd-selected').forEach(e => e.classList.remove('wd-selected'));
+  const k = wdTab();
+  if (!k || !wdSheet(k).classList.contains('show')) return;
+  const id = wdCurId(k);
+  if (!id) return;
+  document.querySelectorAll(WD_CARDS[k]).forEach(c => { if (c.dataset.id === id) c.classList.add('wd-selected'); });
+}
+// 왼쪽 메뉴 맨 위: 가게 이름과 프로필
+function wdRenderSide() {
+  const shopEl = document.getElementById('wd-me-shop'), nameEl = document.getElementById('wd-me-name'), av = document.getElementById('wd-me-avatar');
+  if (!shopEl || !nameEl || !av) return;
+  const u = state.user;
+  const name = u ? (getDisplayName() || u.name || '') : '';
+  const shop = ((state.storeInfo && state.storeInfo.name) || '').trim();
+  shopEl.textContent = shop || name || '원가계산기';
+  nameEl.textContent = shop ? name : '';
+  if (u) setAvatarContent(av, u.profilePhoto || u.picture || '', name, '36px');
+  else av.innerHTML = '';
+}
+// 상세 칸의 두 칸 배치: 창 안의 요소를 두 열로 옮긴다. mode: 'cols'(두 칸) | 'one'(한 칸) | null(원래 자리로)
+function wdArrange(k, mode) {
+  const sheet = wdSheet(k);
+  if ((sheet._wdMode || null) === mode) return;
+  (sheet._wdUndo || []).reverse().forEach(fn => fn());
+  const undo = sheet._wdUndo = [];
+  sheet._wdMode = mode;
+  if (!mode) return;
+  const body = sheet.querySelector('.sheet-body');
+  const move = (node, to) => { if (!node) return; const ph = document.createComment('wd'); node.before(ph); to.append(node); undo.push(() => ph.replaceWith(node)); };
+  const make = (cls, parent) => { const c = document.createElement('div'); c.className = cls; parent.append(c); undo.push(() => c.remove()); return c; };
+  if (mode !== 'cols') return;
+  if (k === 'receipt') move(document.getElementById('rd-summary'), sheet.querySelector('.sheet-header')); // 날짜·품목 수·합계는 제목 줄 오른쪽
+  body.classList.add('wd-cols');
+  undo.push(() => body.classList.remove('wd-cols'));
+  const a = make('wd-col', body), b = make('wd-col', body);
+  if (k === 'menus') {
+    // 왼쪽 = 이름·그룹·레시피 재료, 오른쪽 = 판매가 → 원가율 → 목표·판매 상태·사진
+    const card = body.querySelector(':scope > .form-card');
+    move(card.querySelector('.price-box'), b);
+    move(body.querySelector(':scope > .result-box'), b);
+    move(document.getElementById('menu-advice-wrap'), b);
+    const cardB = make('form-card', b);
+    move(card.querySelector('.slider-wrap'), cardB);
+    move(document.getElementById('in-menu-status').closest('.ing-select-wrap').parentElement, cardB);
+    move(document.getElementById('menu-source-btn'), cardB);
+    move(document.getElementById('menu-photos-grid').parentElement, cardB);
+    move(card, a);
+  } else if (k === 'ingredient') {
+    // 왼쪽 = 이름·구매 정보·사진과 분류·상태, 오른쪽 = 단가 결과·구매 이력·등록일
+    const history = document.getElementById('ing-history-card');
+    body.querySelectorAll(':scope > .form-card').forEach(c => { if (c !== history) move(c, a); });
+    move(body.querySelector(':scope > .result-box'), b);
+    move(history, b);
+    move(document.getElementById('ing-bottom-dates-row'), b);
+  } else {
+    // 왼쪽 = 영수증 사진, 오른쪽 = 산 곳·등록한 품목
+    move(document.getElementById('rd-photo'), a);
+    move(body.querySelector(':scope > .rd-kind'), b);
+    move(body.querySelector(':scope > .rd-sub'), b);
+    move(document.getElementById('rd-items'), b);
+  }
+}
+// 지금 화면(탭·창 크기)에 맞게 상세 칸을 붙이고 뗀다. 탭을 옮겼을 때, 폰↔넓은 화면이 바뀌었을 때 부른다
+function wdApply() {
+  const on = isWide(), tab = wdTab(), cols = on && WD_MQ_COLS.matches;
+  document.body.classList.toggle('wd-split', !!tab);
+  Object.keys(WD_DOCKS).forEach(k => {
+    const sheet = wdSheet(k), was = sheet.classList.contains('wd-dock'), dock = tab === k;
+    if (was && !dock) {
+      if (sheet.classList.contains('show')) {
+        const modalAbove = !!document.querySelector('.sheet.show:not(.wd-dock)');
+        if (on) wdHide(k);                                    // 다른 탭으로 옮겼다
+        else if (modalAbove) sheet.classList.remove('show');  // 폰 크기가 됐고 위에 뜬 창이 있다 → 폰에서처럼 잠깐 내려 둔다
+        else if (wdDirtyOf(k)) {                              // 폰 크기가 됐는데 고치던 중 → 폰의 수정 창으로 이어서 쓴다
+          document.getElementById('sheet-backdrop').classList.add('show');
+          document.body.style.overflow = 'hidden';
+        } else wdHide(k);
+      }
+      sheet.classList.remove('wd-dock', 'wd-new');
+      if (wd.key === k) { wd.key = null; wd.snap = null; }
+    } else if (!was && dock) {
+      sheet.classList.add('wd-dock');
+      if (sheet.classList.contains('show')) {
+        // 폰 크기에서 열어 둔 창이 상세 칸이 됐다. 그동안 고쳤는지 알 수 없으니 고친 것으로 본다
+        const id = wdCurId(k);
+        if (k !== 'receipt') { wd.key = k; wd.snap = '?'; sheet.classList.toggle('wd-new', !id); }
+        if (id) wd.sel[k] = id;
+      }
+    }
+    wdArrange(k, dock ? (cols ? 'cols' : 'one') : null);
+  });
+  if (!on) { document.querySelectorAll('.wd-selected').forEach(e => e.classList.remove('wd-selected')); return; }
+  wdRenderSide();
+  const empty = document.getElementById('wd-empty');
+  if (empty) empty.innerHTML = tab ? WD_EMPTY[tab] : '';
+  wdBackdrop();
+  wdSync();
+  wdMark();
+}
+// 상세 칸에 보여 줄 항목을 맞춘다: 고른 항목(없어졌으면 목록의 첫 항목)을 열고, 목록이 비었으면 닫는다
+function wdSync() {
+  const k = wdTab();
+  if (!k || !wdReady()) return;
+  if (document.querySelector('.sheet.show:not(.wd-dock)')) return; // 뜬 창이 닫힌 뒤에 맞춘다
+  const sheet = wdSheet(k), shown = sheet.classList.contains('show');
+  const cur = shown ? wdCurId(k) : null;
+  if (shown && k !== 'receipt') {
+    if (wdDirtyOf(k)) return;   // 고치던 내용은 건드리지 않는다
+    if (!cur) return;           // 새로 등록하는 빈 양식
+  }
+  const ids = wdAllIds(k);
+  let want = null;
+  if (wd.newBase && wd.newBase.k === k) { const base = wd.newBase.ids; want = ids.find(id => !base.has(id)) || null; }
+  wd.newBase = null;
+  if (!want && cur && ids.includes(cur)) want = cur;
+  if (!want && wd.sel[k] && ids.includes(wd.sel[k])) want = wd.sel[k];
+  if (!want) { const first = document.querySelector(WD_CARDS[k]); want = first ? first.dataset.id : null; }
+  if (!want) { if (shown) wdHide(k); return; }
+  if (shown && cur === want && (k === 'receipt' || !wd.stale)) return;
+  const body = sheet.querySelector('.sheet-body'), keep = shown && cur === want ? body.scrollTop : 0;
+  if (k === 'menus') openMenuEditor(want);
+  else if (k === 'ingredient') openIngredientEditor(want);
+  else openReceiptDetail(want);
+  body.scrollTop = keep;
+}
+function wdSyncSoon() {
+  if (wd.pending) return;
+  wd.pending = true;
+  Promise.resolve().then(() => { wd.pending = false; if (isWide()) { wdSync(); wdMark(); } });
+}
+// 상세 칸에 양식을 연 직후: 기준 값을 적어 둔다
+function wdOpened(k) {
+  const sheet = wdSheet(k);
+  if (!sheet.classList.contains('wd-dock') || !sheet.classList.contains('show')) return;
+  if (document.querySelector('.sheet.show:not(.wd-dock)')) return; // 양식 대신 다른 창(메뉴 고르기·로그인·한도 안내)이 떴다
+  const id = wdCurId(k);
+  wd.key = k; wd.snap = wdFormState(k); wd.stale = false;
+  sheet.classList.toggle('wd-new', !id);
+  if (id) { wd.sel[k] = id; wd.newBase = null; }
+  else wd.newBase = { k, ids: new Set(wdAllIds(k)) };
+  wdMark();
+}
+
+// ── 원래 함수 감싸기 (폰에서는 원래 함수 그대로) ──
+(function wdWrap() {
+  const _navTo = navTo, _switchIngTab = switchIngTab, _switchMenuTab = switchMenuTab;
+  const _openSheet = openSheet, _closeSheet = closeSheet, _closeSheetSoft = closeSheetSoft;
+  const _openMenuEditor = openMenuEditor, _openIngredientEditor = openIngredientEditor, _openReceiptDetail = openReceiptDetail;
+  const _renderAll = renderAll, _renderAuthButton = renderAuthButton;
+
+  window.navTo = function (page) {
+    if (!isWide()) return _navTo(page);
+    const from = wdTab();
+    const to = page === 'menus' ? 'menus' : page === 'ingredients' ? (ingSubTab === 'ingredient' ? 'ingredient' : 'receipt') : null;
+    if (from && from !== to && !wdCanLeave()) return; // 같은 탭을 다시 누른 것은 묻지 않는다
+    _navTo(page);
+    const pg = document.querySelector('.page.active');
+    if (pg) pg.scrollTop = 0; // 넓은 화면은 창이 아니라 칸이 스크롤된다
+    wdApply();
+  };
+  window.switchIngTab = function (tab) {
+    if (!isWide()) return _switchIngTab(tab);
+    const from = wdTab(), to = tab === 'ingredient' ? 'ingredient' : 'receipt';
+    if (from && from !== 'menus' && from !== to && !wdCanLeave()) return;
+    _switchIngTab(tab);
+    wdApply();
+  };
+  window.switchMenuTab = function (tab) {
+    _switchMenuTab(tab);
+    if (isWide()) wdApply();
+  };
+  window.openSheet = function (id) {
+    _openSheet(id);
+    if (isWide()) wdBackdrop();
+  };
+  // 닫기: 위에 뜬 창이 있으면 그 창만 닫고 상세 칸은 그대로 둔다. 상세 칸만 있으면 닫은 뒤 고른 항목을 다시 보여 준다
+  window.closeSheet = function () {
+    if (!isWide()) return _closeSheet();
+    if (document.querySelector('.sheet.show:not(.wd-dock)')) {
+      document.querySelectorAll('.sheet.show:not(.wd-dock)').forEach(s => s.classList.remove('show'));
+      document.getElementById('sheet-backdrop').classList.remove('show');
+      document.body.style.overflow = '';
+      document.body.classList.remove('over-onboard');
+      if (!document.getElementById('editor-sheet').classList.contains('show')) editing = null;
+    } else if (wdTab() !== 'receipt') {
+      _closeSheet();
+      if (wd.key) { wd.key = null; wd.snap = null; }
+      Object.keys(WD_DOCKS).forEach(k => wdSheet(k).classList.remove('wd-new'));
+    }
+    wdSyncSoon();
+  };
+  window.closeSheetSoft = function () {
+    if (!isWide()) return _closeSheetSoft();
+    document.querySelectorAll('.sheet.show:not(.wd-dock)').forEach(s => s.classList.remove('show'));
+  };
+  window.openMenuEditor = function (id, opts) {
+    if (!isWide() || wdTab() !== 'menus') return _openMenuEditor(id, opts);
+    if (id && id === editing && wdSheet('menus').classList.contains('show') && !wd.stale) return; // 이미 보고 있는 메뉴
+    if (!wdCanLeave()) return;
+    _openMenuEditor(id, opts);
+    wdOpened('menus');
+  };
+  window.openIngredientEditor = function (id, fromPurchase) {
+    if (!isWide() || wdTab() !== 'ingredient') return _openIngredientEditor(id, fromPurchase);
+    if (id && id === editingIng && wdSheet('ingredient').classList.contains('show') && !wd.stale) return;
+    if (!wdCanLeave()) return;
+    _openIngredientEditor(id, fromPurchase);
+    wdOpened('ingredient');
+  };
+  window.openReceiptDetail = function (rid) {
+    const p = _openReceiptDetail(rid);
+    if (isWide() && wdTab() === 'receipt' && wdSheet('receipt').classList.contains('show')) { wd.sel.receipt = _rdReceiptId; wdMark(); }
+    return p;
+  };
+  ['renderMenus', 'renderIngredients', 'renderReceiptList'].forEach(name => {
+    const orig = window[name];
+    window[name] = function () {
+      const r = orig.apply(this, arguments);
+      if (isWide()) wdMark();
+      return r;
+    };
+  });
+  window.renderAll = function () {
+    _renderAll();
+    if (!isWide()) return;
+    wd.stale = true;
+    wdSync();
+    wdMark();
+  };
+  window.renderAuthButton = function () {
+    _renderAuthButton();
+    if (isWide()) wdRenderSide();
+  };
+
+  // 창 크기·방향이 바뀌어 폰 배치 ↔ 넓은 배치가 오갈 때
+  const onMode = () => {
+    if (isWide()) wdRenderSide();
+    else window.scrollTo(0, 0);
+    document.querySelectorAll('.page').forEach(p => { p.scrollTop = 0; });
+    wdApply();
+  };
+  const listen = (mq, fn) => { if (mq.addEventListener) mq.addEventListener('change', fn); else if (mq.addListener) mq.addListener(fn); };
+  listen(WD_MQ, onMode);
+  listen(WD_MQ_COLS, () => { if (isWide()) wdApply(); });
+})();
+
 if (needsLogin()) {
   // 로그인 전: 처음 여는 기기는 소개 3장부터, 소개를 본 기기(또는 체험 화면에서 '로그인하고 시작하기'로 온 경우)는 바로 로그인 화면
   if (introSeen() || location.hash === '#login') showLoginGate();
