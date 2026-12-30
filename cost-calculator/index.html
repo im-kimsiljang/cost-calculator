@@ -3524,6 +3524,7 @@
       padding: 24px; border-left: 1px solid var(--rule);
       font-size: 14px; line-height: 1.6; color: var(--ink-mute); word-break: keep-all;
     }
+    .wd-empty b { display: block; margin-bottom: 6px; font-size: 17px; font-weight: 700; color: var(--ink); }
 
     /* ── 창(.sheet): 바닥에 붙는 대신 가운데에 뜬다 ── */
     .sheet {
@@ -3593,6 +3594,7 @@
     .wd-col .form-card > .slider-wrap:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
     .wd-dock .form-card { padding: 16px; }
     .wd-dock .result-box { padding: 18px 16px 17px; }
+    .wd-dock .result-value { font-size: 44px; }   /* 상세 칸은 폭이 좁아 폰(56px)보다 조금 작게 */
     .wd-dock .result-grid { gap: 6px; }
     .wd-dock .recipe-item .ri-meta { flex-flow: column nowrap; align-items: flex-start; }
     .wd-dock .ing-select-wrap:has(#ing-vendor-type) { flex: 0 0 104px !important; }   /* '오프라인' 글자와 화살표가 붙지 않게 */
@@ -13899,6 +13901,18 @@ const WD_EMPTY = {
   ingredient: '식자재를 등록하면<br>여기에서 단가를 볼 수 있어요',
   receipt: '영수증을 사진으로 등록하면<br>여기에서 볼 수 있어요',
 };
+// 아직 고르지 않았을 때의 안내 (항목이 있을 때)
+const WD_PICK = {
+  menus: n => `<b>메뉴 ${n}개</b>메뉴를 누르면<br>여기에서 원가를 볼 수 있어요`,
+  ingredient: n => `<b>식자재 ${n}개</b>식자재를 누르면<br>여기에서 단가를 볼 수 있어요`,
+  receipt: n => `<b>영수증 ${n}건</b>영수증을 누르면<br>여기에서 볼 수 있어요`,
+};
+function wdEmptyText() {
+  const empty = document.getElementById('wd-empty'), k = wdTab();
+  if (!empty) return;
+  const n = k ? wdAllIds(k).length : 0;
+  empty.innerHTML = !k ? '' : n ? `<div>${WD_PICK[k](n)}</div>` : `<div>${WD_EMPTY[k]}</div>`;
+}
 const wd = {
   sel: { menus: null, ingredient: null, receipt: null }, // 탭마다 마지막으로 고른 항목
   key: null, snap: null, // 상세 칸 양식을 연 직후의 값 (저장하지 않은 변경을 가려내는 기준)
@@ -14056,13 +14070,12 @@ function wdApply() {
   });
   if (!on) { document.querySelectorAll('.wd-selected').forEach(e => e.classList.remove('wd-selected')); return; }
   wdRenderSide();
-  const empty = document.getElementById('wd-empty');
-  if (empty) empty.innerHTML = tab ? WD_EMPTY[tab] : '';
+  wdEmptyText();
   wdBackdrop();
   wdSync();
   wdMark();
 }
-// 상세 칸에 보여 줄 항목을 맞춘다: 고른 항목(없어졌으면 목록의 첫 항목)을 열고, 목록이 비었으면 닫는다
+// 상세 칸에 보여 줄 항목을 맞춘다: 고른 항목이 있으면 열고, 아직 고르지 않았거나 없어졌으면 닫아 둔다 (처음에는 목록만 보인다)
 function wdSync() {
   const k = wdTab();
   if (!k || !wdReady()) return;
@@ -14079,7 +14092,6 @@ function wdSync() {
   wd.newBase = null;
   if (!want && cur && ids.includes(cur)) want = cur;
   if (!want && wd.sel[k] && ids.includes(wd.sel[k])) want = wd.sel[k];
-  if (!want) { const first = document.querySelector(WD_CARDS[k]); want = first ? first.dataset.id : null; }
   if (!want) { if (shown) wdHide(k); return; }
   if (shown && cur === want && (k === 'receipt' || !wd.stale)) return;
   const body = sheet.querySelector('.sheet-body'), keep = shown && cur === want ? body.scrollTop : 0;
@@ -14091,7 +14103,7 @@ function wdSync() {
 function wdSyncSoon() {
   if (wd.pending) return;
   wd.pending = true;
-  Promise.resolve().then(() => { wd.pending = false; if (isWide()) { wdSync(); wdMark(); } });
+  Promise.resolve().then(() => { wd.pending = false; if (isWide()) { wdSync(); wdMark(); wdEmptyText(); } });
 }
 // 상세 칸에 양식을 연 직후: 기준 값을 적어 둔다
 function wdOpened(k) {
@@ -14191,6 +14203,7 @@ function wdOpened(k) {
     wd.stale = true;
     wdSync();
     wdMark();
+    wdEmptyText();
   };
   window.renderAuthButton = function () {
     _renderAuthButton();
