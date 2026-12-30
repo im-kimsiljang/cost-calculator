@@ -1907,6 +1907,11 @@
   .rc-more { display: block; width: 100%; margin: 6px 0 8px; padding: 13px 0; border: 1px solid var(--rule); border-radius: 12px; background: var(--surface); color: var(--ink-soft); font-size: 14px; font-weight: 600; font-family: inherit; cursor: pointer; }
   .rc-more:active { background: var(--bg); }
   .rd-summary { font-size: 13px; color: var(--ink-soft); margin-bottom: 12px; }
+  .rd-edit { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .rd-edit-f { flex: 1 1 200px; min-width: 0; display: flex; align-items: center; gap: 8px; }
+  .rd-edit-f .rd-kind-label { flex: none; width: 38px; }
+  .rd-edit-in { flex: 1; min-width: 0; height: 40px; padding: 0 10px; border-radius: 8px; border: 1.5px solid var(--rule); background: var(--surface); color: var(--ink); font-family: inherit; font-size: 16px; -webkit-appearance: none; appearance: none; }
+  .rd-edit-in:focus { outline: none; border-color: var(--primary); }
   .rd-kind { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
   .rd-kind-label { font-size: 12px; font-weight: 500; color: var(--ink-mute); white-space: nowrap; }
   .rd-kind-btn { flex: 1; padding: 8px 0; border-radius: 8px; border: 1.5px solid var(--rule); background: var(--bg); color: var(--ink-soft); font-size: 13px; font-weight: 600; font-family: inherit; cursor: pointer; }
@@ -4777,6 +4782,10 @@
   </div>
   <div class="sheet-body">
     <div id="rd-summary" class="rd-summary"></div>
+    <div class="rd-edit">
+      <label class="rd-edit-f"><span class="rd-kind-label">구매처</span><input id="rd-vendor" class="rd-edit-in" type="text" maxlength="40" autocomplete="off" enterkeyhint="done" onchange="saveReceiptInfo()" onkeydown="if (event.key === 'Enter') this.blur()"></label>
+      <label class="rd-edit-f"><span class="rd-kind-label">구매일</span><input id="rd-date" class="rd-edit-in" type="date" onchange="saveReceiptInfo()"></label>
+    </div>
     <div class="rd-kind">
       <span class="rd-kind-label">산 곳</span>
       <button type="button" class="rd-kind-btn" id="rd-kind-online" onclick="setReceiptKind('online')">📦 온라인</button>
@@ -12437,18 +12446,57 @@ function setReceiptKind(kind) {
   });
   saveState();
   updateReceiptKindUI(kind);
+  refreshSampleReceiptPhoto();
   renderReceiptList();
   showToast(kind === 'online' ? '온라인으로 바꿨어요' : '오프라인으로 바꿨어요');
+}
+
+// 샘플 영수증 그림은 내용(구매처·날짜·산 곳)이 바뀌면 다시 그린다
+function refreshSampleReceiptPhoto() {
+  const img = document.querySelector('#rd-photo img');
+  const photo = img && sampleReceiptPhoto(_rdReceiptId);
+  if (photo) img.src = photo;
+}
+function fillReceiptHead(g) {
+  document.getElementById('rd-title').textContent = g.vendor || '영수증';
+  document.getElementById('rd-summary').textContent =
+    `${g.date ? fmtDate(g.date) + ' · ' : ''}품목 ${g.items.length}개 · 합계 ${fmtWon(g.total)}`;
+  document.getElementById('rd-vendor').value = g.vendor || '';
+  document.getElementById('rd-date').value = g.date || '';
+}
+// 영수증 상세에서 구매처 이름·구매일을 고친다 (사진을 잘못 읽었을 때).
+// 그 영수증 품목 전부에 저장하고, 같은 구매처로 적혀 있던 연결 식자재의 구매처 이름도 함께 바꾼다.
+function saveReceiptInfo() {
+  const g = groupReceipts(state.purchaseItems || []).find(x => x.id === _rdReceiptId);
+  if (!g) return;
+  const vEl = document.getElementById('rd-vendor'), dEl = document.getElementById('rd-date');
+  const vendor = vEl.value.trim(), date = dEl.value;
+  if (!vendor) { vEl.value = g.vendor || ''; showToast('구매처 이름을 적어 주세요'); return; }
+  if (!date && g.date) { dEl.value = g.date; showToast('구매일을 골라 주세요'); return; }
+  if (vendor === (g.vendor || '') && date === (g.date || '')) { vEl.value = vendor; return; }
+  const now = Date.now();
+  g.items.forEach(pi => {
+    const ing = pi.ingredientId && (state.ingredients || []).find(x => x.id === pi.ingredientId);
+    if (ing && (ing.vendor || '') === (pi.vendor || '') && ing.vendor !== vendor) { ing.vendor = vendor; ing.updatedAt = now; }
+    pi.vendor = vendor;
+    if (date) pi.purchaseDate = date;
+    pi.updatedAt = now;
+  });
+  saveState();
+  const g2 = groupReceipts(state.purchaseItems || []).find(x => x.id === _rdReceiptId);
+  if (g2) fillReceiptHead(g2);
+  refreshSampleReceiptPhoto();
+  renderAll();
+  renderReceiptList();
+  showToast('영수증을 고쳤어요');
 }
 
 async function openReceiptDetail(rid) {
   const g = groupReceipts(state.purchaseItems || []).find(x => x.id === rid);
   if (!g) return;
-  document.getElementById('rd-title').textContent = g.vendor || '영수증';
+  fillReceiptHead(g);
   _rdReceiptId = rid;
   updateReceiptKindUI(receiptKind(g));
-  document.getElementById('rd-summary').textContent =
-    `${g.date ? fmtDate(g.date) + ' · ' : ''}품목 ${g.items.length}개 · 합계 ${fmtWon(g.total)}`;
   document.getElementById('rd-items').innerHTML = g.items.map(pi => {
     const unit = UNITS.find(u => u.id === pi.purchaseUnit)?.label || '';
     return `
@@ -12471,7 +12519,7 @@ async function openReceiptDetail(rid) {
   const img = box.querySelector('img');
   img.src = photo;
   img.onclick = () => {
-    showLightbox(photo, '영수증 사진');
+    showLightbox(img.src, '영수증 사진');
   };
 }
 
@@ -14139,6 +14187,7 @@ function wdArrange(k, mode) {
   } else {
     // 왼쪽 = 영수증 사진, 오른쪽 = 산 곳·등록한 품목
     move(document.getElementById('rd-photo'), a);
+    move(body.querySelector(':scope > .rd-edit'), b);
     move(body.querySelector(':scope > .rd-kind'), b);
     move(body.querySelector(':scope > .rd-sub'), b);
     move(document.getElementById('rd-items'), b);
