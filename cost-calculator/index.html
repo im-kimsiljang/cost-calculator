@@ -6011,6 +6011,8 @@ async function getReceiptPhoto(id) {
   if (!id) return null;
   const rec = await rpGet(id).catch(() => null);
   if (rec && rec.photo) return rec.photo;
+  const sample = sampleReceiptPhoto(id);
+  if (sample) return sample;
   const ref = receiptDocRef(id);
   if (!ref) return null;
   try {
@@ -6022,6 +6024,79 @@ async function getReceiptPhoto(id) {
     }
   } catch (e) { console.warn('receipt photo load error:', e); }
   return null;
+}
+// 샘플 가게 영수증(rc_demo_N)에는 찍은 사진이 없다. 그 영수증의 품목·금액으로 영수증 그림을 그려서 보여 준다.
+// 저장하지 않고 열 때마다 그린다. 가게 주소·사업자 번호 같은 지어낸 정보는 넣지 않는다.
+function sampleReceiptPhoto(id) {
+  if (!/(^|_)rc_demo_\d+/.test(String(id))) return null;
+  const g = groupReceipts(state.purchaseItems || []).find(x => x.id === id);
+  if (!g || !g.items.length) return null;
+  try {
+    const online = receiptKind(g) === 'online';
+    const W = 720, PW = 520, PX = (W - PW) / 2, PAD = 34, ROW = 40;
+    const H = 556 + g.items.length * ROW;
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const x = c.getContext('2d');
+    const FONT = "'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+    // 바닥 (나무 탁자 느낌의 따뜻한 색)
+    const bg = x.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#cdbfae'); bg.addColorStop(1, '#b8a892');
+    x.fillStyle = bg; x.fillRect(0, 0, W, H);
+    // 종이: 살짝 기울이고, 아래는 뜯은 톱니 모양
+    x.save();
+    x.translate(W / 2, H / 2); x.rotate(-0.012); x.translate(-W / 2, -H / 2);
+    const top = 56, bottom = H - 56;
+    x.shadowColor = 'rgba(40,30,20,0.35)'; x.shadowBlur = 26; x.shadowOffsetY = 10;
+    x.fillStyle = '#fdfdfb';
+    x.beginPath();
+    x.moveTo(PX, top); x.lineTo(PX + PW, top); x.lineTo(PX + PW, bottom);
+    for (let i = 0, n = 26; i < n; i++) {
+      const x1 = PX + PW - (PW / n) * (i + 0.5), x2 = PX + PW - (PW / n) * (i + 1);
+      x.lineTo(x1, bottom + 9); x.lineTo(x2, bottom);
+    }
+    x.closePath(); x.fill();
+    x.shadowColor = 'transparent';
+    const L = PX + PAD, R = PX + PW - PAD;
+    const dash = y => { x.strokeStyle = '#9a9a9a'; x.lineWidth = 1.5; x.setLineDash([6, 6]); x.beginPath(); x.moveTo(L, y); x.lineTo(R, y); x.stroke(); x.setLineDash([]); };
+    const fit = (s, max) => { s = String(s); if (x.measureText(s).width <= max) return s; while (s.length > 1 && x.measureText(s + '…').width > max) s = s.slice(0, -1); return s + '…'; };
+    let y = top + 64;
+    x.fillStyle = '#222'; x.textBaseline = 'alphabetic';
+    x.textAlign = 'center'; x.font = `700 34px ${FONT}`;
+    x.fillText(fit(g.vendor || '영수증', PW - PAD * 2), W / 2, y);
+    y += 40; x.font = `500 20px ${FONT}`; x.fillStyle = '#555';
+    x.fillText(online ? '주 문 내 역' : '영 수 증', W / 2, y);
+    y += 44; x.textAlign = 'left'; x.font = `400 20px ${FONT}`; x.fillStyle = '#333';
+    x.fillText(online ? '주문일' : '거래일', L, y);
+    x.textAlign = 'right'; x.fillText((g.date || '').replace(/-/g, '.'), R, y);
+    y += 22; dash(y);
+    y += 34; x.font = `500 18px ${FONT}`; x.fillStyle = '#777';
+    x.textAlign = 'left'; x.fillText('품목', L, y);
+    x.textAlign = 'right'; x.fillText('수량', R - 130, y); x.fillText('금액', R, y);
+    y += 14; dash(y);
+    x.fillStyle = '#222';
+    g.items.forEach(pi => {
+      y += ROW;
+      const unit = UNITS.find(u => u.id === pi.purchaseUnit)?.label || '';
+      x.font = `500 21px ${FONT}`; x.textAlign = 'left';
+      x.fillText(fit(pi.name, PW - PAD * 2 - 250), L, y);
+      x.font = `400 19px ${FONT}`; x.textAlign = 'right'; x.fillStyle = '#555';
+      x.fillText(Number(pi.purchaseAmount).toLocaleString('ko-KR') + unit, R - 130, y);
+      x.font = `500 21px ${FONT}`; x.fillStyle = '#222';
+      x.fillText((Number(pi.purchasePrice) || 0).toLocaleString('ko-KR'), R, y);
+    });
+    y += 22; dash(y);
+    y += 46; x.font = `700 26px ${FONT}`; x.textAlign = 'left'; x.fillText('합계', L, y);
+    x.textAlign = 'right'; x.fillText(g.total.toLocaleString('ko-KR') + '원', R, y);
+    y += 36; x.font = `400 19px ${FONT}`; x.fillStyle = '#555';
+    x.textAlign = 'left'; x.fillText('품목 수', L, y);
+    x.textAlign = 'right'; x.fillText(g.items.length + '개', R, y);
+    y += 22; dash(y);
+    y += 44; x.textAlign = 'center'; x.font = `400 18px ${FONT}`; x.fillStyle = '#888';
+    x.fillText('샘플 가게용으로 만든 영수증 그림이에요', W / 2, y);
+    x.restore();
+    return c.toDataURL('image/jpeg', 0.86);
+  } catch (e) { console.warn('sample receipt draw error:', e); return null; }
 }
 async function deleteReceiptPhoto(id) {
   if (!id) return;
