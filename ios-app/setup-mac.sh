@@ -81,15 +81,15 @@ set_usage() {
 IPAD="${IPAD:-}" python3 configure-ios.py
 
 # 홈 화면 아이콘 아래에 나오는 앱 이름 (이미 만든 ios 폴더에도 반영되게 매번 넣는다)
-set_usage CFBundleDisplayName "김실장 원가계산기"
-echo "앱 이름: 김실장 원가계산기"
+set_usage CFBundleDisplayName "원가계산기"
+echo "앱 이름: 원가계산기"
 
-# 앱 아이콘 (주판). 기본 Capacitor 아이콘 자리에 덮어쓴다
+# 앱 아이콘 (파란 바탕에 스캔 틀과 AI). 기본 Capacitor 아이콘 자리에 덮어쓴다
 for f in ios/App/App/Assets.xcassets/AppIcon.appiconset/*.png; do
   [ -f "$f" ] && cp assets/AppIcon-1024.png "$f"
 done
 
-# 시작 화면(앱을 켤 때 잠깐 보이는 화면): 흰 바탕 가운데에 주판. 기본 Capacitor 그림 자리에 덮어쓴다
+# 시작 화면(앱을 켤 때 잠깐 보이는 화면): 흰 바탕 가운데에 앱 아이콘. 기본 Capacitor 그림 자리에 덮어쓴다
 for f in ios/App/App/Assets.xcassets/Splash.imageset/*.png; do
   [ -f "$f" ] && cp assets/Splash-2732.png "$f"
 done
