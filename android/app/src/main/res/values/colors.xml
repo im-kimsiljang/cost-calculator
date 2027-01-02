@@ -2,4 +2,5 @@
 <resources>
     <color name="colorPrimary">#3B5FFF</color>
     <color name="backgroundColor">#FFFFFF</color>
+    <color name="iconBackground">#EAF5FB</color>
 </resources>
