@@ -3,6 +3,7 @@
 
 원본: ../../ios-app/assets/AppIcon-1024.png  화면 로고·홈 화면 아이콘
       favicon-base.png                        브라우저 탭용(작아서 틀 없이 AI 만 크게)
+      logo-base.png                           이름 옆 작은 로고용
 """
 from PIL import Image, ImageDraw
 import os
@@ -29,3 +30,5 @@ save(rounded(fav, 32), 'favicon-32.png')
 save(rounded(fav, 16), 'favicon-16.png')
 rounded(fav, 48).save(os.path.join(HERE, 'favicon.ico'), sizes=[(16, 16), (32, 32), (48, 48)],
                       append_images=[rounded(fav, 16), rounded(fav, 32)])
+# 이름 옆 작은 로고(바탕 투명, 여백 없이 틀과 글자를 굵게)
+save(Image.open(os.path.join(HERE, 'logo-base.png')).convert('RGBA').resize((192, 192), Image.LANCZOS), 'logo.png')

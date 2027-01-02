@@ -84,7 +84,7 @@ IPAD="${IPAD:-}" python3 configure-ios.py
 set_usage CFBundleDisplayName "원가계산기"
 echo "앱 이름: 원가계산기"
 
-# 앱 아이콘 (파란 바탕에 스캔 틀과 AI). 기본 Capacitor 아이콘 자리에 덮어쓴다
+# 앱 아이콘 (흰 바탕에 파란 스캔 틀과 AI). 기본 Capacitor 아이콘 자리에 덮어쓴다
 for f in ios/App/App/Assets.xcassets/AppIcon.appiconset/*.png; do
   [ -f "$f" ] && cp assets/AppIcon-1024.png "$f"
 done
