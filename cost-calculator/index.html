@@ -2477,6 +2477,8 @@
     gap: 14px; padding: 36px 20px; text-align: center;
   }
   .ocr-loading[hidden] { display: none; }
+  .ocr-skip-btn { display: block; width: 100%; padding: 14px; border: none; background: none; font-family: inherit; font-size: 14px; font-weight: 600; color: var(--ink-mute); cursor: pointer; }
+  .ocr-skip-btn[hidden] { display: none; }
   .ocr-spinner {
     width: 36px; height: 36px; border-radius: 50%;
     border: 3px solid var(--rule); border-top-color: var(--primary);
@@ -4328,7 +4330,7 @@
 </nav>
 
 <!-- ── MENU EDITOR SHEET ── -->
-<div class="sheet-backdrop" id="sheet-backdrop" onclick="closeSheet()"></div>
+<div class="sheet-backdrop" id="sheet-backdrop" onclick="closeSheetFromBackdrop()"></div>
 
 <!-- ── PHOTO LIGHTBOX ── -->
 <div class="photo-lightbox" id="photo-lightbox" onclick="closePhotoLightbox(event)">
@@ -4482,7 +4484,7 @@
   <div style="width:100%;max-width:480px;background:#fff;border-radius:20px 20px 0 0;padding:20px 16px calc(16px + env(safe-area-inset-bottom));box-sizing:border-box;">
     <div id="photo-source-title" style="font-size:16px;font-weight:700;color:#111;margin:0 4px 14px;">사진 가져오기</div>
     <button type="button" onclick="choosePhotoSource('camera')" style="width:100%;display:flex;align-items:center;gap:12px;padding:16px;border:1px solid #e5e7eb;border-radius:14px;background:#fff;font-size:16px;font-weight:600;color:#111;margin-bottom:10px;cursor:pointer;">📷 사진 찍기</button>
-    <button type="button" onclick="choosePhotoSource('album')" style="width:100%;display:flex;align-items:center;gap:12px;padding:16px;border:1px solid #e5e7eb;border-radius:14px;background:#fff;font-size:16px;font-weight:600;color:#111;margin-bottom:10px;cursor:pointer;">🖼️ 앨범에서 고르기</button>
+    <button type="button" id="photo-source-album" onclick="choosePhotoSource('album')" style="width:100%;display:flex;align-items:center;gap:12px;padding:16px;border:1px solid #e5e7eb;border-radius:14px;background:#fff;font-size:16px;font-weight:600;color:#111;margin-bottom:10px;cursor:pointer;">🖼️ 앨범에서 고르기</button>
     <button type="button" onclick="closePhotoSource()" style="width:100%;padding:14px;border:none;background:none;font-size:15px;color:#6b7280;cursor:pointer;">취소</button>
   </div>
 </div>
@@ -4521,7 +4523,7 @@
 <div class="sheet" id="receipt-sheet">
   <div class="sheet-handle"></div>
   <div class="sheet-header">
-    <div class="sheet-title">영수증 인식 결과</div>
+    <div class="sheet-title">영수증 인식 결과<span id="ocr-step" hidden style="margin-left:6px;font-size:14px;font-weight:600;color:var(--primary);"></span></div>
     <button id="ocr-receipt-preview-btn" hidden onclick="openReceiptPreviewOverlay()" style="background:none;border:1px solid var(--rule);border-radius:8px;padding:5px 10px;font-size:12px;color:var(--ink-soft);cursor:pointer;display:flex;align-items:center;gap:4px;font-family:inherit;margin-right:8px;white-space:nowrap;">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1z"/><line x1="9" y1="9" x2="15" y2="9"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="12" y2="17"/></svg>
       영수증 확인하기
@@ -4539,6 +4541,7 @@
     <div id="ocr-error" class="ocr-error" hidden>
       <div id="ocr-error-msg">영수증을 인식하지 못했어요.</div>
       <button type="button" class="save-btn" id="ocr-error-btn" style="margin-top:12px;" onclick="ocrErrorAction(this, retryReceiptOcr)">다시 시도</button>
+      <button type="button" class="ocr-skip-btn" hidden onclick="nextReceipt()">건너뛰고 다음 영수증 보기</button>
     </div>
 
     <!-- 결과 상태 -->
@@ -4587,6 +4590,7 @@
       <button type="button" class="save-btn ocr-save-summary" id="ocr-save-btn" onclick="saveOcrItems()">
         <span id="ocr-save-btn-label">선택한 식자재 저장</span>
       </button>
+      <button type="button" class="ocr-skip-btn" hidden onclick="nextReceipt()">저장하지 않고 다음 영수증 보기</button>
     </div>
   </div>
 </div>
@@ -5027,7 +5031,7 @@
     <div style="margin-bottom:24px;">
       <label style="font-size:13px;font-weight:600;color:var(--ink-soft);display:block;margin-bottom:8px;">📎 이미지 첨부 <span style="font-weight:400;color:var(--ink-mute);">(선택, 최대 3장)</span></label>
       <input type="file" id="feedback-files" accept="image/*" style="display:none;" onchange="previewFeedbackImages()">
-      <button type="button" onclick="document.getElementById('feedback-files').click()" style="padding:14px 20px;border:1px solid var(--primary);border-radius:12px;background:var(--primary-soft);font-size:14px;font-weight:600;color:var(--primary);cursor:pointer;font-family:inherit;width:100%;text-align:center;">📷 사진 선택하기</button>
+      <button type="button" onclick="pickPhotos('feedback-files', '사진 첨부')" style="padding:14px 20px;border:1px solid var(--primary);border-radius:12px;background:var(--primary-soft);font-size:14px;font-weight:600;color:var(--primary);cursor:pointer;font-family:inherit;width:100%;text-align:center;">📷 사진 선택하기</button>
       <div id="feedback-preview" style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;"></div>
     </div>
     <button id="feedback-submit-btn" onclick="submitFeedback()" style="width:100%;padding:16px;border-radius:14px;border:none;background:var(--primary);color:#fff;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;">의견 보내기</button>
@@ -5452,7 +5456,7 @@
   </div>
   <div class="sheet-body">
     <div class="profile-sheet-avatar-wrap" style="flex-direction:column;align-items:center;gap:10px;">
-      <div class="profile-sheet-avatar" id="profile-sheet-avatar" onclick="document.getElementById('profile-photo-input').click()">
+      <div class="profile-sheet-avatar" id="profile-sheet-avatar" onclick="pickPhotos('profile-photo-input', '프로필 사진')">
         <span id="profile-sheet-initial">?</span>
         <div class="profile-sheet-avatar-edit">사진 변경</div>
       </div>
@@ -10123,13 +10127,71 @@ function startBizregOcr() {
   requireAiPhotoConsent(() => openPhotoSource('bizreg-file-input', '사업자등록증 가져오기'));
 }
 
+// 한 번에 고를 수 있는 장수. 여기 없는 곳(메뉴판·프로필·사업자등록증)은 한 장
+const MAX_RECEIPTS_AT_ONCE = 5;
+const PHOTO_PICK_LIMIT = {
+  'receipt-file-input': () => Math.min(MAX_RECEIPTS_AT_ONCE, OCR_MONTHLY_LIMIT - getOcrUsedThisMonth()),
+  'menu-photos-input': () => MAX_MENU_PHOTOS - draftMenuPhotos.length,
+  'ing-photos-input': () => MAX_ING_PHOTOS - draftIngPhotos.length,
+  'feedback-files': () => 3,
+};
+function photoPickLimit(inputId) {
+  const f = PHOTO_PICK_LIMIT[inputId];
+  return Math.max(1, f ? f() : 1);
+}
+// 아이폰·아이패드 앱 1.1부터: 사진이 바로 펼쳐지고 고른 순서가 번호로 보이는 화면 (ios-app/kakao-plugin 의 KimsiljangPhotosPlugin).
+// 예전 앱과 웹에는 없어서 아래의 파일 창을 쓴다. 사업자등록증은 PDF 도 받아야 해서 파일 창 그대로.
+function nativePhotoPicker(inputId) {
+  const C = IS_IOS_APP && window.Capacitor;
+  if (!C || _noNativePicker || inputId === 'bizreg-file-input' || !C.isPluginAvailable || !C.isPluginAvailable('KimsiljangPhotos')) return null;
+  return (C.Plugins && C.Plugins.KimsiljangPhotos) || null;
+}
+function base64ToFile(b64, name) {
+  const bin = atob(b64), u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return new File([u8], name, { type: 'image/jpeg' });
+}
+let _nativePicking = false, _noNativePicker = false;
+async function pickWithNative(P, input, title) {
+  if (_nativePicking) return;
+  _nativePicking = true;
+  try {
+    const r = await P.pick({ limit: photoPickLimit(input.id), title: title || '사진 가져오기' });
+    if (r && r.unsupported) { _noNativePicker = true; openPhotoSource(input.id, title); return; } // iOS 16 이하
+    const photos = (r && r.photos) || [];
+    if (r && r.failed) showToast(`사진 ${r.failed}장은 불러오지 못했어요`);
+    if (!photos.length) return;
+    // 파일 창에서 고른 것과 똑같이 넘긴다
+    const dt = new DataTransfer();
+    photos.forEach((b64, i) => dt.items.add(base64ToFile(b64, `photo-${i + 1}.jpg`)));
+    input.files = dt.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  } catch (e) {
+    console.warn('native photo picker failed:', e);
+    showToast('사진을 불러오지 못했어요');
+  } finally { _nativePicking = false; }
+}
+function openPhotoInput(input) {
+  input.removeAttribute('capture');
+  input.multiple = photoPickLimit(input.id) > 1;
+  input.click(); // 버튼을 누른 그 순간에 열어야 브라우저가 막지 않는다
+}
+// 카메라·앨범을 묻지 않고 바로 연다
+function pickPhotos(inputId, title) {
+  const input = document.getElementById(inputId);
+  if (!input) return;
+  const P = nativePhotoPicker(inputId);
+  if (P) pickWithNative(P, input, title); else openPhotoInput(input);
+}
 function openPhotoSource(inputId, title) {
   const input = document.getElementById(inputId);
   if (!input) return;
   const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-  if (!isTouch) { input.removeAttribute('capture'); input.click(); return; }
+  if (!isTouch || nativePhotoPicker(inputId)) { pickPhotos(inputId, title); return; }
   photoSourceInputId = inputId;
+  const max = photoPickLimit(inputId);
   document.getElementById('photo-source-title').textContent = title || '사진 가져오기';
+  document.getElementById('photo-source-album').textContent = max > 1 ? `🖼️ 앨범에서 고르기 (최대 ${max}장)` : '🖼️ 앨범에서 고르기';
   document.getElementById('photo-source-overlay').style.display = 'flex';
 }
 function closePhotoSource() {
@@ -10140,8 +10202,9 @@ function choosePhotoSource(kind) {
   closePhotoSource();
   if (!input) return;
   input.value = '';
-  if (kind === 'camera') input.setAttribute('capture', 'environment');
-  else input.removeAttribute('capture');
+  if (kind !== 'camera') { openPhotoInput(input); return; }
+  input.multiple = false;
+  input.setAttribute('capture', 'environment');
   input.click(); // 버튼을 누른 그 순간에 열어야 브라우저가 막지 않는다
 }
 
@@ -10159,11 +10222,44 @@ function addOcrUsage() {
   saveState();
 }
 
-async function handleReceiptFileSelected(event) {
-  const file = event.target && event.target.files && event.target.files[0];
+// ── 영수증 여러 장: 고른 순서대로 한 장씩 읽고, 저장하면 다음 장으로 넘어간다 ──
+let receiptQueue = { files: [], at: 0 };
+let receiptRun = 0; // 닫거나 다음 장으로 넘어간 뒤에 늦게 온 결과는 버린다
+function receiptsLeft() { return Math.max(0, receiptQueue.files.length - receiptQueue.at - 1); }
+function resetReceiptQueue() { receiptQueue = { files: [], at: 0 }; receiptRun++; renderReceiptStep(); }
+function renderReceiptStep() {
+  const n = receiptQueue.files.length, el = document.getElementById('ocr-step');
+  el.hidden = n < 2;
+  el.textContent = n < 2 ? '' : `${receiptQueue.at + 1}/${n}`;
+  document.querySelectorAll('#receipt-sheet .ocr-skip-btn').forEach(b => { b.hidden = receiptsLeft() === 0; });
+}
+function nextReceipt() {
+  if (!receiptsLeft()) { closeReceiptSheet(); return; }
+  receiptQueue.at++;
+  readCurrentReceipt();
+}
+function readCurrentReceipt() {
+  ocrDraft = { vendor: '', date: '', items: [], receiptPhoto: null, receiptType: 'unknown', vendorType: 'online' };
+  renderReceiptStep();
+  const body = document.querySelector('#receipt-sheet .sheet-body');
+  if (body) body.scrollTop = 0;
+  return readReceiptFile(receiptQueue.files[receiptQueue.at]);
+}
+function handleReceiptFileSelected(event) {
+  const all = Array.from((event.target && event.target.files) || []);
+  if (!all.length) return;
+  const max = photoPickLimit('receipt-file-input');
+  if (all.length > max) showToast(max < MAX_RECEIPTS_AT_ONCE ? `이번 달에 남은 ${max}장까지만 읽을게요` : `영수증은 한 번에 ${max}장까지예요. 앞의 ${max}장만 읽을게요`);
+  receiptQueue = { files: all.slice(0, max), at: 0 };
+  return readCurrentReceipt();
+}
+
+async function readReceiptFile(file) {
   if (!file) return;
+  const run = ++receiptRun;
 
   if (getOcrUsedThisMonth() >= OCR_MONTHLY_LIMIT) {
+    if (receiptQueue.at > 0) { closeSheet(); resetReceiptQueue(); }
     showToast(`영수증 인식은 한 달에 ${OCR_MONTHLY_LIMIT}장까지 쓸 수 있어요. 다음 달 1일에 다시 쓸 수 있어요. 직접 입력은 계속 할 수 있어요.`);
     return;
   }
@@ -10183,7 +10279,7 @@ async function handleReceiptFileSelected(event) {
   }
   // 사진을 보내기 전에 AI 인식 동의 확인 (동의하지 않으면 보내지 않는다)
   if (!hasAiPhotoConsent() && !(await askAiPhotoConsent())) {
-    try { event.target.value = ''; } catch (_) {}
+    try { document.getElementById('receipt-file-input').value = ''; } catch (_) {}
     showToast(AI_CONSENT_CANCEL_MSG);
     return;
   }
@@ -10195,6 +10291,7 @@ async function handleReceiptFileSelected(event) {
 
   try {
     const base64 = await resizeImageToBase64(file, 1600, 0.85);
+    if (run !== receiptRun) return;
     ocrDraft.receiptPhoto = base64; // 영수증 사진 보관 (모든 사용자)
     const res = await fetch('/api/ocr', {
       method: 'POST',
@@ -10207,6 +10304,7 @@ async function handleReceiptFileSelected(event) {
       state.ocrUsage = { month: ocrMonthKey(), count: json.ocrUsed };
       saveState();
     }
+    if (run !== receiptRun) return;
     if (!res.ok || !json || !json.ok) {
       const errMsg = (json && json.error) || '영수증 인식에 실패했어요.';
       showOcrError(errMsg, !!(json && json.code === 'LOGIN_REQUIRED'));
@@ -10251,18 +10349,23 @@ async function handleReceiptFileSelected(event) {
     renderOcrSheet();
   } catch (err) {
     console.error('[OCR] error', err);
+    if (run !== receiptRun) return;
     showOcrError('영수증을 처리하는 중 오류가 발생했어요.\n잠시 후 다시 시도해주세요.');
   }
 }
 
 // OCR 재시도
 function retryReceiptOcr() {
+  if (receiptQueue.files.length > 1) { readCurrentReceipt(); return; } // 여러 장이면 이 장만 다시 읽는다
   closeReceiptSheet();
   setTimeout(() => startReceiptOcr(), 300);
 }
 
 function closeReceiptSheet() {
+  const left = receiptsLeft();
+  if (left && !confirm(`아직 안 본 영수증이 ${left}장 있어요. 그만하고 닫을까요?\n\n이미 저장한 영수증은 그대로 있어요.`)) return;
   closeSheet();
+  resetReceiptQueue();
   ocrDraft = { vendor: '', date: '', items: [] };
 }
 
@@ -10466,7 +10569,8 @@ function updateOcrCounts() {
   const saveLabel = document.getElementById('ocr-save-btn-label');
   if (saveBtn && saveLabel) {
     saveBtn.disabled = checked === 0;
-    saveLabel.textContent = checked > 0 ? `선택한 ${checked}개 식자재 저장` : '선택한 식자재 저장';
+    const next = receiptsLeft() ? '하고 다음 영수증' : '';
+    saveLabel.textContent = (checked > 0 ? `선택한 ${checked}개 식자재 저장` : '선택한 식자재 저장') + next;
   }
 }
 
@@ -10662,10 +10766,12 @@ function saveOcrItems() {
   // 시트 닫기 전에 receiptPhoto/vendorType 따로 보관 (classifyPurchaseItems에서 사용)
   window._lastReceiptPhoto   = ocrDraft.receiptPhoto || null;
   window._lastReceiptVendorType = ocrDraft.vendorType || null;
-  closeReceiptSheet();
+  const savedDate = ocrDraft.date;
+  const more = receiptsLeft();
+  if (!more) closeReceiptSheet();
   // 영수증 날짜가 현재 선택 월과 다르면 자동 이동
-  if (ocrDraft.date) {
-    const d = new Date(ocrDraft.date + 'T00:00:00');
+  if (savedDate) {
+    const d = new Date(savedDate + 'T00:00:00');
     piSelectedYear  = d.getFullYear();
     piSelectedMonth = d.getMonth();
   }
@@ -10676,6 +10782,7 @@ function saveOcrItems() {
 
   // Claude API로 자동 분류 (비동기)
   classifyPurchaseItems(newPurchaseItems);
+  if (more) nextReceipt(); // 고른 영수증이 더 있으면 바로 다음 장
 }
 
 // 이름만 보고 온라인몰인지 (영수증에 저장된 구분 값이 없을 때 쓴다)
@@ -10985,7 +11092,7 @@ function updateIngPhotoUI() {
       <button type="button" class="photo-thumb-del" data-del="${i}">✕</button>
     </div>`).join('');
   const addTile = n < MAX_ING_PHOTOS
-    ? `<label class="photo-add-tile" for="ing-photos-input"><span class="plus-icon">+</span><span>사진 추가</span></label>`
+    ? `<div class="photo-add-tile" role="button" tabindex="0" onclick="openPhotoSource('ing-photos-input', '식자재 사진 가져오기')"><span class="plus-icon">+</span><span>사진 추가</span></div>`
     : '';
   grid.innerHTML = thumbs + addTile;
   grid.querySelectorAll('.photo-thumb').forEach(el => {
@@ -11895,6 +12002,9 @@ function openPurchaseItem(piId) {
 async function classifyPurchaseItems(newItems) {
   if (!newItems || newItems.length === 0) return;
   if (!hasAiPhotoConsent()) return; // 사진 AI 인식 동의가 꺼져 있으면 식자재 이름도 AI 로 보내지 않는다
+  // 기다리는 동안 다음 영수증을 저장하면 값이 바뀌므로 먼저 잡아 둔다
+  const receiptPhoto = window._lastReceiptPhoto || null;
+  const isOnline     = window._lastReceiptVendorType === 'online';
   try {
     const resp = await fetch('/api/classify-ingredient', {
       method: 'POST',
@@ -11971,8 +12081,6 @@ async function classifyPurchaseItems(newItems) {
     renderIngredients();
     showToast(`✅ ${data.results.length}개 식자재 자동 분류 완료`);
     // 신규 식자재 이미지: 온라인 영수증 → 크롭 우선, 크롭 실패 시 네이버 / 오프라인 → 네이버
-    const receiptPhoto   = window._lastReceiptPhoto || null;
-    const isOnline       = window._lastReceiptVendorType === 'online';
     if (receiptPhoto && isOnline && cropCandidates.length > 0) {
       // 온라인(쿠팡 등): 영수증 크롭 우선 → 실패한 것만 네이버 폴백
       fetchIngredientImagesFromReceipt(cropCandidates, receiptPhoto).then(failedIds => {
@@ -12308,6 +12416,11 @@ function openSheet(id) {
   document.getElementById('sheet-backdrop').classList.add('show');
   el.classList.add('show');
   document.body.style.overflow = 'hidden';
+}
+// 창 바깥을 눌렀을 때: 영수증을 여러 장 보는 중이면 남은 장수를 알려 주고 닫는다
+function closeSheetFromBackdrop() {
+  if (document.getElementById('receipt-sheet').classList.contains('show')) closeReceiptSheet();
+  else closeSheet();
 }
 function closeSheet() {
   document.getElementById('sheet-backdrop').classList.remove('show');
@@ -13404,6 +13517,7 @@ function previewFeedbackImages() {
   preview.innerHTML = '';
   _feedbackImages = [];
   const maxFiles = Math.min(files.length, 3);
+  if (files.length > 3) showToast('사진은 3장까지 보낼 수 있어요. 앞의 3장만 넣었어요');
   for (let i = 0; i < maxFiles; i++) {
     const file = files[i];
     if (!file.type.startsWith('image/')) continue;
