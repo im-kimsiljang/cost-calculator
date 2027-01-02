@@ -3989,7 +3989,7 @@
     <!-- 메뉴 등록 버튼 -->
     <div class="mnav-row">
       <div class="mnav-actions">
-        <button type="button" class="ing-add-outline-btn" onclick="openMenuEditor()">직접 등록</button>
+        <button type="button" class="ing-add-outline-btn" onclick="openMenuEditor()">메뉴 등록</button>
         <button type="button" class="ing-add-icon-btn" onclick="startMenuBoardOcr()">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
           메뉴 사진 등록
@@ -4035,7 +4035,7 @@
         <!-- 등록 버튼 -->
         <div class="mnav-row">
           <div class="mnav-actions">
-          <button id="manual-add-btn" type="button" onclick="openIngredientManualAdd()" class="ing-add-outline-btn" style="display:flex;">직접 등록</button>
+          <button id="manual-add-btn" type="button" onclick="openIngredientManualAdd()" class="ing-add-outline-btn" style="display:flex;">식자재 등록</button>
           <button type="button" class="ing-add-icon-btn" onclick="openIngredientAddSheet()">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1z"/><line x1="9" y1="9" x2="15" y2="9"/><line x1="9" y1="13" x2="15" y2="13"/></svg>
             영수증 사진 등록
@@ -5709,6 +5709,8 @@ const UNITS = [
   { id: 'mL', label: 'mL', baseMultiplier: 1,    baseUnit: 'mL' },
   { id: 'pcs',label: '개', baseMultiplier: 1,    baseUnit: '개' },
 ];
+// 2027-01-03 이전에 영수증으로 저장한 품목은 단위가 id('pcs') 대신 이름('개')으로 들어 있다. 둘 다 찾는다
+function findUnit(id) { return UNITS.find(u => u.id === id || u.label === id); }
 const DEFAULT_STORE_INFO = { name: '', address: '', signatureMenu: '' };
 const DEFAULT_SUBSCRIPTION = { plan: 'free', expiresAt: null, lastOrderId: '', lastPaymentKey: '' };
 // 무료 플랜 등록 한도
@@ -6116,7 +6118,7 @@ function sampleOrderShot(g) {
   y += 96;
   g.items.forEach((pi, i) => {
     line(y, M + 24, W - M - 24);
-    const unit = UNITS.find(u => u.id === pi.purchaseUnit)?.label || '';
+    const unit = findUnit(pi.purchaseUnit)?.label || '';
     box(M + 24, y + 24, 100, 100, 14, '#eef0f4');
     x.textAlign = 'center'; x.font = `44px ${FONT}`; x.fillStyle = '#111'; x.fillText('📦', M + 74, y + 90);
     const tx = M + 24 + 100 + 20;
@@ -6198,7 +6200,7 @@ function sampleReceiptPhoto(id) {
     x.fillStyle = '#222';
     g.items.forEach(pi => {
       y += ROW;
-      const unit = UNITS.find(u => u.id === pi.purchaseUnit)?.label || '';
+      const unit = findUnit(pi.purchaseUnit)?.label || '';
       x.font = `500 21px ${FONT}`; x.textAlign = 'left';
       x.fillText(fit(pi.name, PW - PAD * 2 - 250), L, y);
       x.font = `400 19px ${FONT}`; x.textAlign = 'right'; x.fillStyle = '#555';
@@ -6367,7 +6369,7 @@ function getPiUnitPriceLabel(pi) {
   const price = Number(pi.purchasePrice) || 0;
   const amount = Number(pi.purchaseAmount) || 0;
   if (price <= 0 || amount <= 0) return '';
-  const unit = UNITS.find(u => u.id === pi.purchaseUnit);
+  const unit = findUnit(pi.purchaseUnit);
   if (!unit) return '';
   const amountInBase = amount * unit.baseMultiplier;
   const pricePerBase = price / amountInBase;
@@ -6436,7 +6438,7 @@ function ratioJudge(ratio, target) {
 function getIngredient(id) { return (state.ingredients || []).find(i => i.id === id); }
 function calcIngredientUnitCost(ing) {
   if (!ing) return 0;
-  const unit = UNITS.find(u => u.id === ing.purchaseUnit) || UNITS[0];
+  const unit = findUnit(ing.purchaseUnit) || UNITS[0];
   const baseAmount = (Number(ing.purchaseAmount) || 0) * unit.baseMultiplier;
   const loss = Number(ing.lossRate) || 0;
   const usable = baseAmount * (1 - loss / 100);
@@ -6444,7 +6446,7 @@ function calcIngredientUnitCost(ing) {
   return (Number(ing.purchasePrice) || 0) / usable; // 원/base unit (g, mL, 개, 봉지)
 }
 function getIngredientBaseUnit(ing) {
-  const unit = UNITS.find(u => u.id === (ing && ing.purchaseUnit)) || UNITS[0];
+  const unit = findUnit(ing && ing.purchaseUnit) || UNITS[0];
   return unit.baseUnit;
 }
 function calcCost(recipeItems) {
@@ -7658,7 +7660,7 @@ ${menuRatioHitCardHTML()}
 // 같은 식자재 = 연결된 식자재(ingredientId)가 같거나, 없으면 짧은 이름(shortName)·상품명이 같은 것.
 // 단가는 g·mL·개 당으로 바꿔 비교하고, 4배 이상 차이는 단위를 잘못 읽은 것으로 보고 뺀다.
 function piUnitPrice(pi) {
-  const u = UNITS.find(x => x.id === pi.purchaseUnit);
+  const u = findUnit(pi.purchaseUnit);
   const amt = Number(pi.purchaseAmount) || 0;
   const price = Number(pi.purchasePrice) || 0;
   if (!u || amt <= 0 || price <= 0) return null;
@@ -8337,7 +8339,7 @@ function toggleManualAdd(on) {
 
 function applyManualAddVisibility() {
   const btn = document.getElementById('manual-add-btn');
-  // 2026-12: 메뉴 화면과 맞춰 [직접 등록]을 항상 보인다 (빈 화면에서는 renderIngredients 가 숨김)
+  // 2026-12: 메뉴 화면과 맞춰 [식자재 등록]을 항상 보인다 (빈 화면에서는 renderIngredients 가 숨김)
   // [영수증 등록]도 항상 보인다. 예전에는 빈 화면에서 숨겼는데, 데이터를 읽기 전에 한 번 숨겨지면
   // 식자재 품목 탭에서는 다시 켜 주는 곳이 없어 버튼이 사라진 채로 남았다.
   const head = document.querySelector('#ing-month-bar .ing-add-icon-btn');
@@ -10763,7 +10765,7 @@ function saveOcrItems() {
       id: 'pi_' + now + '_' + idx + '_' + Math.random().toString(36).slice(2, 5),
       name: String(it.name).trim(),
       category,
-      purchaseUnit: unit,
+      purchaseUnit: findUnit(unit).id,
       purchaseAmount: ocrTotalAmount(it),
       purchasePrice: priceNum,
       vendor,
@@ -10906,7 +10908,7 @@ function openIngredientEditor(id, fromPurchase = false) {
   if (roleEl) roleEl.value = data.role || 'main';
   renderIngUsedMenus();
   draftIngCategory = data.category;
-  draftIngUnit = data.unit;
+  draftIngUnit = (findUnit(data.unit) || UNITS[0]).id;
   draftIngPhotos = Array.isArray(data.photos) ? data.photos.slice() : [];
   // autoImage가 있고 photos에 없으면 대표사진으로 맨 앞에 추가
   if (data.autoImage && !draftIngPhotos.includes(data.autoImage)) {
@@ -11000,7 +11002,7 @@ function openIngredientEditor(id, fromPurchase = false) {
       return db - da;
     });
     historyList.innerHTML = sorted.map((pi, idx) => {
-      const unit = UNITS.find(u => u.id === pi.purchaseUnit)?.label || '';
+      const unit = findUnit(pi.purchaseUnit)?.label || '';
       const dateStr = pi.purchaseDate ? pi.purchaseDate.replace(/-/g, '.') : '—';
       const isLatest = idx === 0;
       return `
@@ -11243,7 +11245,7 @@ function recalcIngredient() {
   const amount = parseFloat(String(document.getElementById('ing-amount').value).replace(/,/g, '')) || 0;
   const price = parseNum(document.getElementById('ing-price').value);
   const loss = Number(document.getElementById('ing-loss-slider').value) || 0;
-  const unit = UNITS.find(u => u.id === draftIngUnit) || UNITS[0];
+  const unit = findUnit(draftIngUnit) || UNITS[0];
   const baseAmount = amount * unit.baseMultiplier;
   const usable = baseAmount * (1 - loss / 100);
   const unitCost = usable > 0 ? price / usable : 0;
@@ -11656,7 +11658,7 @@ function renderIngredients() {
             })()}</div>
             <div class="ing-cost-unit">원/${baseUnit === '개' ? '개' : `${ingM}${baseUnit}`}</div>
           </div>
-          <div class="ing-meta">${Number(ing.purchaseAmount).toLocaleString('ko-KR')}${UNITS.find(u=>u.id===ing.purchaseUnit)?.label || ''} · ${fmtWon(ing.purchasePrice)}</div>
+          <div class="ing-meta">${Number(ing.purchaseAmount).toLocaleString('ko-KR')}${findUnit(ing.purchaseUnit)?.label || ''} · ${fmtWon(ing.purchasePrice)}</div>
         </div>
       </div>`;
   }).join('');
@@ -11924,7 +11926,7 @@ function renderPurchaseItems() {
     const classified = pi.shortName ? true : false;
     const badgeClass = classified ? 'pi-badge-classified' : 'pi-badge-pending';
     const badgeText = classified ? pi.shortName : '분류 중...';
-    const unit = UNITS.find(u => u.id === pi.purchaseUnit)?.label || '';
+    const unit = findUnit(pi.purchaseUnit)?.label || '';
     return `
       <div class="pi-card" data-id="${pi.id}" onclick="openPurchaseItem('${pi.id}')">
         <div class="pi-card-icon">${cat.icon}</div>
@@ -12775,7 +12777,7 @@ async function openReceiptDetail(rid) {
   _rdReceiptId = rid;
   updateReceiptKindUI(receiptKind(g));
   document.getElementById('rd-items').innerHTML = g.items.map(pi => {
-    const unit = UNITS.find(u => u.id === pi.purchaseUnit)?.label || '';
+    const unit = findUnit(pi.purchaseUnit)?.label || '';
     return `
       <div class="pi-card" onclick="closeSheet(); setTimeout(() => openPurchaseItem('${pi.id}'), 300);">
         <div class="pi-card-body">
