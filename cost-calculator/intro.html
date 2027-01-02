@@ -10,10 +10,10 @@
 <meta property="og:description" content="식당 사장님을 위한 원가계산기. 식자재 50개·메뉴 30개까지 무료.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://www.kimsiljang.com/cal/intro">
-<meta property="og:image" content="https://www.kimsiljang.com/cal/icons/icon-512.png?v=7">
-<link rel="icon" href="/cal/icons/favicon.ico?v=7" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="/cal/icons/favicon-32.png?v=7">
-<link rel="apple-touch-icon" href="/cal/icons/apple-touch-icon.png?v=7">
+<meta property="og:image" content="https://www.kimsiljang.com/cal/icons/icon-512.png?v=8">
+<link rel="icon" href="/cal/icons/favicon.ico?v=8" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/cal/icons/favicon-32.png?v=8">
+<link rel="apple-touch-icon" href="/cal/icons/apple-touch-icon.png?v=8">
 <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
@@ -185,6 +185,9 @@
     .shots .shot { flex: 0 0 64%; max-width: 260px; scroll-snap-align: start; }
     .shots-title { margin-top: 48px; }
   }
+  /* 앱스토어로 가는 버튼은 검정 */
+  .btn.store, .final .btn.store { background: #16162a; color: #fff; border: 0; }
+  .btn.store:hover, .final .btn.store:hover { background: #000; }
   #head-app { white-space: nowrap; }
   @media (max-width: 350px) { #head-app svg { display: none; } #head-app { padding: 0 13px; } }
   @media (max-width: 480px) {
@@ -196,7 +199,7 @@
 
 <header>
   <div class="wrap">
-    <a class="logo" href="#top"><img src="/cal/icons/logo.png?v=7" alt="">원가계산기</a>
+    <a class="logo" href="#top"><img src="/cal/icons/logo.png?v=8" alt="">원가계산기</a>
     <nav aria-label="섹션 바로 가기">
       <a href="#receipt">영수증</a>
       <a href="#menu">메뉴 원가</a>
@@ -205,7 +208,7 @@
       <a href="#faq">FAQ</a>
     </nav>
     <div class="spacer"></div>
-    <a class="btn sm js-ios-app" id="head-app" href="https://apps.apple.com/kr/app/id6853535169" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18.5h2"/></svg>아이폰 앱 다운로드</a>
+    <a class="btn sm store js-ios-app" id="head-app" href="https://apps.apple.com/kr/app/id6853535169" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="3 2 18.5 18.5" fill="currentColor" aria-hidden="true"><path d="M16.37 12.6c-.02-2.13 1.74-3.15 1.82-3.2-.99-1.45-2.54-1.65-3.09-1.67-1.31-.13-2.57.78-3.23.78-.67 0-1.69-.76-2.78-.74-1.43.02-2.75.83-3.49 2.11-1.49 2.58-.38 6.4 1.07 8.5.71 1.02 1.55 2.17 2.66 2.13 1.07-.04 1.47-.69 2.76-.69 1.29 0 1.65.69 2.78.67 1.15-.02 1.88-1.04 2.58-2.07.81-1.19 1.15-2.34 1.17-2.4-.03-.01-2.24-.86-2.25-3.42zM14.25 6.34c.59-.71.98-1.7.87-2.69-.85.03-1.87.56-2.48 1.27-.55.63-1.02 1.63-.89 2.6.94.07 1.9-.48 2.5-1.18z"/></svg>아이폰 앱 다운로드</a>
   </div>
 </header>
 
@@ -227,7 +230,7 @@
       </div>
 
       <figure class="shot hero-shot">
-        <img src="/cal/intro-img/menus.webp?v=3" width="780" height="1688" alt="원가계산기 메뉴 원가 화면. 소금빵 원가율 30.6%, 크루아상 39.7%, 우유식빵 33.7%처럼 메뉴마다 사진과 판매가, 원가, 원가율이 나와요." fetchpriority="high">
+        <img src="/cal/intro-img/menus.webp?v=4" width="780" height="1688" alt="원가계산기 메뉴 원가 화면. 소금빵 원가율 30.6%, 크루아상 39.7%, 우유식빵 33.7%처럼 메뉴마다 사진과 판매가, 원가, 원가율이 나와요." fetchpriority="high">
       </figure>
     </div>
   </div>
@@ -349,19 +352,19 @@
       <h3 class="shots-title">하고 나면 이런 화면이 보여요</h3>
       <div class="shots">
         <figure class="shot">
-          <img src="/cal/intro-img/ingredients.webp?v=3" width="780" height="1688" loading="lazy" alt="식자재 관리 화면. 영수증으로 들어온 강력분, 생크림, 원두 같은 식자재가 사진과 함께 100g당 단가로 정리돼 있어요.">
+          <img src="/cal/intro-img/ingredients.webp?v=4" width="780" height="1688" loading="lazy" alt="식자재 관리 화면. 영수증으로 들어온 강력분, 생크림, 원두 같은 식자재가 사진과 함께 100g당 단가로 정리돼 있어요.">
           <figcaption>식자재 단가<small>영수증으로 들어온 재료가 정리돼요</small></figcaption>
         </figure>
         <figure class="shot">
-          <img src="/cal/intro-img/menu-recipe.webp?v=3" width="780" height="1688" loading="lazy" alt="메뉴 수정 화면. 크루아상 판매가 3,000원에 강력분 55g, 버터 50g, 우유 20mL처럼 재료와 양을 넣으면 재료비가 나와요.">
+          <img src="/cal/intro-img/menu-recipe.webp?v=4" width="780" height="1688" loading="lazy" alt="메뉴 수정 화면. 크루아상 판매가 3,000원에 강력분 55g, 버터 50g, 우유 20mL처럼 재료와 양을 넣으면 재료비가 나와요.">
           <figcaption>메뉴 원가<small>재료와 양을 고르면 재료비가 나와요</small></figcaption>
         </figure>
         <figure class="shot">
-          <img src="/cal/intro-img/menu-rate.webp?v=3" width="780" height="1688" loading="lazy" alt="메뉴 원가율 화면. 크루아상 원가율 39.7%, 판매가 3,000원, 원가 1,191원, 이익 1,809원과 함께 판매가 조정·양 조절 어드바이스가 나와요.">
+          <img src="/cal/intro-img/menu-rate.webp?v=4" width="780" height="1688" loading="lazy" alt="메뉴 원가율 화면. 크루아상 원가율 39.7%, 판매가 3,000원, 원가 1,191원, 이익 1,809원과 함께 판매가 조정·양 조절 어드바이스가 나와요.">
           <figcaption>원가율과 어드바이스<small>목표를 넘으면 맞추는 방법을 알려줘요</small></figcaption>
         </figure>
         <figure class="shot">
-          <img src="/cal/intro-img/stats.webp?v=3" width="780" height="1688" loading="lazy" alt="분석 화면. 이번 달에 오른 식자재(버터 15%, 계란 12%, 우유 10%)와 그 때문에 원가율이 나빠진 메뉴가 나와요.">
+          <img src="/cal/intro-img/stats.webp?v=4" width="780" height="1688" loading="lazy" alt="분석 화면. 이번 달에 오른 식자재(버터 15%, 계란 12%, 우유 10%)와 그 때문에 원가율이 나빠진 메뉴가 나와요.">
           <figcaption>분석<small>오른 식자재와 영향 받은 메뉴가 보여요</small></figcaption>
         </figure>
       </div>
@@ -447,7 +450,7 @@
       <div class="cta-row">
         <a class="btn" href="/cal/">무료로 시작하기</a>
         <a class="btn ghost" href="/cal/?demo=1" rel="nofollow">샘플 가게 둘러보기</a>
-        <a class="btn ghost js-ios-app" href="https://apps.apple.com/kr/app/id6853535169" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18.5h2"/></svg>아이폰 앱 다운로드</a>
+        <a class="btn store js-ios-app" href="https://apps.apple.com/kr/app/id6853535169" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="3 2 18.5 18.5" fill="currentColor" aria-hidden="true"><path d="M16.37 12.6c-.02-2.13 1.74-3.15 1.82-3.2-.99-1.45-2.54-1.65-3.09-1.67-1.31-.13-2.57.78-3.23.78-.67 0-1.69-.76-2.78-.74-1.43.02-2.75.83-3.49 2.11-1.49 2.58-.38 6.4 1.07 8.5.71 1.02 1.55 2.17 2.66 2.13 1.07-.04 1.47-.69 2.76-.69 1.29 0 1.65.69 2.78.67 1.15-.02 1.88-1.04 2.58-2.07.81-1.19 1.15-2.34 1.17-2.4-.03-.01-2.24-.86-2.25-3.42zM14.25 6.34c.59-.71.98-1.7.87-2.69-.85.03-1.87.56-2.48 1.27-.55.63-1.02 1.63-.89 2.6.94.07 1.9-.48 2.5-1.18z"/></svg>아이폰 앱 다운로드</a>
       </div>
     </div>
   </section>
