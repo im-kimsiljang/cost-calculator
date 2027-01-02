@@ -3,7 +3,7 @@
 // instagram/tools/capture.mjs 를 복사해 스토어용(3배 선명도, 4장)으로 고친 것. 이 PC 안에서만 돌고 운영 주소·로그인은 쓰지 않는다.
 // 쓰는 법: node capture-store.mjs   →  raw/s1~s4.png (1170×2538)  →  python compose.py 로 합성
 // 아이패드용 (버전 1.1, 아이패드 지원 때): node capture-store.mjs --device ipad   →  raw/ipad/s1~s4.png (가로 2732×2048 = 화면 1366×1024 · 2배)
-//   App Store Connect 의 '아이패드 13형' 칸에 그대로 올릴 수 있는 크기다. --device 를 안 붙이면 예전과 똑같이 아이폰용을 찍는다.
+//   이어서 python compose-ipad.py → ../screenshots/ipad/ (App Store Connect '아이패드 13형' 칸 크기). --device 를 안 붙이면 예전과 똑같이 아이폰용을 찍는다.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -30,7 +30,7 @@ const MENU_NAME = arg('menu', '크루아상');
 const DEVICES = {
   // 합성할 때 화면 칸이 692×1500 이라 같은 비율(390×846)로, 3배 선명도로 찍는다 — 아이폰 이미지(1290×2796)의 화면 칸 비율
   iphone: { dir: RAW_DIR, viewport: { width: 390, height: 810, deviceScaleFactor: 3, isMobile: true, hasTouch: true } },
-  // 아이패드 13형 가로: 1366×1024 를 2배로 찍어 2732×2048. 합성 없이 그대로 스토어 크기다
+  // 아이패드 13형 가로: 1366×1024 를 2배로 찍어 2732×2048. compose-ipad.py 로 제목을 붙인다
   ipad: { dir: path.join(RAW_DIR, 'ipad'), viewport: { width: 1366, height: 1024, deviceScaleFactor: 2, isMobile: true, hasTouch: true } },
 };
 const DEVICE = arg('device', 'iphone');
@@ -101,6 +101,29 @@ async function main() {
       await page.screenshot({ path: file });
       console.log('저장:', file);
     };
+
+    // 아이패드: 왼쪽 목록 + 오른쪽 내용이 함께 보이게, 내용을 연 화면으로 찍는다
+    if (DEVICE === 'ipad') {
+      // s1) 영수증 — 영수증을 하나 연 화면
+      await page.evaluate(() => { navTo('ingredients'); switchIngTab('receipt'); window.scrollTo(0, 0); });
+      await sleep(400);
+      await page.evaluate(() => { const id = (state.purchaseItems.find(x => x.receiptId && x.purchaseDate === '2026-12-03') || state.purchaseItems.find(x => x.receiptId)).receiptId; return openReceiptDetail(id); });
+      await sleep(900);
+      await shot('s1');
+      // s2) 메뉴 원가 — 메뉴를 하나 연 화면
+      await page.evaluate(name => { navTo('menus'); window.scrollTo(0, 0); const m = state.menus.find(x => x.name === name) || state.menus[0]; openMenuEditor(m.id); }, MENU_NAME);
+      await sleep(600);
+      await shot('s2');
+      // s3) 식자재 품목 — 식자재를 하나 연 화면
+      await page.evaluate(() => { navTo('ingredients'); switchIngTab('ingredient'); window.scrollTo(0, 0); const g = state.ingredients.find(x => x.name === '버터') || state.ingredients[0]; openIngredientEditor(g.id); });
+      await sleep(600);
+      await shot('s3');
+      // s4) 분석
+      await page.evaluate(() => { navTo('stats'); window.scrollTo(0, 0); });
+      await shot('s4');
+      console.log('끝. 아이패드 2732×2048 · 막은 외부 주소: ' + ([...blocked].join(', ') || '없음'));
+      return;
+    }
 
     // s1) 식자재 품목
     await page.evaluate(() => { navTo('ingredients'); switchIngTab('ingredient'); window.scrollTo(0, 0); });

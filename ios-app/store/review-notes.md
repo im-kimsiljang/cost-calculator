@@ -97,29 +97,64 @@ OTHER
 
 ## 1.1 (아이패드 지원) 때 바꿀 것
 
-위 내용은 버전 `1.0` 심사용이라 그대로 둬요. 버전 `1.1` 을 낼 때는 App Store Connect → 버전 `1.1` → **앱 심사 정보** 에 1.0 과 같은 값을 넣되, 메모에서 **아래 한 줄만** 바꿔요.
+위 내용은 버전 `1.0` 심사용이라 그대로 둬요. 버전 `1.1` 을 낼 때는 App Store Connect → 버전 `1.1` → **앱 심사 정보** 에 1.0 과 같은 값을 넣되, 메모는 **아래 것으로** 바꿔요.
 로그인 정보·연락처 칸은 1.0 과 같아요 (값은 App Store Connect 에 직접 넣어요).
 
-### 메모 칸: 바꿀 줄
+### 메모 칸: 통째로 바꿔요
 
-3번 메모 맨 아래 `OTHER` 묶음의 첫 줄을 찾아서
-
-```
-- The app is for iPhone, portrait only.
-```
-
-아래 줄로 바꿔요.
+1.0 메모를 지우고 아래를 그대로 붙여 넣어요. 3971 bytes 예요 (제한 4000 bytes, 2027-01-02 토에 셈).
+1.0 과 다른 곳은 네 군데예요: 탭 위치, 설정 여는 법, AI 동의 창이 안 보일 때, 아이패드 지원 한 줄.
 
 ```
-- New in 1.1: iPad support. iPhone is portrait only; iPad supports all four orientations and resizable windows. Nothing else changed.
-```
+Thank you for reviewing our app.
 
-- 바꾼 뒤 메모 전체는 3985 bytes 예요 (2026-12-30 수에 세어 봄, 제한 4000 bytes). 남는 자리가 15 bytes 뿐이라 다른 줄을 더 넣으려면 어딘가를 줄여야 해요.
-- `PURCHASES` 묶음("This version has no purchase function …")은 **그대로** 둬요. 1.1 에도 구매 기능이 없어요.
+WHAT THE APP DOES
+"원가계산기" (Menu Cost Calculator) helps restaurant, cafe and bakery owners in Korea see the ingredient cost and cost ratio of each menu item. The app UI is in Korean.
+
+HOW TO SIGN IN (REVIEW ACCOUNT)
+1. Open the app. On first launch three intro slides appear; tap "건너뛰기" (Skip). The sign-in screen follows. The main screens open only after sign-in.
+2. At the bottom of the sign-in screen tap "심사용 로그인" (Review sign-in). User name and password fields appear.
+3. Enter the user name and password from the "Sign-In Information" section of this submission, then tap "로그인".
+No Apple, Google or Kakao account is needed for review. Regular users sign in with Sign in with Apple, Google or Kakao.
+
+SAMPLE DATA
+The review account already contains a sample shop, "김실장 베이커리" (Kim Siljang Bakery), with ingredients and menu items.
+
+MAIN SCREENS (tabs)
+- 식자재 관리 (Ingredients): ingredient list with unit prices
+- 메뉴 원가 (Menu cost): cost, cost ratio and margin per menu item
+- 분석 (Analysis): ingredients whose price went up and the menu items affected
+- 커뮤니티 (Community): a board for shop owners
+
+RECEIPT PHOTO RECOGNITION (AI) AND CONSENT
+In "식자재 관리", tap "영수증 사진 등록" (Add receipt photo) and take a photo of a grocery receipt or choose one from the library. The photo is sent to our server and read by an AI model, which returns item names, quantities and prices. The user reviews and edits the result; nothing is saved until the user confirms. Menu boards can be read the same way from "메뉴 원가".
+Before the first photo is chosen or sent, the app shows a consent sheet titled "사진을 AI로 읽어요" (Photos are read by AI). It states what is sent (the photo and the text in it), who receives it (Anthropic, AI service Claude) and why (to read items, quantities and prices), and links to the privacy policy. No photo is sent unless the user taps "동의하고 계속" (Agree and continue). If the user taps "취소" (Cancel), nothing is sent and items can still be entered by hand.
+Consent can be withdrawn in "설정" (Settings) > "사진 AI 인식 동의" (AI photo recognition consent); the app then asks again before the next photo. The privacy policy states the same (Guidelines 5.1.1, 5.1.2(i)). If the sheet does not appear, withdraw consent there first.
+Camera permission is requested only when taking a photo. The app does not save photos to the photo library.
+Any printed grocery receipt can be used for testing. The number of receipts that can be read per month is limited.
+
+USER-GENERATED CONTENT (COMMUNITY)
+- Users must agree to the terms before their first post.
+- Each post has "신고" (Report) and "차단" (Block). Blocking hides all posts from that user.
+- Reported posts are reviewed and removed by the operator. Only the operator can write comments; users cannot message each other.
+- Contact: the e-mail address at the end of the App Store description and the Support URL.
+
+ACCOUNT DELETION
+Open "설정" (Settings, gear icon), scroll to the bottom and tap "회원탈퇴" (Delete account). After two confirmations the account and all of its data are deleted immediately.
+Please do not delete the review account until the review is finished.
+
+PURCHASES
+This version has no purchase function. There are no in-app purchases, no subscriptions, and no screens, buttons or links for buying anything. Every feature in this version is available without payment. The number of ingredients and menu items that can be registered is limited, and this version offers no way to raise those limits.
+
+OTHER
+- New in 1.1: iPad support (all orientations, resizable windows). On wide iPad windows the tabs and Settings are in a left side menu. iPhone is portrait only.
+- The app needs an internet connection. When offline it shows a screen with a "다시 시도" (Try again) button.
+- Encryption: standard HTTPS only.
+```
 
 ### 한국어 풀이 (참고용, 붙여 넣지 않아요)
 
-- **그 밖**: 1.1 에서 새로 생긴 것은 아이패드 지원. 아이폰은 세로만, 아이패드는 네 방향 모두 되고 창 크기를 바꿀 수 있음. 그 밖에 달라진 것은 없음.
+- **그 밖**: 1.1 에서 새로 생긴 것은 아이패드 지원(네 방향, 창 크기 조절). 넓은 아이패드 창에서는 탭과 설정이 왼쪽 메뉴에 있음. 아이폰은 세로만.
 
 ### 제출 전에 확인할 것 (1.0 의 5번에 더해서)
 
