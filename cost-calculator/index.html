@@ -2622,6 +2622,13 @@
     width: 100%; margin-top: 16px;
   }
   .ocr-save-summary:disabled { opacity: 0.5; cursor: not-allowed; }
+  .ocr-topbar { position: sticky; top: 0; z-index: 2; margin: 0 -20px 10px; padding: 8px 20px 10px; background: var(--bg); border-bottom: 1px solid var(--rule); }
+  .ocr-topbar .ocr-items-summary { padding-bottom: 6px; }
+  .ocr-topbar-btns { display: flex; gap: 8px; }
+  .ocr-topbar .ocr-add-item-btn { width: auto; flex-shrink: 0; margin: 0; padding: 0 14px; border-radius: 12px; }
+  .ocr-topbar .ocr-save-summary { flex: 1; width: auto; min-width: 0; margin: 0; padding: 13px 10px; font-size: 15px; }
+  .ocr-topbar .ocr-skip-btn { padding: 10px 0 2px; font-size: 13px; }
+  #ocr-item-list .ocr-item { scroll-margin-top: 150px; }
   /* 영수증 메타: vendor는 select, date는 input[type=date] */
   .ocr-meta-row .ocr-meta-col select,
   .ocr-meta-row .ocr-meta-col input[type="date"] {
@@ -4540,8 +4547,8 @@
     <!-- 에러 상태 -->
     <div id="ocr-error" class="ocr-error" hidden>
       <div id="ocr-error-msg">영수증을 인식하지 못했어요.</div>
-      <button type="button" class="save-btn" id="ocr-error-btn" style="margin-top:12px;" onclick="ocrErrorAction(this, retryReceiptOcr)">다시 시도</button>
-      <button type="button" class="ocr-skip-btn" hidden onclick="nextReceipt()">건너뛰고 다음 영수증 보기</button>
+      <button type="button" class="save-btn" id="ocr-error-btn" style="margin-top:12px;" onclick="ocrErrorAction(this, () => receiptErrorMain())">다시 시도</button>
+      <button type="button" class="ocr-skip-btn" id="ocr-error-sub" hidden onclick="receiptErrorSub()"></button>
     </div>
 
     <!-- 결과 상태 -->
@@ -4574,23 +4581,23 @@
         </div>
       </div>
 
-      <!-- 품목 리스트 헤더 -->
-      <div class="ocr-items-summary">
-        <div><strong id="ocr-count-selected">0</strong>개 선택됨 (총 <span id="ocr-count-total">0</span>개)</div>
-        <button type="button" class="ocr-toggle-all" onclick="toggleAllOcrItems()" id="ocr-toggle-all-btn">모두 선택</button>
+      <!-- 저장·추가 버튼: 품목이 많아도 내려가지 않게 목록 위에 붙어 있는다 -->
+      <div class="ocr-topbar">
+        <div class="ocr-items-summary">
+          <div><strong id="ocr-count-selected">0</strong>개 선택됨 (총 <span id="ocr-count-total">0</span>개)</div>
+          <button type="button" class="ocr-toggle-all" onclick="toggleAllOcrItems()" id="ocr-toggle-all-btn">모두 선택</button>
+        </div>
+        <div class="ocr-topbar-btns">
+          <button type="button" class="ocr-add-item-btn" onclick="addOcrItem()">+ 품목 추가</button>
+          <button type="button" class="save-btn ocr-save-summary" id="ocr-save-btn" onclick="saveOcrItems()">
+            <span id="ocr-save-btn-label">저장</span>
+          </button>
+        </div>
+        <button type="button" class="ocr-skip-btn" hidden onclick="nextReceipt()">저장하지 않고 다음 영수증 보기</button>
       </div>
 
       <!-- 품목 리스트 -->
       <div class="ocr-item-list" id="ocr-item-list"></div>
-
-      <!-- 품목 추가 버튼 -->
-      <button type="button" class="ocr-add-item-btn" onclick="addOcrItem()">+ 품목 직접 추가</button>
-
-      <!-- 저장 버튼 -->
-      <button type="button" class="save-btn ocr-save-summary" id="ocr-save-btn" onclick="saveOcrItems()">
-        <span id="ocr-save-btn-label">선택한 식자재 저장</span>
-      </button>
-      <button type="button" class="ocr-skip-btn" hidden onclick="nextReceipt()">저장하지 않고 다음 영수증 보기</button>
     </div>
   </div>
 </div>
@@ -10231,7 +10238,7 @@ function renderReceiptStep() {
   const n = receiptQueue.files.length, el = document.getElementById('ocr-step');
   el.hidden = n < 2;
   el.textContent = n < 2 ? '' : `${receiptQueue.at + 1}/${n}`;
-  document.querySelectorAll('#receipt-sheet .ocr-skip-btn').forEach(b => { b.hidden = receiptsLeft() === 0; });
+  document.querySelectorAll('#ocr-result .ocr-skip-btn').forEach(b => { b.hidden = receiptsLeft() === 0; });
 }
 function nextReceipt() {
   if (!receiptsLeft()) { closeReceiptSheet(); return; }
@@ -10343,7 +10350,7 @@ async function readReceiptFile(file) {
     }
 
     if (ocrDraft.items.length === 0) {
-      showOcrError('영수증에서 품목을 찾지 못했어요. 사진을 바꿔서 다시 시도해주세요.');
+      showOcrError('이 사진에서 식자재 품목을 찾지 못했어요. 영수증이 맞는지, 글자가 잘 보이는지 확인해 주세요.', false, true);
       return;
     }
     renderOcrSheet();
@@ -10375,8 +10382,21 @@ function showOcrLoading() {
   document.getElementById('ocr-result').hidden = true;
 }
 
-function showOcrError(msg, needLogin) {
-  setOcrErrorButton('ocr-error-btn', !!needLogin, '다시 시도');
+// 못 읽었을 때 버튼. 품목이 없는 사진은 다시 읽어도 같으니(한 달 장수만 줄어든다) 다음 장이나 다른 사진을 먼저 권한다
+let receiptErrorMain = () => {}, receiptErrorSub = () => {};
+function showOcrError(msg, needLogin, noItems) {
+  const many = receiptQueue.files.length > 1, left = receiptsLeft();
+  let main = ['다시 시도', retryReceiptOcr], sub = left ? ['건너뛰고 다음 영수증 보기', nextReceipt] : null;
+  if (noItems) {
+    main = left ? ['다음 영수증 보기', nextReceipt] : many ? ['닫기', closeReceiptSheet] : ['다른 사진 고르기', retryReceiptOcr];
+    sub = many ? ['이 사진 다시 읽기', retryReceiptOcr] : null;
+  }
+  receiptErrorMain = main[1];
+  receiptErrorSub = sub ? sub[1] : () => {};
+  const subBtn = document.getElementById('ocr-error-sub');
+  subBtn.hidden = !sub || !!needLogin;
+  subBtn.textContent = sub ? sub[0] : '';
+  setOcrErrorButton('ocr-error-btn', !!needLogin, main[0]);
   document.getElementById('ocr-loading').hidden = true;
   document.getElementById('ocr-error').hidden = false;
   document.getElementById('ocr-result').hidden = true;
@@ -10569,8 +10589,7 @@ function updateOcrCounts() {
   const saveLabel = document.getElementById('ocr-save-btn-label');
   if (saveBtn && saveLabel) {
     saveBtn.disabled = checked === 0;
-    const next = receiptsLeft() ? '하고 다음 영수증' : '';
-    saveLabel.textContent = (checked > 0 ? `선택한 ${checked}개 식자재 저장` : '선택한 식자재 저장') + next;
+    saveLabel.textContent = (checked > 0 ? `${checked}개 저장` : '저장') + (receiptsLeft() ? '하고 다음 영수증' : '');
   }
 }
 
@@ -10660,12 +10679,14 @@ function addOcrItem() {
     isFoodItem: true,
     checked: true,
   };
-  ocrDraft.items.push(newItem);
+  ocrDraft.items.unshift(newItem); // 추가 버튼이 목록 위에 있으니 새 칸도 맨 위에
   renderOcrItemList();
   // 포커스: 새로 추가된 행의 이름 input
   setTimeout(() => {
     const el = document.querySelector(`.ocr-item[data-id="${newItem.id}"] .ocr-item-name`);
-    if (el) el.focus();
+    if (!el) return;
+    el.closest('.ocr-item').scrollIntoView({ block: 'start' });
+    el.focus({ preventScroll: true });
   }, 50);
 }
 

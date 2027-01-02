@@ -101,7 +101,7 @@ final class PhotoPickSheet: UIViewController, PHPickerViewControllerDelegate, UI
         config.filter = .images
         // 여기에 장수를 넣으면 아이폰이 "최대 5장의 사진을 선택합니다" 를 또 띄운다. 여러 장은 아래 didFinishPicking 에서 직접 센다
         config.selectionLimit = limit == 1 ? 1 : 0
-        config.selection = .continuousAndOrdered
+        config.selection = limit == 1 ? .continuous : .continuousAndOrdered // 한 장이면 체크, 여러 장이면 순서 번호
         config.preferredAssetRepresentationMode = .compatible
         config.disabledCapabilities = [.selectionActions, .stagingArea] // 추가·취소는 우리 버튼으로, 고른 사진만 다시 보는 단계는 없앤다
         // 고를 때부터 위치를 뺀다 (안 쓰는 정보이고, "위치가 포함됨" 안내가 사장님을 놀라게 한다).
