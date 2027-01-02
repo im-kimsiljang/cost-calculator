@@ -1,6 +1,6 @@
 {
   "appId": "com.kimsiljang.cal",
-  "appName": "원가계산기",
+  "appName": "김실장 원가계산기",
   "webDir": "www",
   "server": {
     "url": "https://www.kimsiljang.com/cal/?source=ios",

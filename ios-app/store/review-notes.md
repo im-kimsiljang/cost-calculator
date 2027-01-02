@@ -102,14 +102,14 @@ OTHER
 
 ### 메모 칸: 통째로 바꿔요
 
-1.0 메모를 지우고 아래를 그대로 붙여 넣어요. 3971 bytes 예요 (제한 4000 bytes, 2027-01-02 토에 셈).
+1.0 메모를 지우고 아래를 그대로 붙여 넣어요. 3981 bytes 예요 (제한 4000 bytes, 2027-01-02 토에 셈).
 1.0 과 다른 곳은 네 군데예요: 탭 위치, 설정 여는 법, AI 동의 창이 안 보일 때, 아이패드 지원 한 줄.
 
 ```
 Thank you for reviewing our app.
 
 WHAT THE APP DOES
-"원가계산기" (Menu Cost Calculator) helps restaurant, cafe and bakery owners in Korea see the ingredient cost and cost ratio of each menu item. The app UI is in Korean.
+"김실장 원가계산기" (Menu Cost Calculator) helps restaurant, cafe and bakery owners in Korea see the ingredient cost and cost ratio of each menu item. The app UI is in Korean.
 
 HOW TO SIGN IN (REVIEW ACCOUNT)
 1. Open the app. On first launch three intro slides appear; tap "건너뛰기" (Skip). The sign-in screen follows. The main screens open only after sign-in.
