@@ -1,6 +1,7 @@
 import AVFoundation
 import Capacitor
 import ImageIO
+import Photos
 import PhotosUI
 import UIKit
 import UniformTypeIdentifiers
@@ -95,9 +96,11 @@ final class PhotoPickSheet: UIViewController, PHPickerViewControllerDelegate, UI
         header.spacing = 8
 
         // 가운데: 사진
-        var config = PHPickerConfiguration()
+        // photoLibrary 를 넘기면 고른 사진마다 이름표(assetIdentifier)가 와서 넘친 사진을 되돌릴 수 있다. 권한 창은 뜨지 않는다
+        var config = PHPickerConfiguration(photoLibrary: .shared())
         config.filter = .images
-        config.selectionLimit = limit
+        // 여기에 장수를 넣으면 아이폰이 "최대 5장의 사진을 선택합니다" 를 또 띄운다. 여러 장은 아래 didFinishPicking 에서 직접 센다
+        config.selectionLimit = limit == 1 ? 1 : 0
         config.selection = .continuousAndOrdered
         config.preferredAssetRepresentationMode = .compatible
         config.disabledCapabilities = [.selectionActions, .stagingArea] // 추가·취소는 우리 버튼으로, 고른 사진만 다시 보는 단계는 없앤다
@@ -168,8 +171,14 @@ final class PhotoPickSheet: UIViewController, PHPickerViewControllerDelegate, UI
 
     // 고를 때마다 불린다. results 는 고른 순서대로 들어 있다
     func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
-        selected = results
+        let over = results.dropFirst(limit)
+        selected = Array(results.prefix(limit))
         refresh()
+        guard !over.isEmpty else { return }
+        // 최대 장수를 넘겨 고르면 방금 고른 것만 되돌리고 알려 준다
+        picker.deselectAssets(withIdentifiers: over.compactMap { $0.assetIdentifier })
+        titleLabel.text = "최대 \(limit)장까지 고를 수 있어요"
+        UINotificationFeedbackGenerator().notificationOccurred(.warning)
     }
 
     @objc private func cancel() { finish([], 0) }
