@@ -8364,7 +8364,9 @@ function getDisplayName() {
   return u.nickname || u.name || '';
 }
 
-/// 아바타 렌더: 사진 > 이니셜 순
+// 사진이 없는 회원의 기본 프로필: 김실장 얼굴 (알바관리·가격알림도 /common/ 에서 같은 그림을 쓴다)
+const DEFAULT_AVATAR = '/cost-calculator/demo/profile.jpg?v=2';
+/// 아바타 렌더: 사진 > 김실장 얼굴 > 이니셜 순
 function setAvatarContent(el, photo, displayName, emojiSize) {
   if (!el) return;
   const initials = avatarInitials(displayName);
@@ -8375,16 +8377,18 @@ function setAvatarContent(el, photo, displayName, emojiSize) {
     el.style.background = 'var(--primary)';
     el.style.color = '#fff';
   };
-  if (photo) {
-    // 구글 프로필 이미지는 Referer 검사로 403 나는 경우가 있어 referrerpolicy=no-referrer 필수
-    el.innerHTML = `<img src="${escapeHTML(photo)}" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;">`;
-    el.style.background = 'none';
-    el.style.color = '';
-    const img = el.querySelector('img');
-    if (img) img.onerror = applyFallback;
-  } else {
-    applyFallback();
-  }
+  // 구글 프로필 이미지는 Referer 검사로 403 나는 경우가 있어 referrerpolicy=no-referrer 필수
+  const src = photo || DEFAULT_AVATAR;
+  el.innerHTML = `<img src="${escapeHTML(src)}" alt="" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;">`;
+  el.style.background = 'none';
+  el.style.color = '';
+  const img = el.querySelector('img');
+  // 사진을 못 불러오면 기본 얼굴, 그것도 안 되면 글자
+  img.onerror = () => {
+    if (src === DEFAULT_AVATAR || img.dataset.fallback) { applyFallback(); return; }
+    img.dataset.fallback = '1';
+    img.src = DEFAULT_AVATAR;
+  };
 }
 
 function renderSettingsProfile() {
@@ -8588,7 +8592,7 @@ function applyProfileCrop() {
   if (resetBtn) resetBtn.style.display = 'block';
 }
 
-// 프로필 사진 기본값(업종 아이콘)으로 초기화
+// 프로필 사진 기본값(로그인 계정 사진, 없으면 김실장 얼굴)으로 초기화
 function resetProfilePhoto() {
   if (!state.user) return;
   const avatarEl = document.getElementById('profile-sheet-avatar');
