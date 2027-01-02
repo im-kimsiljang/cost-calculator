@@ -104,6 +104,11 @@ final class PhotoPickSheet: UIViewController, PHPickerViewControllerDelegate, UI
         config.selection = .continuousAndOrdered
         config.preferredAssetRepresentationMode = .compatible
         config.disabledCapabilities = [.selectionActions, .stagingArea] // 추가·취소는 우리 버튼으로, 고른 사진만 다시 보는 단계는 없앤다
+        // 고를 때부터 위치를 뺀다 (안 쓰는 정보이고, "위치가 포함됨" 안내가 사장님을 놀라게 한다).
+        // iOS 27 에 생긴 설정이라 Xcode 27(Swift 6.4) 이상에서만 들어간다. 그 아래도 shrinkPhoto 에서 위치가 빠진다
+        #if compiler(>=6.4)
+        if #available(iOS 27.0, *) { config.metadataOptions = [.removeLocation] }
+        #endif
         let picker = PHPickerViewController(configuration: config)
         picker.delegate = self
         addChild(picker)
